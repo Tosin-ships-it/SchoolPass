@@ -18,9 +18,16 @@ Always On.
 ├── .agent/
 │   ├── rules/
 │   └── skills/
-├── src/
+├── data/
+├── docs/
 ├── prisma/
+│   └── migrations/
 ├── public/
+├── scripts/
+├── src/
+├── tests/
+│   ├── ai/
+│   └── eval/
 ├── .env.example
 ├── .gitignore
 ├── package.json
@@ -33,12 +40,17 @@ Always On.
 src/
 ├── app/
 │   ├── (parent)/
-│   │   ├── ask/
-│   │   ├── records/
 │   │   ├── arrival/
+│   │   ├── ask/
+│   │   ├── components/
+│   │   ├── office/
 │   │   ├── pay/
-│   │   └── office/
+│   │   │   ├── receipt/
+│   │   │   │   └── [reference]/
+│   │   │   └── verify/
+│   │   └── records/
 │   ├── (staff)/
+│   │   ├── dashboard/
 │   │   ├── info/
 │   │   ├── attendance/
 │   │   ├── arrival-code/
@@ -49,13 +61,45 @@ src/
 │   │   ├── guardian-links/
 │   │   └── students/
 │   ├── api/
-│   │   ├── ask/
-│   │   ├── chat/
-│   │   ├── records/
 │   │   ├── arrival/
+│   │   │   ├── code/
+│   │   │   ├── confirm/
+│   │   │   └── status/
+│   │   ├── ask/
+│   │   ├── auth/
+│   │   │   ├── cancel-deletion/
+│   │   │   ├── delete-account/
+│   │   │   ├── forgot-password/
+│   │   │   ├── login/
+│   │   │   ├── logout/
+│   │   │   ├── register/
+│   │   │   ├── resend-verification/
+│   │   │   ├── reset-password/
+│   │   │   ├── session/
+│   │   │   ├── staff-login/
+│   │   │   └── verify-email/
+│   │   ├── chat/
 │   │   ├── payments/
+│   │   │   ├── initiate/
+│   │   │   ├── portal/
+│   │   │   ├── receipt/
+│   │   │   │   └── [reference]/
+│   │   │   ├── verify/
+│   │   │   └── webhook/
+│   │   ├── records/
+│   │   │   ├── dashboard/
+│   │   │   └── link-requests/
 │   │   └── reports/
 │   ├── auth/
+│   │   ├── components/
+│   │   ├── forgot-password/
+│   │   ├── login/
+│   │   ├── register/
+│   │   ├── reset-password/
+│   │   ├── staff-login/
+│   │   └── verify-email/
+│   ├── privacy/
+│   ├── terms/
 │   ├── layout.tsx
 │   └── page.tsx
 └── lib/
@@ -76,14 +120,16 @@ src/
 ## Purposes
 | Path | Purpose |
 |---|---|
-| `src/app/(parent)/ask/` | F-1 Ask the School UI. |
+| `src/app/(parent)/ask/` | F-1 Ask the School & Parent Dashboard overview UI. |
+| `src/app/(parent)/components/` | Shared parent navigation, avatar dropdown, and embedded arrival confirmation card. |
 | `src/app/(parent)/records/` | F-2 My Child's Records UI. |
 | `src/app/(parent)/arrival/` | F-3 Confirm Arrival UI. |
-| `src/app/(parent)/pay/` | F-4 Pay Fees UI. |
+| `src/app/(parent)/pay/` | F-4 Pay Fees UI, Flutterwave return verification, and receipts. |
 | `src/app/(parent)/office/` | F-5 Ask the Office UI. |
+| `src/app/(staff)/dashboard/` | Staff & Admin Dashboard overview, intake table, arrival pass card, and recent activity. |
 | `src/app/(staff)/info/` | Approved info list and edit. |
-| `src/app/(staff)/attendance/` | Attendance entry. |
-| `src/app/(staff)/arrival-code/` | Daily QR and manual code display. |
+| `src/app/(staff)/attendance/` | Classroom attendance roll-call entry. |
+| `src/app/(staff)/arrival-code/` | Daily QR and manual code gate display. |
 | `src/app/(staff)/payments/` | Payment verification. |
 | `src/app/(staff)/reports/` | Wrong answer reports. |
 | `src/app/(staff)/settings/` | School settings. Current term and session. |
@@ -91,17 +137,20 @@ src/
 | `src/app/(staff)/guardian-links/` | Parent-to-student links. |
 | `src/app/(staff)/students/` | Intending student intake and registration UI. |
 | `src/app/api/ask/` | AI answer route. Thin re-export. |
+| `src/app/api/auth/` | Parent/staff login, logout, registration, email verification, password reset, and account deletion routes. |
 | `src/app/api/chat/` | AI chat route. Checks message intent, privacy boundary, and grounding before Gemini. |
-| `src/app/api/records/` | Private record reads route. |
-| `src/app/api/arrival/` | Arrival confirm and status route. Thin re-export. |
-| `src/app/api/payments/` | Initiate, webhook, status route. Thin re-export. |
+| `src/app/api/records/` | Private record dashboard summary and student link-request API routes. |
+| `src/app/api/arrival/` | Daily arrival code, confirm, and status routes (`code/`, `confirm/`, `status/`). Thin re-exports. |
+| `src/app/api/payments/` | Payment initiation, verification, webhook, portal, and receipt routes. Thin re-exports. |
 | `src/app/api/reports/` | Wrong answer reports route. |
-| `src/app/auth/` | Login, logout, password reset. |
-| `src/lib/ai/` | Embeddings, retrieval, answer generation. |
-| `src/lib/ai/api/` | Route logic for `src/app/api/ask/`. |
+| `src/app/auth/` | Parent & staff login, registration, email verification, and password reset pages. |
+| `src/app/privacy/` | Public privacy notice page. |
+| `src/app/terms/` | Public terms of use page. |
+| `src/lib/ai/` | Chunking (`chunker.ts`), embeddings, pgvector retrieval, and grounded answer generation. |
+| `src/lib/ai/api/` | Route logic for `src/app/api/ask/` and `src/app/api/chat/`. |
 | `src/lib/payments/` | Flutterwave client, payment state, webhook, refunds. |
 | `src/lib/payments/api/` | Route logic for `src/app/api/payments/`. |
-| `src/lib/arrival/` | Code generation and validation. |
+| `src/lib/arrival/` | Daily gate code generation and arrival confirmation validation. |
 | `src/lib/arrival/api/` | Route logic for `src/app/api/arrival/`. |
 | `src/lib/attendance/` | Attendance records, term config, rollover. |
 | `src/lib/retention/` | Archive and delete routines. |
@@ -109,7 +158,12 @@ src/
 | `src/lib/logging/` | Structured log writer. |
 | `src/lib/db/` | Prisma client instance. |
 | `src/lib/errors/` | Error strings and safe-display helper. |
+| `data/` | Approved school knowledge base source Markdown and fee schedule CSV files. |
 | `prisma/schema.prisma` | Prisma schema. |
+| `prisma/migrations/` | PostgreSQL and `pgvector` SQL migrations. |
+| `scripts/` | Knowledge-base import (`import-cards.ts`) and embedding sync (`sync-embeddings.ts`) CLI utilities. |
+| `tests/ai/` | Unit tests for AI passage chunking and retrieval boundaries. |
+| `tests/eval/` | RAG privacy/retrieval evaluation scripts and starter datasets. |
 | `public/` | Static assets. |
 | `convert-tokens.js` | Node script to convert design tokens to CSS variables. |
 | `tokens.css` | Generated CSS variables from design tokens. |

@@ -10,7 +10,7 @@ export const AI_CONFIG = {
   MAX_ANSWER_WORDS: 120, // Rule 7: An answer is at most 120 words.
   PASSAGE_SIZE_TOKENS: 512, // Rule 9: 512 tokens
   PASSAGE_OVERLAP_TOKENS: 50, // Rule 9: 50-token overlap
-  DEFAULT_RELEVANCE_THRESHOLD: 0.65, // Rule 4: Cosine similarity
+  DEFAULT_RELEVANCE_THRESHOLD: Number(process.env.AI_RELEVANCE_THRESHOLD || 0.60), // Rule 4: Cosine similarity threshold
 } as const;
 
 let defaultClient: GoogleGenAI | null = null;
@@ -278,10 +278,12 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 
 export interface EmbedTextOptions {
   model?: string;
+  outputDimensionality?: number;
 }
 
 /**
  * Computes vector embeddings for a single text using a verified embedding model.
+ * Defaults to 768 dimensions for pgvector compatibility and storage efficiency.
  */
 export async function embedText(
   text: string,
@@ -293,11 +295,15 @@ export async function embedText(
   }
   const ai = getGeminiClient();
   const model = await resolveVerifiedEmbeddingModel(options?.model);
+  const outputDimensionality = options?.outputDimensionality ?? 768;
 
   try {
     const response = await ai.models.embedContent({
       model,
       contents: trimmed,
+      config: {
+        outputDimensionality,
+      },
     });
     const values = response.embeddings?.[0]?.values;
     if (!values || !Array.isArray(values)) {
@@ -321,6 +327,7 @@ export async function embedText(
 
 /**
  * Computes vector embeddings for a batch of passages using a verified embedding model.
+ * Defaults to 768 dimensions for pgvector compatibility and storage efficiency.
  */
 export async function embedPassages(
   texts: string[],
@@ -331,11 +338,15 @@ export async function embedPassages(
   }
   const ai = getGeminiClient();
   const model = await resolveVerifiedEmbeddingModel(options?.model);
+  const outputDimensionality = options?.outputDimensionality ?? 768;
 
   try {
     const response = await ai.models.embedContent({
       model,
       contents: texts,
+      config: {
+        outputDimensionality,
+      },
     });
     const embeddings = response.embeddings ?? [];
     return embeddings.map((e) => e.values ?? []);
@@ -353,6 +364,36 @@ export async function embedPassages(
     });
     throw error;
   }
+}
+
+/**
+ * Generates a consistent 768-dimensional embedding vector for an ApprovedSchoolInfo entry.
+ * Formats title and content per PRD passage guidelines.
+ */
+export async function embedApprovedInfo(
+  title: string,
+  content: string
+): Promise<number[]> {
+  const textToEmbed = `${title.trim()}\n${content.trim()}`;
+  return embedText(textToEmbed, { outputDimensionality: 768 });
+}
+
+/**
+ * Generates a consistent 768-dimensional embedding vector for an ApprovedSchoolInfoPassage entry.
+ * Prepends parent document title and section heading so that passages retain full semantic context.
+ */
+export async function embedPassage(
+  docTitle: string,
+  heading: string | null,
+  content: string
+): Promise<number[]> {
+  const cleanTitle = docTitle.trim();
+  const cleanContent = content.trim();
+  const textToEmbed =
+    heading && heading.trim() && heading.trim() !== cleanTitle
+      ? `[${cleanTitle} > ${heading.trim()}]\n${cleanContent}`
+      : `[${cleanTitle}]\n${cleanContent}`;
+  return embedText(textToEmbed, { outputDimensionality: 768 });
 }
 
 export interface GroundedAnswerParams {

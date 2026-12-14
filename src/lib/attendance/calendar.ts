@@ -68,7 +68,12 @@ export function validateAcademicCalendar(calendar: unknown): CalendarValidationR
   const errors: string[] = [];
 
   if (!calendar || typeof calendar !== 'object') {
-    return { valid: false, errors: ['Calendar payload must be an object.'], isFullyConfigured: false };
+    return {
+      valid: false,
+      errors: ['Calendar payload must be an object.'],
+      isFullyConfigured: false,
+      isCurrentTermConfigured: false,
+    };
   }
 
   const { sessionYear, currentTermId, terms } = calendar as Partial<AcademicCalendarSetting>;
@@ -90,7 +95,7 @@ export function validateAcademicCalendar(calendar: unknown): CalendarValidationR
 
   if (!Array.isArray(terms) || terms.length !== 3) {
     errors.push('The academic calendar must contain exactly three terms (First Term, Second Term, Third Term).');
-    return { valid: false, errors, isFullyConfigured: false };
+    return { valid: false, errors, isFullyConfigured: false, isCurrentTermConfigured: false };
   }
 
   const expectedSuffixes = ['-T1', '-T2', '-T3'];

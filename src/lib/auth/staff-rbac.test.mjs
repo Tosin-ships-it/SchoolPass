@@ -466,12 +466,14 @@ describe('SchoolPass Production Staff RBAC & Session Security Test Suite', async
   // 7. Live Server Integration (Shared Staff Layout, Middleware, and Logout)
   // =========================================================================
   describe('7. Live Server Integration Tests (Layout, Middleware, Logout)', () => {
-    it('shared staff layout rejects unauthenticated access with 307 redirect to staff-login', async () => {
+    it('shared staff layout rejects unauthenticated access to /dashboard and /attendance with 307 redirect to staff-login', async () => {
       if (!isServerRunning) return;
-      const res = await fetch(`${BASE_URL}/attendance`, { redirect: 'manual' });
-      assert.strictEqual(res.status, 307);
-      const location = res.headers.get('location');
-      assert.ok(location.includes('/auth/staff-login'));
+      for (const route of ['/dashboard', '/attendance']) {
+        const res = await fetch(`${BASE_URL}${route}`, { redirect: 'manual' });
+        assert.strictEqual(res.status, 307);
+        const location = res.headers.get('location');
+        assert.ok(location.includes('/auth/staff-login'));
+      }
     });
 
     it('middleware protects /students with 307 redirect to staff-login', async () => {
@@ -491,15 +493,18 @@ describe('SchoolPass Production Staff RBAC & Session Security Test Suite', async
       const token = crypto.signSessionPayload(session.id);
 
       try {
-        const res = await fetch(`${BASE_URL}/attendance`, {
-          headers: { Cookie: `schoolpass_session=${token}` },
-        });
-        const html = await res.text();
-        assert.ok(
-          html.includes('Staff &amp; Admin Sign In') || html.includes('staff-login'),
-          'Parent session must be redirected away from staff layout to staff login'
-        );
-        assert.ok(!html.includes('Attendance Dashboard'), 'Attendance dashboard must not be rendered for parents');
+        for (const route of ['/dashboard', '/attendance']) {
+          const res = await fetch(`${BASE_URL}${route}`, {
+            headers: { Cookie: `schoolpass_session=${token}` },
+          });
+          const html = await res.text();
+          assert.ok(
+            html.includes('Staff &amp; Admin Sign In') || html.includes('staff-login'),
+            'Parent session must be redirected away from staff layout to staff login'
+          );
+          assert.ok(!html.includes('Staff Dashboard'), 'Staff dashboard must not be rendered for parents');
+          assert.ok(!html.includes('Attendance Recording'), 'Attendance recording must not be rendered for parents');
+        }
       } finally {
         await prisma.session.delete({ where: { id: session.id } }).catch(() => {});
       }

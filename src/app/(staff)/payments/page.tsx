@@ -18,6 +18,7 @@ import {
   type FeeDirectoryBalanceResult,
   type FeeDirectoryResult,
 } from '@/lib/payments/offline';
+import { StaffNav } from '../dashboard/StaffNav';
 import { PaymentsManager } from './PaymentsManager';
 
 export const metadata: Metadata = {
@@ -40,7 +41,7 @@ export default async function PaymentsPage() {
           minHeight: '100dvh',
           backgroundColor: 'var(--color-roles-background)',
           color: 'var(--color-roles-on-background)',
-          padding: '24px 16px',
+          padding: '24px 20px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -82,14 +83,14 @@ export default async function PaymentsPage() {
             student balances when authorised. General staff cannot access financial records.
           </p>
           <Link
-            href="/attendance"
+            href="/dashboard"
             style={{
               color: 'var(--color-roles-primary)',
               fontWeight: 600,
               textDecoration: 'none',
             }}
           >
-            &larr; Back to Staff Dashboard
+            &larr; Dashboard
           </Link>
         </div>
       </div>
@@ -159,7 +160,7 @@ export default async function PaymentsPage() {
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
         color: 'var(--color-roles-on-background)',
-        padding: '24px 16px',
+        padding: '24px 20px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -168,84 +169,19 @@ export default async function PaymentsPage() {
       <div
         style={{
           width: '100%',
-          maxWidth: '1080px',
+          maxWidth: '1040px',
           display: 'flex',
           flexDirection: 'column',
           gap: '24px',
         }}
       >
-        <header
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px',
-            paddingBottom: '16px',
-            borderBottom: '1px solid var(--color-roles-outline-variant)',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span
-              style={{
-                fontFamily: 'var(--typography-title-large-fontfamily)',
-                fontSize: 'var(--typography-title-large-fontsize)',
-                fontWeight: 700,
-                color: 'var(--color-roles-secondary)',
-              }}
-            >
-              SchoolPass
-            </span>
-            <span
-              style={{
-                fontSize: 'var(--typography-label-small-fontsize)',
-                color: 'var(--color-roles-on-secondary)',
-                backgroundColor: 'var(--color-roles-secondary)',
-                padding: '2px 8px',
-                borderRadius: '4px',
-                textTransform: 'uppercase',
-                fontWeight: 600,
-              }}
-            >
-              {session.role}
-            </span>
-          </div>
-
-          <form action="/api/auth/logout" method="POST">
-            <button
-              type="submit"
-              style={{
-                fontFamily: 'var(--typography-label-large-fontfamily)',
-                fontSize: 'var(--typography-label-large-fontsize)',
-                color: 'var(--color-roles-error)',
-                backgroundColor: 'transparent',
-                border: 'none',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Sign Out
-            </button>
-          </form>
-        </header>
-
-        <div>
-          <Link
-            href="/attendance"
-            style={{
-              fontFamily: 'var(--typography-body-small-fontfamily)',
-              fontSize: 'var(--typography-body-small-fontsize)',
-              color: 'var(--color-roles-primary)',
-              textDecoration: 'none',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            &larr; Back to Staff Dashboard
-          </Link>
-        </div>
+        <StaffNav
+          staffName={session.user.name}
+          staffEmail={session.user.email}
+          roleBadgeText={isAdmin ? 'Administrator' : 'Front Desk'}
+          isAdmin={isAdmin}
+          isFrontDesk={!isAdmin}
+        />
 
         <div>
           <h1
@@ -286,20 +222,6 @@ export default async function PaymentsPage() {
           storageError={storageError}
           dataError={dataError}
         />
-
-        <div style={{ textAlign: 'center', marginTop: '16px' }}>
-          <Link
-            href="/"
-            style={{
-              fontFamily: 'var(--typography-body-small-fontfamily)',
-              fontSize: 'var(--typography-body-small-fontsize)',
-              color: 'var(--color-roles-secondary)',
-              textDecoration: 'none',
-            }}
-          >
-            &larr; Back to Landing Page
-          </Link>
-        </div>
       </div>
     </div>
   );

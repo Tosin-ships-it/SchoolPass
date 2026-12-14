@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { ReceiptResponse, ReceiptData } from '@/lib/payments';
-import '../receipt.css';
+import '../../receipt.css';
 
 export function ReceiptView({ reference }: { reference: string }) {
   const [loading, setLoading] = useState(true);

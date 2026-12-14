@@ -134,6 +134,8 @@ export interface AuthSession {
     email: string;
   };
   isLinked?: boolean; // For parents: whether they have any linked students
+  isEmailVerified?: boolean;
+  emailVerifiedAt?: Date | null;
 }
 
 export interface SessionCookieOptions {
@@ -335,6 +337,7 @@ export async function registerParent(params: {
   error?: string;
   verificationToken?: string;
   parentId?: string;
+  isSoftGated?: boolean;
   studentLink?: {
     success: boolean;
     error?: string;
@@ -571,7 +574,13 @@ export async function loginParent(
   emailInput: string,
   passwordInput: string,
   ip = 'unknown'
-): Promise<{ success: boolean; error?: string; errorCode?: string }> {
+): Promise<{
+  success: boolean;
+  error?: string;
+  errorCode?: string;
+  canCancel?: boolean;
+  scheduledDeletionAt?: Date | null;
+}> {
   const email = emailInput.trim().toLowerCase();
   const trimmedPassword = passwordInput.trim();
 

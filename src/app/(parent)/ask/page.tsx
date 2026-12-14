@@ -20,6 +20,7 @@ export default async function AskPage() {
     <ParentDashboard
       parentName={session.user.name}
       parentEmail={session.user.email}
+      isEmailVerified={session.isEmailVerified}
     />
   );
 }

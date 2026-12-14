@@ -1,230 +1,526 @@
 import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildCheckinCodeEmailHtml,
-  buildCheckinCodeEmailText,
-} from '../auth/email.ts';
+  getCalendarDateUtc,
+  isSchoolDay,
+  isWithinArrivalWindow,
+  getArrivalWindowExpiry,
+  getOrCreateDailyArrivalCode,
+  validateArrivalCode,
+  confirmStudentArrival,
+  getStudentArrivalStatus,
+  checkRateLimit,
+  recordFailedAttempt,
+  clearRateLimit,
+} from './checkinService.ts';
 
-describe('SchoolPass: Check-in System & Gate Simulator Verification', () => {
-  describe('1. Check-in Code Generation & 15-Minute Expiry Specification', () => {
-    it('generates a 6-digit numeric code with 15-minute expiry duration', () => {
-      const now = new Date();
-      const expiry = new Date(now.getTime() + 15 * 60 * 1000);
-      const diffMs = expiry.getTime() - now.getTime();
-      const diffMinutes = diffMs / (60 * 1000);
+// Helper to create a comprehensive mock Prisma client for Arrival tests
+function createMockArrivalPrisma(initialData = {}) {
+  let arrivalCodes = initialData.arrivalCodes || [];
+  let parentStudentLinks = initialData.parentStudentLinks || [];
+  let arrivalConfirmations = initialData.arrivalConfirmations || [];
+  let attendanceRecords = initialData.attendanceRecords || [];
+  let schools = initialData.schools || [{ id: 'school_1', name: 'SchoolPass Academy' }];
 
-      assert.strictEqual(diffMinutes, 15);
-      assert.strictEqual(diffMs, 900000);
+  return {
+    arrivalCode: {
+      findUnique: async ({ where }) => {
+        const targetDate = where.date.toISOString();
+        return arrivalCodes.find((c) => c.date.toISOString() === targetDate) || null;
+      },
+      upsert: async ({ where, update, create }) => {
+        const targetDate = where.date.toISOString();
+        const existingIndex = arrivalCodes.findIndex((c) => c.date.toISOString() === targetDate);
+        if (existingIndex >= 0) {
+          const updated = {
+            ...arrivalCodes[existingIndex],
+            ...update,
+            id: arrivalCodes[existingIndex].id,
+          };
+          arrivalCodes[existingIndex] = updated;
+          return updated;
+        } else {
+          const created = {
+            id: `code_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            ...create,
+          };
+          arrivalCodes.push(created);
+          return created;
+        }
+      },
+    },
+    parentStudent: {
+      findUnique: async ({ where }) => {
+        const { parentId, studentId } = where.parentId_studentId;
+        return (
+          parentStudentLinks.find(
+            (l) => l.parentId === parentId && l.studentId === studentId
+          ) || null
+        );
+      },
+    },
+    arrivalConfirmation: {
+      findUnique: async ({ where }) => {
+        const { studentId, date } = where.studentId_date;
+        const targetDate = date.toISOString();
+        return (
+          arrivalConfirmations.find(
+            (a) => a.studentId === studentId && a.date.toISOString() === targetDate
+          ) || null
+        );
+      },
+      create: async ({ data }) => {
+        const record = {
+          id: `arr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          ...data,
+          createdAt: new Date(),
+        };
+        arrivalConfirmations.push(record);
+        return record;
+      },
+    },
+    attendanceRecord: {
+      findUnique: async ({ where }) => {
+        const { studentId, date } = where.studentId_date;
+        const targetDate = date.toISOString();
+        return (
+          attendanceRecords.find(
+            (r) => r.studentId === studentId && r.date.toISOString() === targetDate
+          ) || null
+        );
+      },
+      create: async ({ data }) => {
+        const record = {
+          id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          ...data,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        attendanceRecords.push(record);
+        return record;
+      },
+      update: async ({ where, data }) => {
+        const idx = attendanceRecords.findIndex((r) => r.id === where.id);
+        if (idx >= 0) {
+          attendanceRecords[idx] = { ...attendanceRecords[idx], ...data, updatedAt: new Date() };
+          return attendanceRecords[idx];
+        }
+        throw new Error('AttendanceRecord not found');
+      },
+    },
+    school: {
+      findFirst: async () => schools[0] || null,
+      create: async ({ data }) => {
+        const s = { id: 'school_1', ...data };
+        schools.push(s);
+        return s;
+      },
+    },
+    _state: {
+      arrivalCodes,
+      arrivalConfirmations,
+      attendanceRecords,
+    },
+  };
+}
+
+describe('SchoolPass Daily Arrival Check-in: PRD v6 & Addendum v6.1 Implementation', () => {
+  // Test dates (2026-11-27 is a Friday, UTC+1 Lagos time)
+  // 07:30 AM in Lagos (UTC+1) is 06:30 AM UTC
+  const SCHOOL_DAY_WINDOW_OPEN = new Date('2026-11-27T06:30:00.000Z'); // 7:30 AM Lagos (within window)
+  const SCHOOL_DAY_EARLY = new Date('2026-11-27T05:00:00.000Z');       // 6:00 AM Lagos (before 6:30)
+  const SCHOOL_DAY_LATE = new Date('2026-11-27T10:00:00.000Z');        // 11:00 AM Lagos (after 10:00)
+  const WEEKEND_DAY = new Date('2026-11-28T07:30:00.000Z');            // Saturday
+
+  describe('1. Calendar Date, School Day & Arrival Window Rules', () => {
+    it('normalizes UTC calendar date to midnight according to Lagos timezone', () => {
+      const dateUtc = getCalendarDateUtc(SCHOOL_DAY_WINDOW_OPEN);
+      assert.strictEqual(dateUtc.getUTCFullYear(), 2026);
+      assert.strictEqual(dateUtc.getUTCMonth(), 10); // November (0-indexed)
+      assert.strictEqual(dateUtc.getUTCDate(), 27);
+      assert.strictEqual(dateUtc.getUTCHours(), 0);
+      assert.strictEqual(dateUtc.getUTCMinutes(), 0);
     });
 
-    it('verifies 6-digit check-in code regex validation', () => {
-      const validCode = '482910';
-      const invalidShort = '12345';
-      const invalidAlpha = '12345A';
-      const invalidLong = '1234567';
-
-      assert.strictEqual(/^\d{6}$/.test(validCode), true);
-      assert.strictEqual(/^\d{6}$/.test(invalidShort), false);
-      assert.strictEqual(/^\d{6}$/.test(invalidAlpha), false);
-      assert.strictEqual(/^\d{6}$/.test(invalidLong), false);
+    it('identifies weekdays as school days and weekends as non-school days', () => {
+      assert.strictEqual(isSchoolDay(SCHOOL_DAY_WINDOW_OPEN), true); // Friday
+      assert.strictEqual(isSchoolDay(WEEKEND_DAY), false);           // Saturday
     });
 
-    it('identifies expired code after 15 minutes', () => {
-      const createdAt = new Date('2026-11-14T08:00:00.000Z');
-      const expiresAt = new Date('2026-11-14T08:15:00.000Z');
+    it('enforces arrival window between 6:30 AM and 10:00 AM Lagos time', () => {
+      assert.strictEqual(isWithinArrivalWindow(SCHOOL_DAY_WINDOW_OPEN), true);
+      assert.strictEqual(isWithinArrivalWindow(SCHOOL_DAY_EARLY), false);
+      assert.strictEqual(isWithinArrivalWindow(SCHOOL_DAY_LATE), false);
+    });
 
-      const withinWindowTime = new Date('2026-11-14T08:10:00.000Z');
-      const afterWindowTime = new Date('2026-11-14T08:15:01.000Z');
-
-      assert.strictEqual(withinWindowTime.getTime() <= expiresAt.getTime(), true);
-      assert.strictEqual(afterWindowTime.getTime() > expiresAt.getTime(), true);
+    it('calculates arrival window expiry timestamp at exactly 10:00 AM Lagos time (09:00 AM UTC)', () => {
+      const dateOnly = getCalendarDateUtc(SCHOOL_DAY_WINDOW_OPEN);
+      const expiry = getArrivalWindowExpiry(dateOnly);
+      // 10:00 AM Lagos is 09:00 AM UTC
+      assert.strictEqual(expiry.getUTCHours(), 9);
+      assert.strictEqual(expiry.getUTCMinutes(), 0);
     });
   });
 
-  describe('2. Check-in Email Body & Timestamp Requirements', () => {
-    const sampleParams = {
-      name: 'Adewale Adeleke',
-      studentName: 'Bolanle Adeleke',
-      studentNumber: 'SP-2026-0001',
-      checkinCode: '593812',
-      dateStr: 'Fri, 14 Nov 2026',
-      timeStr: '08:15 AM',
-      expiresAtStr: '08:30 AM',
+  describe('2. Staff Daily School Arrival Code Generation & Regeneration', () => {
+    it('generates a single shared daily arrival code with QR token and 6-digit manual fallback code', async () => {
+      const mockPrisma = createMockArrivalPrisma();
+      const codeData = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      assert.ok(codeData.id);
+      assert.ok(codeData.qrToken);
+      assert.strictEqual(codeData.qrToken.length, 32); // 128-bit hex
+      assert.ok(/^\d{6}$/.test(codeData.manualCode));   // 6-digit numeric
+      assert.ok(codeData.qrSvg.includes('<svg'));
+      assert.strictEqual(codeData.isSchoolDay, true);
+      assert.strictEqual(codeData.isWithinArrivalWindow, true);
+    });
+
+    it('retrieves the existing daily code when called repeatedly without regenerate flag', async () => {
+      const mockPrisma = createMockArrivalPrisma();
+      const first = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      const second = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      assert.strictEqual(second.id, first.id);
+      assert.strictEqual(second.qrToken, first.qrToken);
+      assert.strictEqual(second.manualCode, first.manualCode);
+    });
+
+    it('allows staff to regenerate the daily arrival code replacing the active code', async () => {
+      const mockPrisma = createMockArrivalPrisma();
+      const original = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      const regenerated = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+        regenerate: true,
+      });
+
+      assert.ok(regenerated.qrToken);
+      assert.ok(regenerated.manualCode);
+      // The regenerated code has new tokens
+      assert.notStrictEqual(regenerated.qrToken, original.qrToken);
+    });
+  });
+
+  describe('3. Code Validation Rules (QR and Manual Fallback)', () => {
+    it('validates a matching QR token and matching 6-digit manual code', async () => {
+      const mockPrisma = createMockArrivalPrisma();
+      const codeData = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      // Valid QR code
+      const qrRes = await validateArrivalCode(codeData.qrToken, 'QR', {
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+      assert.strictEqual(qrRes.valid, true);
+
+      // Valid QR code with SP: prefix
+      const qrPrefixRes = await validateArrivalCode(`SP:${codeData.qrToken}`, 'QR', {
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+      assert.strictEqual(qrPrefixRes.valid, true);
+
+      // Valid manual 6-digit code
+      const manualRes = await validateArrivalCode(codeData.manualCode, 'MANUAL_CODE', {
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+      assert.strictEqual(manualRes.valid, true);
+    });
+
+    it('rejects an incorrect code with friendly error message', async () => {
+      const mockPrisma = createMockArrivalPrisma();
+      await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      const badRes = await validateArrivalCode('999999', 'MANUAL_CODE', {
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+      assert.strictEqual(badRes.valid, false);
+      assert.ok(badRes.error?.includes('not valid'));
+    });
+
+    it('rejects validation on non-school days', async () => {
+      const mockPrisma = createMockArrivalPrisma();
+      const res = await validateArrivalCode('123456', 'MANUAL_CODE', {
+        prismaClient: mockPrisma,
+        now: WEEKEND_DAY,
+      });
+      assert.strictEqual(res.valid, false);
+      assert.strictEqual(res.error, 'There is no school today.');
+    });
+
+    it('rejects validation outside arrival hours (after 10:00 AM)', async () => {
+      const mockPrisma = createMockArrivalPrisma();
+      const res = await validateArrivalCode('123456', 'MANUAL_CODE', {
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_LATE,
+      });
+      assert.strictEqual(res.valid, false);
+      assert.ok(res.error?.includes('arrival window is closed'));
+    });
+  });
+
+  describe('4. Server-Side Arrival Confirmation & Duplicate Idempotency', () => {
+    const parentId = 'parent_1';
+    const studentId = 'student_1';
+
+    const validLink = {
+      id: 'ps_1',
+      parentId,
+      studentId,
+      student: {
+        id: studentId,
+        name: 'Bolanle Adeleke',
+        studentNumber: 'SP-2026-0001',
+        className: 'Primary 2',
+        leftAt: null,
+      },
     };
 
-    it('includes greeting, student name, and student number in email body', () => {
-      const html = buildCheckinCodeEmailHtml(sampleParams);
-      const text = buildCheckinCodeEmailText(sampleParams);
+    it('successfully confirms arrival, creates ArrivalConfirmation and AttendanceRecord (PRESENT, PARENT_CONFIRMATION)', async () => {
+      const mockPrisma = createMockArrivalPrisma({
+        parentStudentLinks: [validLink],
+      });
 
-      assert.strictEqual(html.includes('Adewale Adeleke'), true);
-      assert.strictEqual(html.includes('Bolanle Adeleke'), true);
-      assert.strictEqual(html.includes('SP-2026-0001'), true);
+      const codeData = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
 
-      assert.strictEqual(text.includes('Adewale Adeleke'), true);
-      assert.strictEqual(text.includes('Bolanle Adeleke'), true);
-      assert.strictEqual(text.includes('SP-2026-0001'), true);
+      const result = await confirmStudentArrival({
+        parentId,
+        studentId,
+        code: codeData.qrToken,
+        method: 'QR',
+        options: {
+          prismaClient: mockPrisma,
+          now: SCHOOL_DAY_WINDOW_OPEN,
+        },
+      });
+
+      assert.strictEqual(result.success, true);
+      assert.strictEqual(result.status, 200);
+      assert.strictEqual(result.isAlreadyConfirmed, false);
+      assert.ok(result.arrival);
+      assert.strictEqual(result.arrival.status, 'CONFIRMED');
+
+      // Check AttendanceRecord created with source: PARENT_CONFIRMATION
+      const attRecord = mockPrisma._state.attendanceRecords[0];
+      assert.ok(attRecord);
+      assert.strictEqual(attRecord.status, 'PRESENT');
+      assert.strictEqual(attRecord.source, 'PARENT_CONFIRMATION');
     });
 
-    it('includes date and time in email body as specifically requested', () => {
-      const html = buildCheckinCodeEmailHtml(sampleParams);
-      const text = buildCheckinCodeEmailText(sampleParams);
+    it('handles duplicate arrival confirmation cleanly without throwing error or duplicating records', async () => {
+      const mockPrisma = createMockArrivalPrisma({
+        parentStudentLinks: [validLink],
+      });
 
-      // Date in email
-      assert.strictEqual(html.includes('Fri, 14 Nov 2026'), true);
-      assert.strictEqual(text.includes('Fri, 14 Nov 2026'), true);
+      const codeData = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
 
-      // Time in email
-      assert.strictEqual(html.includes('08:15 AM'), true);
-      assert.strictEqual(text.includes('08:15 AM'), true);
+      // First confirmation
+      const res1 = await confirmStudentArrival({
+        parentId,
+        studentId,
+        code: codeData.qrToken,
+        method: 'QR',
+        options: {
+          prismaClient: mockPrisma,
+          now: SCHOOL_DAY_WINDOW_OPEN,
+        },
+      });
+      assert.strictEqual(res1.success, true);
+      assert.strictEqual(res1.isAlreadyConfirmed, false);
 
-      // Expiry time in email
-      assert.strictEqual(html.includes('08:30 AM'), true);
-      assert.strictEqual(text.includes('08:30 AM'), true);
+      // Second attempt with manual code
+      const res2 = await confirmStudentArrival({
+        parentId,
+        studentId,
+        code: codeData.manualCode,
+        method: 'MANUAL_CODE',
+        options: {
+          prismaClient: mockPrisma,
+          now: SCHOOL_DAY_WINDOW_OPEN,
+        },
+      });
+
+      assert.strictEqual(res2.success, true);
+      assert.strictEqual(res2.status, 200);
+      assert.strictEqual(res2.isAlreadyConfirmed, true);
+      assert.ok(res2.message?.includes('already confirmed'));
+
+      // Total arrival confirmations must still be 1
+      assert.strictEqual(mockPrisma._state.arrivalConfirmations.length, 1);
     });
 
-    it('prominently includes the 6-digit check-in code and 15-minute notice', () => {
-      const html = buildCheckinCodeEmailHtml(sampleParams);
-      const text = buildCheckinCodeEmailText(sampleParams);
+    it('rejects confirmation if parent is not linked to student (403 Access Denied)', async () => {
+      const mockPrisma = createMockArrivalPrisma({
+        parentStudentLinks: [], // Unlinked
+      });
 
-      assert.strictEqual(html.includes('593812'), true);
-      assert.strictEqual(text.includes('593812'), true);
-      assert.strictEqual(html.includes('15 minutes'), true);
-      assert.strictEqual(text.includes('15 minutes'), true);
+      const codeData = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      const result = await confirmStudentArrival({
+        parentId,
+        studentId,
+        code: codeData.qrToken,
+        method: 'QR',
+        options: {
+          prismaClient: mockPrisma,
+          now: SCHOOL_DAY_WINDOW_OPEN,
+        },
+      });
+
+      assert.strictEqual(result.success, false);
+      assert.strictEqual(result.status, 403);
+      assert.ok(result.error?.includes('Access denied'));
+    });
+
+    it('preserves existing STAFF attendance record without overwriting it (source of truth rule)', async () => {
+      const dateOnly = getCalendarDateUtc(SCHOOL_DAY_WINDOW_OPEN);
+      const mockPrisma = createMockArrivalPrisma({
+        parentStudentLinks: [validLink],
+        attendanceRecords: [
+          {
+            id: 'att_staff_1',
+            studentId,
+            date: dateOnly,
+            time: new Date('2026-11-27T06:00:00.000Z'),
+            status: 'PRESENT',
+            source: 'STAFF',
+          },
+        ],
+      });
+
+      const codeData = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      await confirmStudentArrival({
+        parentId,
+        studentId,
+        code: codeData.qrToken,
+        method: 'QR',
+        options: {
+          prismaClient: mockPrisma,
+          now: SCHOOL_DAY_WINDOW_OPEN,
+        },
+      });
+
+      // Attendance record must still be source: STAFF
+      const attRecord = mockPrisma._state.attendanceRecords[0];
+      assert.strictEqual(attRecord.source, 'STAFF');
+    });
+
+    it('rate-limits invalid manual code attempts after 5 failures', async () => {
+      const testRateLimitKey = 'test_rate_limit_parent';
+      clearRateLimit(testRateLimitKey);
+
+      for (let i = 0; i < 4; i++) {
+        recordFailedAttempt(testRateLimitKey);
+        const rl = checkRateLimit(testRateLimitKey);
+        assert.strictEqual(rl.isBlocked, false);
+      }
+
+      // 5th failed attempt blocks
+      recordFailedAttempt(testRateLimitKey);
+      const blockedRl = checkRateLimit(testRateLimitKey);
+      assert.strictEqual(blockedRl.isBlocked, true);
+      assert.strictEqual(blockedRl.remainingAttempts, 0);
+
+      clearRateLimit(testRateLimitKey);
     });
   });
 
-  describe('3. Gate Verification & Attendance Counting Rules', () => {
-    it('normalizes UTC calendar date to midnight for unique constraint', () => {
-      const arrivalTimestamp = new Date('2026-11-14T08:32:15.123Z');
-      const normalizedDate = new Date(
-        Date.UTC(
-          arrivalTimestamp.getUTCFullYear(),
-          arrivalTimestamp.getUTCMonth(),
-          arrivalTimestamp.getUTCDate()
-        )
-      );
+  describe('5. Student Arrival Status Lookup', () => {
+    const parentId = 'parent_1';
+    const studentId = 'student_1';
 
-      assert.strictEqual(normalizedDate.toISOString(), '2026-11-14T00:00:00.000Z');
-      assert.strictEqual(normalizedDate.getUTCHours(), 0);
-      assert.strictEqual(normalizedDate.getUTCMinutes(), 0);
-      assert.strictEqual(normalizedDate.getUTCSeconds(), 0);
-    });
-
-    it('marks attendance record as PRESENT and source as PARENT_CONFIRMATION', () => {
-      const attendancePayload = {
-        studentId: 'student_123',
-        status: 'PRESENT',
-        source: 'PARENT_CONFIRMATION',
-      };
-
-      assert.strictEqual(attendancePayload.status, 'PRESENT');
-      assert.strictEqual(attendancePayload.source, 'PARENT_CONFIRMATION');
-    });
-
-    it('rejection logic for single-use codes (consumed code cannot be used twice)', () => {
-      const checkinState = {
-        code: '593812',
-        used: false,
-        usedAt: null,
-      };
-
-      // First check-in succeeds
-      assert.strictEqual(checkinState.used, false);
-      checkinState.used = true;
-      checkinState.usedAt = new Date().toISOString();
-
-      // Second check-in must be rejected
-      assert.strictEqual(checkinState.used, true);
-    });
-
-    it('attendance counting counts all PRESENT records regardless of source', () => {
-      const sampleRecords = [
-        { studentId: 'st_1', status: 'PRESENT', source: 'STAFF' },
-        { studentId: 'st_1', status: 'PRESENT', source: 'PARENT_CONFIRMATION' },
-        { studentId: 'st_1', status: 'ABSENT', source: 'STAFF' },
-      ];
-
-      // Total days
-      const totalDays = sampleRecords.length;
-      // Present days (both STAFF and PARENT_CONFIRMATION)
-      const presentDays = sampleRecords.filter((r) => r.status === 'PRESENT').length;
-
-      assert.strictEqual(totalDays, 3);
-      assert.strictEqual(presentDays, 2);
-      const percentage = Math.round((presentDays / totalDays) * 100);
-      assert.strictEqual(percentage, 67);
-    });
-  });
-
-  describe('4. Check-in Device Simulator Route Availability', () => {
-    it('verifies hardware simulator page paths exist for both /schoolpass/checkin and /checkin', () => {
-      const validPaths = ['/schoolpass/checkin', '/checkin'];
-      assert.strictEqual(validPaths.includes('/schoolpass/checkin'), true);
-      assert.strictEqual(validPaths.includes('/checkin'), true);
-    });
-  });
-
-  describe('5. QR Code Generation & Priority on 6-Digit Code', () => {
-    it('generates valid QR matrix for 6-digit code with proper dimensions and finders', async () => {
-      const { generateQrMatrix, generateQrSvg } = await import('./qr.ts');
-      const matrix = generateQrMatrix('482910');
-
-      // Version 1 QR code is 21x21 modules
-      assert.strictEqual(matrix.length, 21);
-      assert.strictEqual(matrix[0].length, 21);
-
-      // Verify top-left finder pattern (7x7) center module is dark
-      assert.strictEqual(matrix[3][3], true);
-      // Verify quiet border around center
-      assert.strictEqual(matrix[1][1], false);
-
-      // Verify SVG markup output
-      const svg = generateQrSvg('482910', { size: 160 });
-      assert.strictEqual(svg.includes('<svg'), true);
-      assert.strictEqual(svg.includes('viewBox='), true);
-      assert.strictEqual(svg.includes('</svg>'), true);
-    });
-
-    it('extracts embedded 6-digit code from QR payloads with priority on the 6 digits', () => {
-      const extractCode = (raw) => {
-        const cleaned = (raw || '').trim();
-        const match = cleaned.match(/\b\d{6}\b/);
-        return match ? match[0] : null;
-      };
-
-      // Plain 6-digit string
-      assert.strictEqual(extractCode('482910'), '482910');
-      // Prefixed QR string (e.g. SP:482910)
-      assert.strictEqual(extractCode('SP:482910'), '482910');
-      // Full URL QR string
-      assert.strictEqual(extractCode('https://schoolpass.ng/checkin?code=482910'), '482910');
-      // Invalid length / alphanumeric
-      assert.strictEqual(extractCode('12345'), null);
-      assert.strictEqual(extractCode('ABCDEF'), null);
-    });
-
-    it('email HTML includes 6-digit code as primary headline and QR SVG as accompanying pass', () => {
-      const sampleParamsWithQr = {
-        name: 'Adewale Adeleke',
-        studentName: 'Bolanle Adeleke',
+    const validLink = {
+      id: 'ps_1',
+      parentId,
+      studentId,
+      student: {
+        id: studentId,
+        name: 'Bolanle Adeleke',
         studentNumber: 'SP-2026-0001',
-        checkinCode: '593812',
-        qrSvg: '<svg id="test-qr-pass"></svg>',
-        dateStr: 'Fri, 14 Nov 2026',
-        timeStr: '08:15 AM',
-        expiresAtStr: '08:30 AM',
-      };
+        className: 'Primary 2',
+      },
+    };
 
-      const html = buildCheckinCodeEmailHtml(sampleParamsWithQr);
+    it('returns confirmed: false when student has not yet checked in today', async () => {
+      const mockPrisma = createMockArrivalPrisma({
+        parentStudentLinks: [validLink],
+      });
 
-      // 6-digit code is prominently in code-box (Primary)
-      assert.strictEqual(html.includes('class="code-box"'), true);
-      assert.strictEqual(html.includes('593812'), true);
+      const status = await getStudentArrivalStatus(studentId, parentId, {
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
 
-      // QR box is rendered below
-      assert.strictEqual(html.includes('class="qr-box"'), true);
-      assert.strictEqual(html.includes('test-qr-pass'), true);
-      assert.strictEqual(html.includes('Or Scan Gate QR Code'), true);
+      assert.strictEqual(status.success, true);
+      assert.strictEqual(status.confirmed, false);
+      assert.strictEqual(status.isSchoolDay, true);
+      assert.strictEqual(status.isWithinArrivalWindow, true);
+    });
+
+    it('returns confirmed: true and formatted check-in time when student has checked in', async () => {
+      const dateOnly = getCalendarDateUtc(SCHOOL_DAY_WINDOW_OPEN);
+      const mockPrisma = createMockArrivalPrisma({
+        parentStudentLinks: [validLink],
+        arrivalConfirmations: [
+          {
+            id: 'arr_1',
+            studentId,
+            parentId,
+            schoolId: 'school_1',
+            date: dateOnly,
+            time: SCHOOL_DAY_WINDOW_OPEN,
+            method: 'QR',
+            status: 'CONFIRMED',
+          },
+        ],
+      });
+
+      const status = await getStudentArrivalStatus(studentId, parentId, {
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      assert.strictEqual(status.success, true);
+      assert.strictEqual(status.confirmed, true);
+      assert.ok(status.arrival);
+      assert.strictEqual(status.arrival.method, 'QR');
+      assert.ok(status.arrival.timeFormatted);
     });
   });
 });

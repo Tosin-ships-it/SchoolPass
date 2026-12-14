@@ -4,10 +4,10 @@ import { z } from 'zod';
 import {
   calculateStudentBalance,
   loadTermCalendarFromSettings,
-  type LedgerPayment,
 } from './ledger';
 import type {
   FeeEntryTypeValue,
+  LedgerPayment,
   StudentBalanceSummary,
   TermCalendar,
 } from './types';

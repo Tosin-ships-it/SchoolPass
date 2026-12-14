@@ -93,7 +93,7 @@ export function StaffLoginForm() {
       }
 
       const params = new URLSearchParams(window.location.search);
-      const returnUrl = params.get('returnUrl') || '/attendance';
+      const returnUrl = params.get('returnUrl') || '/dashboard';
       router.push(returnUrl);
       router.refresh();
     } catch {

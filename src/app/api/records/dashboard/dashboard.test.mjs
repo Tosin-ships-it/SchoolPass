@@ -1,7 +1,7 @@
 import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Prisma } from '@prisma/client';
-import { handleGetParentDashboard } from './route.ts';
+import { handleGetParentDashboard } from './handler.ts';
 
 const FIXED_DATE = new Date('2026-10-15T10:00:00.000Z');
 
@@ -295,6 +295,150 @@ describe('SchoolPass Parent Dashboard: Information Hierarchy & Student Access St
     assert.match(data.recentActivity[0].description, /25,000\.00/);
     assert.equal(data.recentActivity[1].type, 'ARRIVAL');
     assert.match(data.recentActivity[1].description, /QR Code/);
+  });
+
+  it('8. Fee & Attendance verification: distinguishes fully settled fees from unassigned fees and verifies period label', async () => {
+    const mockPrisma = createMockPrisma({
+      attendanceCounts: {
+        student_1: { total: 45, present: 43 },
+        student_2: { total: 0, present: 0 },
+      },
+    });
+
+    const mockComputeBalance = async (studentId) => {
+      if (studentId === 'student_1') {
+        // Fully settled: charges were assigned and completely paid
+        return {
+          totalCharges: new Prisma.Decimal('50000.00'),
+          totalPaid: new Prisma.Decimal('50000.00'),
+          totalOutstanding: new Prisma.Decimal('0.00'),
+          earlierTermsArrears: new Prisma.Decimal('0.00'),
+          currentTermId: '2026/2027-T1',
+          termBreakdown: [
+            {
+              termId: '2026/2027-T1',
+              termName: 'First Term 2026/2027',
+              isCurrentTerm: true,
+              charges: new Prisma.Decimal('50000.00'),
+              paid: new Prisma.Decimal('50000.00'),
+              outstanding: new Prisma.Decimal('0.00'),
+            },
+          ],
+        };
+      }
+      // Student 2: 0 charges assigned yet (schedule pending)
+      return {
+        totalCharges: new Prisma.Decimal('0.00'),
+        totalPaid: new Prisma.Decimal('0.00'),
+        totalOutstanding: new Prisma.Decimal('0.00'),
+        earlierTermsArrears: new Prisma.Decimal('0.00'),
+        currentTermId: '2026/2027-T1',
+        termBreakdown: [
+          {
+            termId: '2026/2027-T1',
+            termName: 'First Term 2026/2027',
+            isCurrentTerm: true,
+            charges: new Prisma.Decimal('0.00'),
+            paid: new Prisma.Decimal('0.00'),
+            outstanding: new Prisma.Decimal('0.00'),
+          },
+        ],
+      };
+    };
+
+    const res = await handleGetParentDashboard({
+      session: parentA,
+      prismaClient: mockPrisma,
+      getLinksFn: async () => [child1, child2],
+      getRequestsFn: async () => [],
+      computeBalanceFn: mockComputeBalance,
+    });
+
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.children.length, 2);
+
+    const c1 = data.children[0];
+    assert.equal(c1.feeBalance.settlementStatus, 'FULL_SETTLED');
+    assert.equal(c1.feeBalance.isCleared, true);
+    assert.equal(c1.feeBalance.hasCharges, true);
+    assert.equal(c1.feeBalance.formattedAmount, '₦0.00');
+    assert.equal(c1.feeBalance.termName, 'First Term 2026/2027');
+    assert.equal(c1.attendance.periodLabel, 'First Term 2026/2027');
+    assert.equal(c1.attendance.presentDays, 43);
+    assert.equal(c1.attendance.totalDays, 45);
+    assert.equal(c1.attendance.percentage, 96);
+
+    const c2 = data.children[1];
+    // Crucial: ₦0.00 balance with no charges assigned is NO_FEES_ASSIGNED, NOT FULL_SETTLED
+    assert.equal(c2.feeBalance.settlementStatus, 'NO_FEES_ASSIGNED');
+    assert.equal(c2.feeBalance.hasCharges, false);
+    assert.equal(c2.feeBalance.formattedAmount, '₦0.00');
+    assert.equal(c2.attendance.hasRecords, false);
+    assert.equal(c2.attendance.periodLabel, 'First Term 2026/2027');
+  });
+
+  it('9. Recent activity details: formats title, amount, status, actual checkin time, method, and transaction reference accurately', async () => {
+    const mockPrisma = createMockPrisma({
+      payments: [
+        {
+          id: 'pay_1',
+          amount: new Prisma.Decimal('70000.00'),
+          internalReference: 'SP-PAY-20261125-XYZ98765',
+          status: 'SUCCESSFUL',
+          createdAt: new Date('2026-11-25T09:30:00.000Z'),
+          student: { name: 'Ibrahim Mohammed' },
+        },
+      ],
+      arrivals: [
+        {
+          id: 'arr_1',
+          method: 'QR',
+          status: 'CONFIRMED',
+          time: new Date('2026-11-25T07:42:00.000Z'),
+          date: new Date('2026-11-25T00:00:00.000Z'),
+          createdAt: new Date('2026-11-25T07:42:05.000Z'),
+          student: { name: 'Ibrahim Mohammed' },
+        },
+      ],
+    });
+
+    const res = await handleGetParentDashboard({
+      session: parentA,
+      prismaClient: mockPrisma,
+      getLinksFn: async () => [child1],
+      getRequestsFn: async () => [],
+      computeBalanceFn: async () => ({
+        totalCharges: new Prisma.Decimal('70000.00'),
+        totalPaid: new Prisma.Decimal('70000.00'),
+        totalOutstanding: new Prisma.Decimal('0.00'),
+        earlierTermsArrears: new Prisma.Decimal('0.00'),
+      }),
+    });
+
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.recentActivity.length, 2);
+
+    // Sorted newest first: payment at 09:30 comes before arrival at 07:42
+    const paymentAct = data.recentActivity[0];
+    assert.equal(paymentAct.type, 'PAYMENT');
+    assert.equal(paymentAct.title, 'Fee Payment');
+    assert.equal(paymentAct.amount, '₦70,000.00');
+    assert.equal(paymentAct.status, 'SUCCESSFUL');
+    assert.equal(paymentAct.statusLabel, 'Paid');
+    assert.equal(paymentAct.reference, 'SP-PAY-20261125-XYZ98765');
+    assert.equal(paymentAct.studentName, 'Ibrahim Mohammed');
+
+    const arrivalAct = data.recentActivity[1];
+    assert.equal(arrivalAct.type, 'ARRIVAL');
+    assert.equal(arrivalAct.title, 'Morning Arrival');
+    assert.equal(arrivalAct.status, 'CONFIRMED');
+    assert.equal(arrivalAct.statusLabel, 'Confirmed');
+    assert.equal(arrivalAct.method, 'QR');
+    assert.equal(arrivalAct.methodLabel, 'QR Pass');
+    assert.ok(arrivalAct.checkinTime, 'Should contain formatted actual gate check-in time');
+    assert.equal(arrivalAct.studentName, 'Ibrahim Mohammed');
   });
 });
 

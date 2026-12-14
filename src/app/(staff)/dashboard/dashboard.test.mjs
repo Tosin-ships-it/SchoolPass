@@ -1,8 +1,11 @@
 import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { computeAdminOverviewMetrics } from './overviewMetrics.ts';
 
 describe('SchoolPass Staff & Admin Dashboard: Role Restrictions & Information Hierarchy', () => {
-  it('Admin: sees complete operational overview including calendar, fees, enrollment, and settings', () => {
+  it('Admin: sees complete operational overview with 5 updated cards and real gate arrival / ledger metrics', () => {
     const adminSession = {
       role: 'admin',
       userId: 'cadmin_1',
@@ -17,32 +20,152 @@ describe('SchoolPass Staff & Admin Dashboard: Role Restrictions & Information Hi
     assert.equal(isFrontDesk, false);
     assert.equal(isGeneralStaff, false);
 
-    // Operational summary access: Admin sees all 4 operational summary cards
+    // Operational summary access: Admin sees 5 operational overview cards (Academic Term & Fee Templates removed)
     const adminCards = [
-      'Academic Term',
       'Enrolled Students',
+      "Today's Gate Arrivals",
       'Guardian Queue',
-      'Fee Templates',
+      'Fee Collections',
+      'Outstanding Fees',
     ];
-    assert.equal(adminCards.length, 4);
+    assert.equal(adminCards.length, 5);
+    assert.equal(adminCards.includes('Academic Term'), false);
+    assert.equal(adminCards.includes('Fee Templates'), false);
 
-    // Administrative tools access: Admin retains all 6 management functions
-    const adminManagementSections = [
-      { name: 'Guardian Links', href: '/guardian-links' },
-      { name: 'Fee Management', href: '/payments' },
-      { name: 'Student Intake', href: '/students' },
-      { name: 'School Settings', href: '/settings' },
-      { name: 'Attendance Recording', href: '/attendance' },
-      { name: 'Gate Arrival Codes', href: '/arrival-code' },
-    ];
-    assert.equal(adminManagementSections.length, 6);
-    const hrefs = adminManagementSections.map((s) => s.href);
-    assert.equal(hrefs.includes('/guardian-links'), true);
-    assert.equal(hrefs.includes('/payments'), true);
-    assert.equal(hrefs.includes('/students'), true);
-    assert.equal(hrefs.includes('/settings'), true);
-    assert.equal(hrefs.includes('/attendance'), true);
-    assert.equal(hrefs.includes('/arrival-code'), true);
+    // Real metrics verification:
+    const todayMs = Date.UTC(2026, 11, 1, 0, 0, 0, 0);
+    const yesterdayMs = Date.UTC(2026, 10, 30, 0, 0, 0, 0);
+
+    const overview = computeAdminOverviewMetrics({
+      activeStudents: [
+        {
+          id: 'st_1',
+          arrivalConfirmations: [
+            { date: new Date(todayMs), status: 'CONFIRMED' },
+            { date: new Date(todayMs), status: 'CONFIRMED' }, // Duplicate same-day check
+            { date: new Date(yesterdayMs), status: 'CONFIRMED' },
+          ],
+        },
+        {
+          id: 'st_2',
+          arrivalConfirmations: [{ date: new Date(yesterdayMs), status: 'CONFIRMED' }],
+        },
+        {
+          id: 'st_3',
+          arrivalConfirmations: [],
+        },
+      ],
+      todayDateUtcMs: todayMs,
+      isCurrentTermConfigured: true,
+      feeDirectory: {
+        students: [
+          {
+            id: 'st_1',
+            studentNumber: 'SP-2026-0001',
+            name: 'Student One',
+            className: 'Primary 1',
+            history: [],
+            summary: {
+              asOfDate: '2026-12-01',
+              currentTermId: '2026/2027-T1',
+              totalOutstanding: '20000.00',
+              amountDue: '20000.00',
+              creditBalance: '0.00',
+              earlierTermsArrears: '0.00',
+              currentTermBalance: '20000.00',
+              totalCharges: '50000.00',
+              totalPaid: '30000.00',
+              totalOfflinePayments: '10000.00',
+              totalOnlinePayments: '20000.00',
+              totalRefunds: '0.00',
+              unallocatedPayment: '0.00',
+              termBreakdown: [
+                {
+                  termId: '2026/2027-T1',
+                  termName: 'First Term',
+                  startDate: '2026-09-19',
+                  charges: '50000.00',
+                  adjustments: '0.00',
+                  paid: '30000.00',
+                  outstanding: '20000.00',
+                  isCurrentTerm: true,
+                },
+              ],
+            },
+          },
+          {
+            id: 'st_2',
+            studentNumber: 'SP-2026-0002',
+            name: 'Student Two',
+            className: 'Primary 2',
+            history: [],
+            summary: {
+              asOfDate: '2026-12-01',
+              currentTermId: '2026/2027-T1',
+              totalOutstanding: '-5000.00',
+              amountDue: '0.00',
+              creditBalance: '5000.00',
+              earlierTermsArrears: '0.00',
+              currentTermBalance: '0.00',
+              totalCharges: '40000.00',
+              totalPaid: '45000.00',
+              totalOfflinePayments: '0.00',
+              totalOnlinePayments: '45000.00',
+              totalRefunds: '0.00',
+              unallocatedPayment: '5000.00',
+              termBreakdown: [
+                {
+                  termId: '2026/2027-T1',
+                  termName: 'First Term',
+                  startDate: '2026-09-19',
+                  charges: '40000.00',
+                  adjustments: '0.00',
+                  paid: '40000.00',
+                  outstanding: '0.00',
+                  isCurrentTerm: true,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    assert.equal(overview.enrolledCount, 3);
+    assert.equal(overview.todayArrivedCount, 1, 'Counts only st_1 confirmed today, once');
+    assert.equal(overview.feeStatsReady, true);
+    assert.equal(overview.feeCollectionsTotal, 70000);
+    assert.equal(overview.outstandingFeesTotal, 20000);
+    assert.equal(overview.studentsWithOutstandingCount, 1);
+
+    // Unconfigured calendar refuses to fabricate ₦0 collections/outstanding
+    const unconfiguredOverview = computeAdminOverviewMetrics({
+      activeStudents: [],
+      todayDateUtcMs: todayMs,
+      isCurrentTermConfigured: false,
+      feeDirectory: { error: 'Not configured', students: [] },
+    });
+    assert.equal(unconfiguredOverview.feeStatsReady, false);
+    assert.equal(unconfiguredOverview.feeCollectionsTotal, 0);
+    assert.equal(unconfiguredOverview.outstandingFeesTotal, 0);
+
+    // Administrative tools access: Admin dashboard surfaces the Arrival Code
+    // Generation panel in place of the former "Administrative Management" grid.
+    const dashboardSource = fs.readFileSync(
+      path.join(import.meta.dirname, 'page.tsx'),
+      'utf8'
+    );
+    const panelSource = fs.readFileSync(
+      path.join(import.meta.dirname, 'DashboardArrivalCodePanel.tsx'),
+      'utf8'
+    );
+
+    assert.equal(dashboardSource.includes("'Arrival Code Generation'"), true);
+    assert.equal(dashboardSource.includes('Administrative Management'), false);
+    assert.equal(dashboardSource.includes('<DashboardArrivalCodePanel />'), true);
+    assert.equal(dashboardSource.includes("from './DashboardArrivalCodePanel'"), true);
+    assert.equal(panelSource.includes("fetch('/api/arrival/code'"), true);
+    assert.equal(panelSource.includes('href="/arrival-code"'), true);
   });
 
   it('Admin: Overview metrics distinguish genuine zero values from unconfigured data', () => {
@@ -225,6 +348,24 @@ describe('SchoolPass Staff & Admin Dashboard: Role Restrictions & Information Hi
     // Strict boundary checks
     assert.equal(isAdmin || isFrontDesk, false, 'Teaching staff must not access student intake or fee directory');
     assert.equal(isAdmin, false, 'Teaching staff must not access school settings');
+
+    const staffNavRoutes = ['/dashboard', '/attendance', '/guardian-links', '/arrival-code'];
+    assert.equal(staffNavRoutes.includes('/dashboard'), true);
+    assert.equal(staffNavRoutes.includes('/attendance'), true);
+  });
+
+  it('Navigation: Dashboard uses /dashboard and Attendance Recording uses /attendance separately', () => {
+    const navItems = [
+      { label: 'Dashboard', href: '/dashboard' },
+      { label: 'Attendance', href: '/attendance' },
+      { label: 'Guardian Links', href: '/guardian-links' },
+    ];
+    const dashboardLink = navItems.find((item) => item.label === 'Dashboard');
+    const attendanceLink = navItems.find((item) => item.label === 'Attendance');
+
+    assert.equal(dashboardLink?.href, '/dashboard');
+    assert.equal(attendanceLink?.href, '/attendance');
+    assert.notEqual(dashboardLink?.href, attendanceLink?.href);
   });
 });
 

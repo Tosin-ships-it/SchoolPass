@@ -285,6 +285,8 @@ export async function createFeeTemplateAction(
 
     const template = await createFeeTemplate({
       ...validation.data,
+      isCompulsory: Boolean(validation.data.isCompulsory),
+      dueDate: typeof validation.data.dueDate === 'string' ? validation.data.dueDate : undefined,
       targetClass: configuration.targetClass ?? validation.data.targetClass,
     });
 
@@ -345,6 +347,8 @@ export async function updateFeeTemplateAction(
 
     const template = await updateFeeTemplate({
       ...validation.data,
+      isCompulsory: Boolean(validation.data.isCompulsory),
+      dueDate: typeof validation.data.dueDate === 'string' ? validation.data.dueDate : undefined,
       targetClass: configuration.targetClass ?? validation.data.targetClass,
     });
 

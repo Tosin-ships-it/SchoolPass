@@ -27,10 +27,11 @@ export default async function ReceiptPage({
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
-        padding: '32px 16px',
+        padding: '32px 20px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
+        boxSizing: 'border-box',
       }}
     >
       <ReceiptView reference={reference} />

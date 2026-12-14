@@ -649,7 +649,7 @@ export default async function HomePage({
                   {session.user.name}
                 </span>
                 <Link
-                  href={session.role === 'parent' ? '/ask' : '/attendance'}
+                  href={session.role === 'parent' ? '/ask' : '/dashboard'}
                   className="sp-btn-primary"
                   style={{
                     display: 'inline-flex',
@@ -852,7 +852,7 @@ export default async function HomePage({
                         Signed in as <strong>{session.user.name}</strong> ({session.role})
                       </div>
                       <Link
-                        href={session.role === 'parent' ? '/ask' : '/attendance'}
+                        href={session.role === 'parent' ? '/ask' : '/dashboard'}
                         className="sp-btn-primary"
                         style={{
                           display: 'inline-flex',
@@ -1061,7 +1061,7 @@ export default async function HomePage({
                     >
                       Signed in as <strong>{session.user.name}</strong> ({session.role}) &bull;{' '}
                       <Link
-                        href={session.role === 'parent' ? '/ask' : '/attendance'}
+                        href={session.role === 'parent' ? '/ask' : '/dashboard'}
                         className="sp-text-link"
                         style={{ textDecoration: 'underline', fontWeight: 600 }}
                       >

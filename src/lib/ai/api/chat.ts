@@ -61,39 +61,59 @@ export interface ChatResponsePayload {
 export function isPrivateRecordInquiry(query: string): boolean {
   const lower = query.toLowerCase().trim();
 
-  // Explicit personal balance / payment status questions
+  // 1. Specific student identification numbers (e.g. SP-2026-0001)
+  const studentNumberPattern = /\bSP-\d{4}-\d{4}\b/i;
+  if (studentNumberPattern.test(lower)) return true;
+
+  // 2. Personal fee / balance / payment queries
   const personalFeePatterns = [
-    /\b(my|our)\s+(fee|fees|tuition|balance|debt|receipt|invoice)\b/i,
+    /\b(how much|what)\s+(does|do)\s+(my|our)\s+(child|son|daughter|kid|ward)\s+owe\b/i,
     /\b(how much|what)\s+(do i|do we)\s+owe\b/i,
+    /\b(my|our)\s+(fee|fees|tuition|balance|debt|receipt|invoice)\b/i,
     /\b(my|our)\s+outstanding\b/i,
     /\bcheck\s+(my|our)\s+balance\b/i,
     /\bam i owing\b/i,
     /\bpay\s+(my|our)\s+fees?\b/i,
   ];
+  if (personalFeePatterns.some((pattern) => pattern.test(lower))) return true;
 
-  // Explicit personal attendance / arrival questions
+  // 3. Personal attendance / arrival queries
   const personalAttendancePatterns = [
+    /\b(was|is|did)\s+(my|our)\s+(child|son|daughter|kid|ward)\s+(marked\s+)?(present|absent|in school|arrive|make it)\b/i,
     /\b(my|our)\s+(child|son|daughter|kid|ward)('s)?\s+(attendance|absence|arrival|presence|record)\b/i,
-    /\b(is|did)\s+(my|our)\s+(child|son|daughter|kid|ward)\s+(in school|present|arrive|absent|make it)\b/i,
     /\b(check|show|view)\s+(my|our)\s+(attendance|arrival)\b/i,
     /\bhow many days\s+(was|has)\s+(my|our)\s+(child|son|daughter)\b/i,
   ];
+  if (personalAttendancePatterns.some((pattern) => pattern.test(lower))) return true;
 
-  // Explicit personal academic / grades / disciplinary questions
+  // 4. Personal academic / grades / scores queries
   const personalAcademicPatterns = [
     /\b(my|our)\s+(child|son|daughter|kid|ward)('s)?\s+(grade|grades|score|scores|result|results|report card)\b/i,
     /\b(what did|how did)\s+(my|our)\s+(child|son|daughter)\s+score\b/i,
   ];
+  if (personalAcademicPatterns.some((pattern) => pattern.test(lower))) return true;
 
-  // Specific student identification numbers (e.g. SP-2026-0001)
-  const studentNumberPattern = /\bSP-\d{4}-\d{4}\b/i;
+  // 5. Personal health / medication / medical queries
+  const personalHealthPatterns = [
+    /\bwhat medication is (my|our)\s+(child|son|daughter|kid|ward)\b/i,
+    /\b(my|our)\s+(child|son|daughter|kid|ward)('s)?\s+(medication|medicine|prescription|inhaler|dosage|illness|diagnosis|allerg(y|ies)|medical record)\b/i,
+    /\b(my|our)\s+(child|son|daughter|kid|ward)('s)?\s+.*(asthma\s+)?(inhaler|prescription|treatment|medicine)\b/i,
+    /\b(did|has)\s+(my|our)\s+(child|son|daughter|kid|ward)\s+(take|taken|receive|received|get|got)\b/i,
+    /\b(did|have)\s+you\s+(give|given)\s+(my|our)\s+(child|son|daughter|kid|ward)\b/i,
+    /\bis (my|our)\s+(child|son|daughter|kid|ward)\s+(sick|injured|at the clinic|in the sick bay)\b/i,
+  ];
+  if (personalHealthPatterns.some((pattern) => pattern.test(lower))) return true;
 
-  return (
-    studentNumberPattern.test(lower) ||
-    personalFeePatterns.some((pattern) => pattern.test(lower)) ||
-    personalAttendancePatterns.some((pattern) => pattern.test(lower)) ||
-    personalAcademicPatterns.some((pattern) => pattern.test(lower))
-  );
+  // 6. Personal pickup / collection authorization queries
+  const personalPickupPatterns = [
+    /\bwho is (authorised|authorized) to (pick up|collect)\s+(my|our)\s+(child|son|daughter|kid|ward)\b/i,
+    /\bwho can (pick up|collect)\s+(my|our)\s+(child|son|daughter|kid|ward)\b/i,
+    /\b(can|may)\s+[a-z\s]+ (pick up|collect)\s+(my|our)\s+(child|son|daughter|kid|ward)\b/i,
+    /\b(my|our)\s+(child|son|daughter|kid|ward)('s)?\s+(authorised|authorized)\s+(collector|collectors|pickup|pickups)\b/i,
+  ];
+  if (personalPickupPatterns.some((pattern) => pattern.test(lower))) return true;
+
+  return false;
 }
 
 /**
@@ -180,56 +200,182 @@ async function getApprovedPassages(): Promise<string[]> {
 }
 
 /**
- * Evaluates candidate passages and returns those clearing the relevance threshold.
- * RULES_AI.md Rule 3 & Rule 4: Cosine similarity on Gemini embeddings.
+ * Evaluates candidate passages using PostgreSQL pgvector cosine similarity search.
+ * Primary: Passage-level search on approved_school_info_passages with source diversity.
+ * Secondary fallback: Whole-document search on approved_school_info.
+ * Tertiary fallback: Keyword search across active DB records and static presets.
+ * RULES_AI.md Rule 3 & Rule 4: Cosine similarity threshold >= configurable AI_RELEVANCE_THRESHOLD.
  */
-async function retrieveRelevantPassages(
-  query: string,
-  passages: string[]
-): Promise<string[]> {
-  if (passages.length === 0) return [];
-
-  // Check direct semantic keyword/question match first
+export async function retrieveRelevantPassages(query: string): Promise<string[]> {
   const queryLower = query.toLowerCase().trim();
-  const directMatches = passages.filter((p) => {
-    const pLower = p.toLowerCase();
-    return (
-      pLower.includes(queryLower) ||
-      queryLower
-        .split(/\s+/)
-        .filter((w) => w.length > 3)
-        .some((word) => pLower.includes(word))
-    );
-  });
 
-  // Attempt vector embedding matching if API key is active
-  if (process.env.GEMINI_API_KEY) {
-    try {
-      const queryVector = await embedText(query);
-      if (queryVector && queryVector.length > 0) {
-        // Embed candidate passages and calculate cosine similarity
-        const scored: { passage: string; score: number }[] = [];
-        for (const passage of passages) {
-          const passageVector = await embedText(passage).catch(() => null);
-          if (passageVector) {
-            const score = cosineSimilarity(queryVector, passageVector);
-            if (score >= AI_CONFIG.DEFAULT_RELEVANCE_THRESHOLD) {
-              scored.push({ passage, score });
-            }
-          }
-        }
-
-        if (scored.length > 0) {
-          scored.sort((a, b) => b.score - a.score);
-          return scored.map((s) => s.passage).slice(0, 3);
-        }
-      }
-    } catch {
-      // Embedding check failed, fallback to direct keyword matches
+  // 1. Direct static preset matches
+  const staticMatches: string[] = [];
+  for (const q of ASK_THE_SCHOOL_COPY.QUESTIONS) {
+    const qLower = q.question.toLowerCase();
+    if (qLower === queryLower || queryLower.includes(qLower)) {
+      staticMatches.push(`${q.question}\n${q.answer}`);
     }
   }
 
-  return directMatches.slice(0, 3);
+  // 2. Vector search via Gemini embeddings
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      const queryVector = await embedText(query, { outputDimensionality: 768 });
+      if (queryVector && queryVector.length > 0) {
+        const vectorString = `[${queryVector.join(',')}]`;
+        const threshold = AI_CONFIG.DEFAULT_RELEVANCE_THRESHOLD;
+
+        // Method A: Passage-level retrieval (Primary)
+        try {
+          const passageCandidates = await prisma.$queryRaw<
+            Array<{
+              id: string;
+              infoId: string;
+              docTitle: string;
+              heading: string | null;
+              content: string;
+              similarity: number;
+            }>
+          >`
+            SELECT
+              p.id,
+              p."infoId",
+              i.title AS "docTitle",
+              p.heading,
+              p.content,
+              (1 - (p.embedding <=> ${vectorString}::vector))::float AS similarity
+            FROM approved_school_info_passages p
+            JOIN approved_school_info i ON p."infoId" = i.id
+            WHERE i."isActive" = true
+              AND p.embedding IS NOT NULL
+              AND (1 - (p.embedding <=> ${vectorString}::vector)) >= ${threshold}
+            ORDER BY p.embedding <=> ${vectorString}::vector ASC
+            LIMIT 10;
+          `;
+
+          if (passageCandidates && passageCandidates.length > 0) {
+            // Diversity filtering: Prevent a single parent document from dominating all slots
+            // Allow at most 1 passage per document unless there are fewer than 3 unique documents
+            const selectedPassages: string[] = [];
+            const seenDocIds = new Set<string>();
+
+            // First pass: Pick highest-ranked passage from each unique document
+            for (const cand of passageCandidates) {
+              if (!seenDocIds.has(cand.infoId)) {
+                seenDocIds.add(cand.infoId);
+                const sourceTag =
+                  cand.heading && cand.heading !== cand.docTitle
+                    ? `${cand.docTitle} > ${cand.heading}`
+                    : cand.docTitle;
+                selectedPassages.push(`[${sourceTag}]\n${cand.content}`);
+                if (selectedPassages.length >= 3) break;
+              }
+            }
+
+            // Second pass: If still under 3, fill with remaining top passages
+            if (selectedPassages.length < 3) {
+              for (const cand of passageCandidates) {
+                const sourceTag =
+                  cand.heading && cand.heading !== cand.docTitle
+                    ? `${cand.docTitle} > ${cand.heading}`
+                    : cand.docTitle;
+                const formatted = `[${sourceTag}]\n${cand.content}`;
+                if (!selectedPassages.includes(formatted)) {
+                  selectedPassages.push(formatted);
+                  if (selectedPassages.length >= 3) break;
+                }
+              }
+            }
+
+            return Array.from(new Set([...staticMatches, ...selectedPassages]));
+          }
+        } catch (passageError) {
+          // If passage table is not yet migrated/populated in live DB, log and seamlessly fall back
+          logEvent({
+            level: 'info',
+            event: 'ai_passage_vector_fallback_to_cards',
+            actorType: 'system',
+            outcome: 'success',
+            details: {
+              reason:
+                passageError instanceof Error
+                  ? passageError.message
+                  : 'Passages table unavailable or unpopulated',
+            },
+          });
+        }
+
+        // Method B: Whole-card vector retrieval (Secondary fallback during migration transition)
+        const vectorRows = await prisma.$queryRaw<
+          Array<{ id: string; title: string; content: string; similarity: number }>
+        >`
+          SELECT
+            id,
+            title,
+            content,
+            (1 - (embedding <=> ${vectorString}::vector))::float AS similarity
+          FROM approved_school_info
+          WHERE "isActive" = true
+            AND embedding IS NOT NULL
+            AND (1 - (embedding <=> ${vectorString}::vector)) >= ${threshold}
+          ORDER BY embedding <=> ${vectorString}::vector ASC
+          LIMIT 3;
+        `;
+
+        if (vectorRows && vectorRows.length > 0) {
+          const vectorPassages = vectorRows.map((r) => `[${r.title}]\n${r.content}`);
+          return Array.from(new Set([...staticMatches, ...vectorPassages]));
+        }
+      }
+    } catch (vectorError) {
+      logEvent({
+        level: 'warn',
+        event: 'ai_vector_search_failed',
+        actorType: 'system',
+        outcome: 'failure',
+        details: {
+          error:
+            vectorError instanceof Error ? vectorError.message : 'Unknown vector search error',
+        },
+      });
+    }
+  }
+
+  // 3. Fallback: Keyword search across active DB records and static presets
+  try {
+    const allPassages = await getApprovedPassages();
+    const stopWords = new Set([
+      'school',
+      'about',
+      'what',
+      'when',
+      'where',
+      'which',
+      'there',
+      'does',
+      'have',
+      'this',
+      'that',
+      'with',
+      'from',
+    ]);
+    const searchTerms = queryLower
+      .split(/\s+/)
+      .map((w) => w.replace(/[^a-z0-9]/g, ''))
+      .filter((w) => w.length > 3 && !stopWords.has(w));
+
+    const directMatches = allPassages.filter((p) => {
+      const pLower = p.toLowerCase();
+      return (
+        pLower.includes(queryLower) ||
+        (searchTerms.length > 0 && searchTerms.some((term) => pLower.includes(term)))
+      );
+    });
+    return Array.from(new Set([...staticMatches, ...directMatches.slice(0, 3)]));
+  } catch {
+    return staticMatches;
+  }
 }
 
 /**
@@ -327,9 +473,9 @@ export async function handleChatRequest(
     }
   }
 
-  // CHECK 3: Retrieval of Approved School Information
+  // CHECK 3: Retrieval of Approved School Information via pgvector
+  const relevantPassages = await retrieveRelevantPassages(message);
   const allPassages = await getApprovedPassages();
-  const relevantPassages = await retrieveRelevantPassages(message, allPassages);
   // Ensure Gemini has approved school context even for conversational/general questions
   const passagesForGemini =
     relevantPassages.length > 0 ? relevantPassages : allPassages.slice(0, 5);

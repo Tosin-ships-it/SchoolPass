@@ -297,7 +297,8 @@ export default function VerifyPaymentPage() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '24px 16px',
+        padding: '24px 20px',
+        boxSizing: 'border-box',
       }}
     >
       <Suspense

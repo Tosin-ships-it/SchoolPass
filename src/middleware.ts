@@ -8,6 +8,7 @@ const PARENT_ROUTE_PREFIXES = ['/ask', '/records', '/arrival', '/pay', '/office'
 
 // Staff routes matching the defined PRD scope
 const STAFF_ROUTE_PREFIXES = [
+  '/dashboard',
   '/info',
   '/attendance',
   '/arrival-code',
@@ -50,6 +51,7 @@ export const config = {
     '/arrival/:path*',
     '/pay/:path*',
     '/office/:path*',
+    '/dashboard/:path*',
     '/info/:path*',
     '/attendance/:path*',
     '/arrival-code/:path*',

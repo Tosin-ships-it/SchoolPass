@@ -1,461 +1,792 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { generateQrSvg } from '@/lib/arrival/qr';
 
 interface StudentCheckinCardProps {
   studentId: string;
   studentName: string;
   studentNumber: string;
-  parentEmail: string;
+  parentEmail?: string;
+  onArrivalConfirmed?: () => void;
 }
 
-interface ActiveCodeData {
-  code: string;
-  qrSvg?: string;
-  expiresAt: string;
-  expiresInSeconds: number;
-  dateStr?: string;
-  timeStr?: string;
-  expiresAtStr?: string;
+interface ArrivalStatusData {
+  confirmed: boolean;
+  arrival?: {
+    id: string;
+    date: string;
+    time: string;
+    timeFormatted: string;
+    method: 'QR' | 'MANUAL_CODE';
+    status: string;
+  };
+  isSchoolDay: boolean;
+  isWithinArrivalWindow: boolean;
 }
+
+type CheckinViewMode = 'IDLE' | 'SCANNING' | 'MANUAL';
 
 export function StudentCheckinCard({
   studentId,
-  studentName,
-  studentNumber,
-  parentEmail,
+  studentName: _studentName,
+  onArrivalConfirmed,
 }: StudentCheckinCardProps) {
-  const [activeCode, setActiveCode] = useState<ActiveCodeData | null>(null);
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState<boolean>(false);
-  const [showQr, setShowQr] = useState<boolean>(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const [status, setStatus] = useState<ArrivalStatusData | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  // 1. Check for active code on mount
+  // View mode: 'IDLE' (default button), 'SCANNING' (camera viewfinder), 'MANUAL' (6-digit input)
+  const [viewMode, setViewMode] = useState<CheckinViewMode>('IDLE');
+
+  // Manual 6-digit code state
+  const [manualCode, setManualCode] = useState<string>('');
+
+  // Submission & error states
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Camera scanner refs and state
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanIntervalRef = useRef<number | null>(null);
+
+  // 1. Fetch arrival status on mount and when studentId changes
   useEffect(() => {
     let isMounted = true;
-    async function fetchActive() {
+    setLoading(true);
+    setError(null);
+    setViewMode('IDLE');
+    setManualCode('');
+
+    async function fetchStatus() {
       try {
-        const res = await fetch(`/api/arrival/active?studentId=${encodeURIComponent(studentId)}`);
+        const res = await fetch(`/api/arrival/status?studentId=${encodeURIComponent(studentId)}`);
         if (!res.ok) return;
         const data = await res.json();
-        if (isMounted && data.success && data.activeCode) {
-          setActiveCode(data.activeCode);
-          setRemainingSeconds(Math.max(0, data.activeCode.expiresInSeconds || 0));
+        if (isMounted && data.success) {
+          setStatus(data);
         }
       } catch {
-        // Silent recovery
+        // Fallback gracefully
+      } finally {
+        if (isMounted) setLoading(false);
       }
     }
 
-    fetchActive();
+    fetchStatus();
+
     return () => {
       isMounted = false;
     };
   }, [studentId]);
 
-  // 2. Countdown timer
+  // 2. Camera scanner management
+  const stopCamera = () => {
+    if (scanIntervalRef.current) {
+      window.clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const startCamera = async () => {
+    setCameraError(null);
+    try {
+      if (!navigator?.mediaDevices?.getUserMedia) {
+        throw new Error('Camera access is not supported by your browser or device.');
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+      });
+
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+
+      // BarcodeDetector API for ISO/IEC QR Codes
+      if ('BarcodeDetector' in window) {
+        const barcodeDetector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+        scanIntervalRef.current = window.setInterval(async () => {
+          if (!videoRef.current || videoRef.current.readyState < 2) return;
+          try {
+            const barcodes = await barcodeDetector.detect(videoRef.current);
+            if (barcodes && barcodes.length > 0) {
+              const rawVal = barcodes[0].rawValue;
+              if (rawVal) {
+                stopCamera();
+                handleConfirm(rawVal, 'QR');
+              }
+            }
+          } catch {
+            // Ignore frame detection errors
+          }
+        }, 300);
+      }
+    } catch (err: any) {
+      setCameraError(
+        err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'
+          ? 'Camera permission denied. Please allow camera access or enter the 6-digit gate code instead.'
+          : err.message || 'Unable to access camera on this device. Please enter the 6-digit gate code instead.'
+      );
+      stopCamera();
+    }
+  };
+
   useEffect(() => {
-    if (remainingSeconds <= 0) {
-      if (timerRef.current) clearInterval(timerRef.current);
+    return () => {
+      stopCamera();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (viewMode !== 'SCANNING') {
+      stopCamera();
+    }
+  }, [viewMode]);
+
+  // 3. Submit confirmation (QR or Manual Code) via existing server endpoint
+  const handleConfirm = async (codeValue: string, method: 'QR' | 'MANUAL_CODE') => {
+    const cleanCode = codeValue.trim();
+    if (!cleanCode) {
+      setError('Please enter or scan the arrival code.');
       return;
     }
 
-    timerRef.current = setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [remainingSeconds]);
-
-  // 3. Generate Code Handler (One-tap)
-  const handleGenerateCode = async () => {
-    setLoading(true);
+    setSubmitting(true);
     setError(null);
-    setCopied(false);
 
     try {
-      const res = await fetch('/api/arrival/generate', {
+      const res = await fetch('/api/arrival/confirm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ studentId }),
+        body: JSON.stringify({
+          studentId,
+          code: cleanCode,
+          method,
+        }),
       });
 
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to generate check-in code.');
+        throw new Error(data.error || 'Failed to confirm arrival. Please try again.');
       }
 
-      const newCodeData: ActiveCodeData = {
-        code: data.code,
-        qrSvg: data.qrSvg,
-        expiresAt: data.expiresAt,
-        expiresInSeconds: data.expiresInSeconds || 15 * 60,
-        dateStr: data.dateStr,
-        timeStr: data.timeStr,
-        expiresAtStr: data.expiresAtStr,
-      };
+      const recordedTime = data.arrival?.time
+        ? new Date(data.arrival.time).toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+          })
+        : 'now';
 
-      setActiveCode(newCodeData);
-      setRemainingSeconds(newCodeData.expiresInSeconds);
+      // Update state to confirmed
+      setStatus({
+        confirmed: true,
+        arrival: {
+          id: data.arrival?.id || 'arr_confirmed',
+          date: data.arrival?.date || new Date().toISOString(),
+          time: data.arrival?.time || new Date().toISOString(),
+          timeFormatted: recordedTime,
+          method,
+          status: 'CONFIRMED',
+        },
+        isSchoolDay: true,
+        isWithinArrivalWindow: true,
+      });
+
+      setViewMode('IDLE');
+      setManualCode('');
+
+      if (onArrivalConfirmed) {
+        onArrivalConfirmed();
+      }
     } catch (err: any) {
-      setError(err.message || 'Unable to generate check-in code. Please try again.');
+      setError(err.message || 'Something went wrong. Please try again.');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
-  const handleCopy = () => {
-    if (!activeCode?.code) return;
-    navigator.clipboard?.writeText(activeCode.code).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
+  const isConfirmed = Boolean(status?.confirmed && status.arrival);
+  const methodLabel =
+    status?.arrival?.method === 'QR' ? 'Gate QR' : 'Manual Code';
 
-  const minutes = Math.floor(remainingSeconds / 60);
-  const seconds = remainingSeconds % 60;
-  const timeFormatted = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-  const isExpired = activeCode && remainingSeconds === 0;
+  // ========================================================
+  // 1. STATE AFTER SUCCESSFUL CHECK-IN (or already confirmed)
+  // ========================================================
+  if (isConfirmed && status?.arrival) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '6px',
+          padding: '12px 14px',
+          borderRadius: '8px',
+          backgroundColor: '#f0fdf4',
+          border: '1px solid #bbf7d0',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span
+              style={{
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                backgroundColor: '#16a34a',
+                flexShrink: 0,
+              }}
+            />
+            <span style={{ fontSize: '13px', fontWeight: 700, color: '#166534' }}>
+              Morning Arrival Confirmed
+            </span>
+          </div>
 
+          <span
+            style={{
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#15803d',
+              backgroundColor: '#dcfce7',
+              padding: '2px 8px',
+              borderRadius: '4px',
+            }}
+          >
+            {status.arrival.timeFormatted} · {methodLabel}
+          </span>
+        </div>
+
+        <div style={{ fontSize: '12px', color: '#166534', paddingLeft: '16px' }}>
+          Official attendance recorded as Present for today.
+        </div>
+      </div>
+    );
+  }
+
+  // ========================================================
+  // 2. STATE BEFORE CHECK-IN (Embedded directly in student card)
+  // ========================================================
   return (
     <div
       style={{
-        marginTop: '12px',
-        padding: '14px',
+        display: 'flex',
+        flexDirection: 'column',
+        padding: '14px 16px',
         borderRadius: '8px',
         backgroundColor: 'var(--color-roles-surface-variant, #f8fafc)',
         border: '1px solid var(--color-roles-outline-variant, #e2e8f0)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
+        gap: '12px',
       }}
     >
+      {/* Header Row: Title & Status Badge */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '6px',
+          gap: '8px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div>
           <span
             style={{
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              backgroundColor: activeCode && !isExpired ? '#10b981' : '#64748b',
-              display: 'inline-block',
-            }}
-          />
-          <span
-            style={{
-              fontSize: '12px',
+              fontSize: '14px',
               fontWeight: 700,
               color: 'var(--color-roles-on-surface, #0f172a)',
-              letterSpacing: '0.02em',
-              textTransform: 'uppercase',
+              lineHeight: 1.2,
             }}
           >
-            Daily Arrival Check-in
+            Confirm Gate Arrival
           </span>
         </div>
 
-        {activeCode && !isExpired && (
+        {loading ? (
           <span
             style={{
               fontSize: '11px',
-              fontFamily: 'monospace',
-              fontWeight: 700,
-              color: remainingSeconds < 180 ? '#dc2626' : '#047857',
-              backgroundColor: remainingSeconds < 180 ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
-              padding: '2px 6px',
-              borderRadius: '4px',
+              color: '#64748b',
+              backgroundColor: '#f1f5f9',
+              padding: '2px 8px',
+              borderRadius: '12px',
             }}
           >
-            Expires in {timeFormatted}
+            Checking status...
+          </span>
+        ) : (
+          <span
+            style={{
+              fontSize: '11px',
+              fontWeight: 600,
+              color: '#475569',
+              backgroundColor: '#ffffff',
+              border: '1px solid #cbd5e1',
+              padding: '2px 8px',
+              borderRadius: '12px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+            }}
+          >
+            <span
+              style={{
+                width: '6px',
+                height: '6px',
+                borderRadius: '50%',
+                backgroundColor: '#94a3b8',
+              }}
+            />
+            Not checked in today
           </span>
         )}
       </div>
 
+      {/* Error Banner */}
       {error && (
         <div
           style={{
+            width: '100%',
+            padding: '8px 12px',
+            borderRadius: '6px',
+            backgroundColor: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#991b1b',
             fontSize: '12px',
-            color: '#dc2626',
-            backgroundColor: 'rgba(239, 68, 68, 0.08)',
-            padding: '6px 10px',
-            borderRadius: '4px',
+            fontWeight: 600,
+            textAlign: 'left',
+            boxSizing: 'border-box',
           }}
         >
-          {error}
+          ⚠ {error}
         </div>
       )}
 
-      {/* When no active code or expired */}
-      {(!activeCode || isExpired) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <p
-            style={{
-              fontSize: '12px',
-              color: 'var(--color-roles-on-surface-variant, #475569)',
-              margin: 0,
-              lineHeight: 1.4,
-            }}
-          >
-            {isExpired
-              ? 'Your previous check-in code has expired (15m limit). Generate a fresh code below.'
-              : 'Generate a 15-minute gate arrival code with one tap. Code will also be emailed to you.'}
-          </p>
-
-          <button
-            type="button"
-            onClick={handleGenerateCode}
-            disabled={loading}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              backgroundColor: '#0f766e',
-              color: '#ffffff',
-              fontSize: '12px',
-              fontWeight: 600,
-              borderRadius: '6px',
-              border: 'none',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              opacity: loading ? 0.7 : 1,
-              transition: 'background-color 0.15s ease',
-            }}
-          >
-            {loading ? (
-              <span>Generating &amp; Emailing Code...</span>
-            ) : (
-              <>
-                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                </svg>
-                <span>{isExpired ? 'Generate New Check-in Code' : 'Generate Check-in Code'}</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
-
-      {/* When active unexpired code exists */}
-      {activeCode && !isExpired && (
+      {/* VIEW 1: IDLE (Default Primary Action) */}
+      {viewMode === 'IDLE' && (
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
             gap: '10px',
-            backgroundColor: '#ffffff',
-            padding: '12px',
-            borderRadius: '6px',
-            border: '1px solid #cbd5e1',
+            paddingTop: '2px',
           }}
         >
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '8px',
+              paddingTop: '12px',
+              fontSize: '13px',
+              color: '#475569',
+              lineHeight: 1.4,
+              maxWidth: '380px',
             }}
           >
-            <div>
-              <div
-                style={{
-                  fontSize: '11px',
-                  color: '#64748b',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                }}
-              >
-                Gate Pass Code
-              </div>
-              <div
-                style={{
-                  fontSize: '28px',
-                  fontWeight: 800,
-                  fontFamily: 'monospace',
-                  letterSpacing: '0.22em',
-                  color: '#0f172a',
-                  lineHeight: 1.1,
-                  marginTop: '2px',
-                }}
-              >
-                {activeCode.code}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={handleCopy}
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: copied ? '#059669' : '#0f766e',
-                  backgroundColor: copied ? '#ecfdf5' : '#f0fdfa',
-                  border: '1px solid',
-                  borderColor: copied ? '#a7f3d0' : '#ccfbf1',
-                  padding: '4px 10px',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                }}
-              >
-                {copied ? '✓ Copied' : 'Copy Code'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowQr((prev) => !prev)}
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: showQr ? '#4338ca' : '#475569',
-                  backgroundColor: showQr ? '#eef2ff' : '#f8fafc',
-                  border: '1px solid',
-                  borderColor: showQr ? '#c7d2fe' : '#e2e8f0',
-                  padding: '4px 10px',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                </svg>
-                <span>{showQr ? 'Hide QR' : 'Show QR'}</span>
-              </button>
-            </div>
+            Scan the QR code displayed at the school entrance to confirm your child&apos;s arrival.
           </div>
 
-          {/* Optional QR Code View (6-digit code remains primary) */}
-          {showQr && (
-            <div
+          {/* QR Icon Badge */}
+          <div
+            style={{
+              width: '52px',
+              height: '52px',
+              borderRadius: '12px',
+              backgroundColor: '#f0f9ff',
+              border: '1px solid #bae6fd',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--color-roles-primary, #0284c7)',
+              boxShadow: '0 2px 6px rgba(2, 132, 199, 0.08)',
+              margin: '2px 0 2px',
+            }}
+            aria-hidden="true"
+          >
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect width="5" height="5" x="3" y="3" rx="1" />
+              <rect width="5" height="5" x="16" y="3" rx="1" />
+              <rect width="5" height="5" x="3" y="16" rx="1" />
+              <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+              <path d="M21 21v.01" />
+              <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+              <path d="M3 12h.01" />
+              <path d="M12 3h.01" />
+              <path d="M12 16v.01" />
+              <path d="M16 12h1" />
+              <path d="M21 12v.01" />
+              <path d="M12 21v-1" />
+            </svg>
+          </div>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setError(null);
+              setViewMode('SCANNING');
+              startCamera();
+            }}
+            style={{
+              width: '100%',
+              maxWidth: '280px',
+              padding: '10px 20px',
+              fontSize: '14px',
+              fontWeight: 700,
+              backgroundColor: 'var(--color-roles-primary, #0284c7)',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: loading ? 'default' : 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              boxShadow: '0 1px 3px rgba(2, 132, 199, 0.2)',
+              opacity: loading ? 0.7 : 1,
+            }}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="7" height="7" />
+              <rect x="14" y="3" width="7" height="7" />
+              <rect x="14" y="14" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" />
+            </svg>
+            <span>Open QR Scanner</span>
+          </button>
+
+          {/* Understated text link directly beneath */}
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setViewMode('MANUAL');
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: '4px 8px',
+              color: '#64748b',
+              fontSize: '12px',
+              cursor: 'pointer',
+            }}
+          >
+            Can&apos;t scan the QR code?{' '}
+            <span
               style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '12px',
-                backgroundColor: '#f8fafc',
-                borderRadius: '6px',
-                border: '1px solid #e2e8f0',
-                gap: '8px',
+                textDecoration: 'underline',
+                textUnderlineOffset: '3px',
+                fontWeight: 600,
+                color: 'var(--color-roles-primary, #0284c7)',
               }}
             >
-              <div
-                dangerouslySetInnerHTML={{
-                  __html: activeCode.qrSvg || generateQrSvg(activeCode.code, { size: 160 }),
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: '#ffffff',
-                  padding: '8px',
-                  borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
-                }}
-              />
-              <div
-                style={{
-                  fontSize: '11px',
-                  color: '#64748b',
-                  textAlign: 'center',
-                }}
-              >
-                Scan at gate optical reader or use 6-digit code <strong>{activeCode.code}</strong>
-              </div>
+              Enter code instead
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* VIEW 2: ACTIVE QR CAMERA SCANNING */}
+      {viewMode === 'SCANNING' && (
+        <div
+          style={{
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: '12px',
+          }}
+        >
+          <div style={{ fontSize: '12px', color: '#475569', fontWeight: 500 }}>
+            Point camera at the QR code displayed at the school gate
+          </div>
+
+          {/* Viewfinder frame */}
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '280px',
+              height: '240px',
+              borderRadius: '8px',
+              backgroundColor: '#0f172a',
+              overflow: 'hidden',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+            }}
+          >
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+              }}
+            />
+
+            {/* Scanner reticle overlay */}
+            <div
+              style={{
+                position: 'absolute',
+                width: '160px',
+                height: '160px',
+                border: '2px solid #38bdf8',
+                borderRadius: '8px',
+                pointerEvents: 'none',
+                boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.45)',
+              }}
+            />
+          </div>
+
+          {cameraError && (
+            <div
+              style={{
+                fontSize: '12px',
+                color: '#991b1b',
+                backgroundColor: '#fef2f2',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                border: '1px solid #fecaca',
+                maxWidth: '280px',
+                lineHeight: 1.4,
+              }}
+            >
+              {cameraError}
             </div>
           )}
 
-          <div
-            style={{
-              fontSize: '11px',
-              color: '#475569',
-              lineHeight: 1.4,
-              borderTop: '1px dashed #e2e8f0',
-              paddingTop: '8px',
-            }}
-          >
-            <div>
-              📧 Also sent to <strong>{parentEmail}</strong> with date &amp; time.
+          {submitting && (
+            <div style={{ fontSize: '13px', color: 'var(--color-roles-primary, #0284c7)', fontWeight: 600 }}>
+              Verifying gate QR code...
             </div>
-            <div style={{ marginTop: '2px', color: '#64748b' }}>
-              Valid for 15 minutes. Enter at the school gate turnstile terminal.
-            </div>
-          </div>
+          )}
 
-          {/* Quick simulator tester link */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              paddingTop: '4px',
-            }}
-          >
-            <Link
-              href={`/schoolpass/checkin?code=${activeCode.code}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                fontSize: '11px',
-                fontWeight: 600,
-                color: '#4338ca',
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <span>Test in Gate Simulator</span>
-              <span>&rarr;</span>
-            </Link>
-
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
             <button
               type="button"
-              onClick={handleGenerateCode}
-              disabled={loading}
+              onClick={() => {
+                stopCamera();
+                setViewMode('IDLE');
+                setError(null);
+              }}
               style={{
-                background: 'none',
-                border: 'none',
-                padding: 0,
-                fontSize: '11px',
-                color: '#64748b',
-                textDecoration: 'underline',
+                padding: '6px 16px',
+                borderRadius: '6px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
+                color: '#475569',
+                fontSize: '12px',
+                fontWeight: 600,
                 cursor: 'pointer',
               }}
             >
-              Regenerate
+              Cancel Scanning
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                stopCamera();
+                setViewMode('MANUAL');
+                setError(null);
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '2px 6px',
+                color: '#64748b',
+                fontSize: '12px',
+                cursor: 'pointer',
+              }}
+            >
+              Can&apos;t scan the QR code?{' '}
+              <span
+                style={{
+                  textDecoration: 'underline',
+                  textUnderlineOffset: '3px',
+                  fontWeight: 600,
+                  color: 'var(--color-roles-primary, #0284c7)',
+                }}
+              >
+                Enter code instead
+              </span>
             </button>
           </div>
         </div>
       )}
+
+      {/* VIEW 3: SECONDARY MANUAL SIX-DIGIT ENTRY */}
+      {viewMode === 'MANUAL' && (
+        <div
+          style={{
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: '12px',
+          }}
+        >
+          {/* Way to return to the QR scanner option */}
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('IDLE');
+              setError(null);
+              setManualCode('');
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: '2px 6px',
+              color: 'var(--color-roles-primary, #0284c7)',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+          >
+            ← Return to QR scanner
+          </button>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleConfirm(manualCode, 'MANUAL_CODE');
+            }}
+            style={{
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '10px',
+            }}
+          >
+            <label
+              htmlFor={`gateCodeInput-${studentId}`}
+              style={{
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#475569',
+              }}
+            >
+              Enter 6-digit gate code displayed at entrance:
+            </label>
+
+            <input
+              id={`gateCodeInput-${studentId}`}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={manualCode}
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setManualCode(val);
+                setError(null);
+              }}
+              placeholder="000000"
+              autoFocus
+              style={{
+                width: '180px',
+                height: '42px',
+                textAlign: 'center',
+                fontSize: '22px',
+                fontWeight: 700,
+                letterSpacing: '0.25em',
+                fontFamily: 'monospace',
+                borderRadius: '6px',
+                border: '2px solid var(--color-roles-outline-variant, #cbd5e1)',
+                backgroundColor: '#ffffff',
+                color: '#0f172a',
+                outline: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+
+            <button
+              type="submit"
+              disabled={submitting || manualCode.length !== 6}
+              style={{
+                width: '100%',
+                maxWidth: '200px',
+                padding: '9px 16px',
+                fontSize: '13px',
+                fontWeight: 700,
+                backgroundColor: 'var(--color-roles-primary, #0284c7)',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: submitting || manualCode.length !== 6 ? 'not-allowed' : 'pointer',
+                opacity: submitting || manualCode.length !== 6 ? 0.6 : 1,
+              }}
+            >
+              {submitting ? 'Verifying Code...' : 'Confirm Arrival'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Subtle Supporting Info */}
+      <div
+        style={{
+          borderTop: '1px solid #e2e8f0',
+          paddingTop: '8px',
+          fontSize: '11px',
+          color: '#64748b',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '5px',
+          justifyContent: 'center',
+          textAlign: 'center',
+        }}
+      >
+        <span>ℹ</span>
+        <span>
+          Arrival window: <strong>6:30 AM–10:00 AM on school mornings</strong>. Active on official school days.
+        </span>
+      </div>
     </div>
   );
 }

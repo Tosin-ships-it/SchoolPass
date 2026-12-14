@@ -10,6 +10,7 @@ import {
   getConfiguredClasses,
   getConfiguredSessions,
 } from '@/lib/auth';
+import { StaffNav } from '../dashboard/StaffNav';
 import { StudentsManager } from './StudentsManager';
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ export default async function StudentsPage() {
           minHeight: '100dvh',
           backgroundColor: 'var(--color-roles-background)',
           color: 'var(--color-roles-on-background)',
-          padding: '32px 16px',
+          padding: '32px 20px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -86,7 +87,7 @@ export default async function StudentsPage() {
           </p>
           <div style={{ marginTop: '12px' }}>
             <Link
-              href="/attendance"
+              href="/dashboard"
               style={{
                 display: 'inline-block',
                 padding: '10px 20px',
@@ -97,7 +98,7 @@ export default async function StudentsPage() {
                 textDecoration: 'none',
               }}
             >
-              &larr; Return to Attendance Dashboard
+              &larr; Return to Dashboard
             </Link>
           </div>
         </div>
@@ -118,7 +119,7 @@ export default async function StudentsPage() {
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
         color: 'var(--color-roles-on-background)',
-        padding: '24px 16px',
+        padding: '24px 20px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -127,102 +128,20 @@ export default async function StudentsPage() {
       <div
         style={{
           width: '100%',
-          maxWidth: '860px',
+          maxWidth: '1040px',
           display: 'flex',
           flexDirection: 'column',
           gap: '24px',
         }}
       >
         {/* Navigation Header */}
-        <header
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingBottom: '16px',
-            borderBottom: '1px solid var(--color-roles-outline-variant)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span
-              style={{
-                fontFamily: 'var(--typography-title-large-fontfamily)',
-                fontSize: 'var(--typography-title-large-fontsize)',
-                fontWeight: 700,
-                color: 'var(--color-roles-secondary)',
-              }}
-            >
-              SchoolPass
-            </span>
-            <span
-              style={{
-                fontSize: 'var(--typography-label-small-fontsize)',
-                color: 'var(--color-roles-on-secondary)',
-                backgroundColor: 'var(--color-roles-secondary)',
-                padding: '2px 8px',
-                borderRadius: '4px',
-                textTransform: 'uppercase',
-                fontWeight: 600,
-              }}
-            >
-              Front Desk ({session.role})
-            </span>
-          </div>
-
-          <nav
-            aria-label="Staff quick navigation"
-            style={{ display: 'flex', alignItems: 'center', gap: '16px' }}
-          >
-            <form action="/api/auth/logout" method="POST">
-              <button
-                type="submit"
-                style={{
-                  fontFamily: 'var(--typography-label-large-fontfamily)',
-                  fontSize: 'var(--typography-label-large-fontsize)',
-                  color: 'var(--color-roles-error)',
-                  backgroundColor: 'transparent',
-                  border: 'none',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Sign Out
-              </button>
-            </form>
-          </nav>
-        </header>
-
-        {/* Quick Back Links */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Link
-            href="/attendance"
-            style={{
-              fontFamily: 'var(--typography-body-small-fontfamily)',
-              fontSize: 'var(--typography-body-small-fontsize)',
-              color: 'var(--color-roles-primary)',
-              textDecoration: 'none',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            &larr; Back to Staff Dashboard
-          </Link>
-          <span style={{ color: 'var(--color-roles-outline-variant)' }}>|</span>
-          <Link
-            href="/guardian-links"
-            style={{
-              fontFamily: 'var(--typography-body-small-fontfamily)',
-              fontSize: 'var(--typography-body-small-fontsize)',
-              color: 'var(--color-roles-secondary)',
-              textDecoration: 'none',
-              fontWeight: 600,
-            }}
-          >
-            Guardian Links
-          </Link>
-        </div>
+        <StaffNav
+          staffName={session.user.name}
+          staffEmail={session.user.email}
+          roleBadgeText={session.role === 'admin' ? 'Administrator' : 'Front Desk'}
+          isAdmin={session.role === 'admin'}
+          isFrontDesk={session.role !== 'admin'}
+        />
 
         {/* Page Title & Scope */}
         <div>
@@ -257,21 +176,6 @@ export default async function StudentsPage() {
           availableClasses={availableClasses}
           availableSessions={availableSessions}
         />
-
-        {/* Footer Navigation */}
-        <div style={{ textAlign: 'center', marginTop: '16px' }}>
-          <Link
-            href="/"
-            style={{
-              fontFamily: 'var(--typography-body-small-fontfamily)',
-              fontSize: 'var(--typography-body-small-fontsize)',
-              color: 'var(--color-roles-secondary)',
-              textDecoration: 'none',
-            }}
-          >
-            &larr; Back to Landing Page
-          </Link>
-        </div>
       </div>
     </div>
   );

@@ -44,6 +44,7 @@ export async function POST(request: NextRequest | Request) {
     // Secondary fallback heuristic if session was already expired/missing
     const referer = request.headers.get('referer') || '';
     const staffRoutes = [
+      '/dashboard',
       '/attendance',
       '/guardian-links',
       '/students',

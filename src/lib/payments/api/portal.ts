@@ -55,8 +55,8 @@ export interface PortalLinkedStudent {
   parentId: string;
   studentId: string;
   studentName: string;
-  studentNumber: string;
-  className: string;
+  studentNumber?: string;
+  className?: string;
   createdAt: Date;
 }
 

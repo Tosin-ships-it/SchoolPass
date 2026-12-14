@@ -65,6 +65,7 @@ export async function saveAcademicCalendarAction(
   // Revalidate staff and admin views dependent on academic calendar
   revalidatePath('/settings');
   revalidatePath('/payments');
+  revalidatePath('/dashboard');
   revalidatePath('/attendance');
 
   return { success: true };

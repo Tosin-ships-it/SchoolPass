@@ -13,7 +13,7 @@ export function AskSchoolQuestions() {
   const [isPrivateRefusal, setIsPrivateRefusal] = useState(false);
   const [isFallback, setIsFallback] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [reportSent, setReportSent] = useState(false);
+  const [reportedMap, setReportedMap] = useState<Record<string, boolean>>({});
 
   const allQuestions = ASK_THE_SCHOOL_COPY.QUESTIONS;
   const initialQuestions = allQuestions.slice(0, 4);
@@ -42,6 +42,10 @@ export function AskSchoolQuestions() {
     });
   };
 
+  const handleReport = (id: string) => {
+    setReportedMap((prev) => ({ ...prev, [id]: true }));
+  };
+
   // Submit typed question: sends message to /api/chat route
   const handleAskSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +56,7 @@ export function AskSchoolQuestions() {
     setActiveQuestionId('typed');
     setTypedInput('');
     setIsSubmitting(true);
-    setReportSent(false);
+    setReportedMap((prev) => ({ ...prev, typed: false }));
 
     try {
       const res = await fetch('/api/chat', {
@@ -65,7 +69,7 @@ export function AskSchoolQuestions() {
       if (!res.ok || !data.success) {
         setTypedAnswer(
           data.error ||
-            "I couldn't find an approved answer to this. You can ask the school office."
+          "I couldn't find an approved answer to this. You can ask the school office."
         );
         setIsFallback(true);
         setIsPrivateRefusal(false);
@@ -97,6 +101,14 @@ export function AskSchoolQuestions() {
         marginTop: '8px',
       }}
     >
+      {/* Inline Keyframes for reliable loading spinner rendering */}
+      <style>{`
+        @keyframes schoolpass-spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `}</style>
+
       {/* Suggested Questions List */}
       <div
         role="region"
@@ -111,16 +123,21 @@ export function AskSchoolQuestions() {
           const isOpen = activeQuestionId === item.id;
           const answerId = `ask-school-answer-${item.id}`;
           const questionBtnId = `ask-school-question-${item.id}`;
+          const isReported = Boolean(reportedMap[item.id]);
 
           return (
             <div
               key={item.id}
               style={{
                 borderRadius: '6px',
-                border: '1px solid var(--color-roles-outline-variant, #e2e8f0)',
-                backgroundColor: 'var(--color-roles-background, #f8fafc)',
+                border: isOpen
+                  ? '1px solid var(--color-roles-primary, #0284c7)'
+                  : '1px solid var(--color-roles-outline-color, #e2e8f0)',
+                backgroundColor: isOpen
+                  ? 'var(--color-roles-surface, #ffffff)'
+                  : 'var(--color-roles-surface-variant, #f8fafc)',
                 overflow: 'hidden',
-                transition: 'border-color 0.15s ease',
+                transition: 'border-color 0.15s ease, background-color 0.15s ease',
               }}
             >
               <button
@@ -164,7 +181,7 @@ export function AskSchoolQuestions() {
                   aria-hidden="true"
                   style={{
                     fontSize: '16px',
-                    fontWeight: 400,
+                    fontWeight: 600,
                     color: 'var(--color-roles-primary, #0284c7)',
                     transform: isOpen ? 'rotate(45deg)' : 'none',
                     transition: 'transform 0.15s ease',
@@ -175,6 +192,7 @@ export function AskSchoolQuestions() {
                     justifyContent: 'center',
                     width: '18px',
                     height: '18px',
+                    flexShrink: 0,
                   }}
                 >
                   +
@@ -187,15 +205,47 @@ export function AskSchoolQuestions() {
                   role="region"
                   aria-labelledby={questionBtnId}
                   style={{
-                    padding: '10px 14px 14px 28px',
+                    padding: '12px 14px 14px 28px',
                     fontSize: '13px',
-                    lineHeight: 1.5,
+                    lineHeight: 1.6,
                     color: 'var(--color-roles-on-surface-variant, #475569)',
                     borderTop: '1px solid var(--color-roles-outline-variant, #f1f5f9)',
                     backgroundColor: 'var(--color-roles-surface, #ffffff)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
                   }}
                 >
-                  {item.answer}
+                  <p style={{ margin: 0, color: 'var(--color-roles-on-surface, #1e293b)' }}>
+                    {item.answer}
+                  </p>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'flex-end',
+                      paddingTop: '6px',
+                      borderTop: '1px dashed var(--color-roles-outline-variant, #f1f5f9)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      disabled={isReported}
+                      onClick={() => handleReport(item.id)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        fontSize: '11px',
+                        color: isReported ? '#16a34a' : 'var(--color-roles-on-surface-variant, #64748b)',
+                        cursor: isReported ? 'default' : 'pointer',
+                        textDecoration: isReported ? 'none' : 'underline',
+                      }}
+                    >
+                      {isReported ? '✓ Report submitted for staff review' : 'Report an incorrect answer'}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -223,9 +273,14 @@ export function AskSchoolQuestions() {
             gap: '4px',
           }}
         >
-          {isExpanded
-            ? ASK_THE_SCHOOL_COPY.FEWER_QUESTIONS
-            : ASK_THE_SCHOOL_COPY.MORE_QUESTIONS}
+          <span>
+            {isExpanded
+              ? ASK_THE_SCHOOL_COPY.FEWER_QUESTIONS
+              : ASK_THE_SCHOOL_COPY.MORE_QUESTIONS}
+          </span>
+          <span aria-hidden="true" style={{ fontSize: '12px' }}>
+            {isExpanded ? '↑' : '↓'}
+          </span>
         </button>
       </div>
 
@@ -235,9 +290,12 @@ export function AskSchoolQuestions() {
           style={{
             marginTop: '6px',
             borderRadius: '6px',
-            border: '1px solid var(--color-roles-outline-variant, #cbd5e1)',
-            backgroundColor: 'var(--color-roles-surface-container, #f8fafc)',
+            border: activeQuestionId === 'typed'
+              ? '1px solid var(--color-roles-primary, #0284c7)'
+              : '1px solid var(--color-roles-outline-color, #e2e8f0)',
+            backgroundColor: 'var(--color-roles-surface-variant, #f8fafc)',
             overflow: 'hidden',
+            transition: 'border-color 0.15s ease',
           }}
         >
           <button
@@ -286,7 +344,7 @@ export function AskSchoolQuestions() {
               aria-hidden="true"
               style={{
                 fontSize: '16px',
-                fontWeight: 400,
+                fontWeight: 600,
                 color: 'var(--color-roles-primary, #0284c7)',
                 transform: activeQuestionId === 'typed' ? 'rotate(45deg)' : 'none',
                 transition: 'transform 0.15s ease',
@@ -297,6 +355,7 @@ export function AskSchoolQuestions() {
                 justifyContent: 'center',
                 width: '18px',
                 height: '18px',
+                flexShrink: 0,
               }}
             >
               +
@@ -328,26 +387,32 @@ export function AskSchoolQuestions() {
                     gap: '10px',
                     color: 'var(--color-roles-primary, #0284c7)',
                     padding: '8px 0',
+                    fontSize: '13px',
                   }}
                 >
-                  <span
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     style={{
-                      display: 'inline-block',
-                      width: '14px',
-                      height: '14px',
-                      borderRadius: '50%',
-                      border: '2px solid currentColor',
-                      borderTopColor: 'transparent',
-                      animation: 'spin 1s linear infinite',
+                      animation: 'schoolpass-spin 1s linear infinite',
+                      flexShrink: 0,
                     }}
-                  />
+                  >
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                  </svg>
                   <span>Checking official school information...</span>
                 </div>
               ) : isPrivateRefusal ? (
                 <>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
                     <span style={{ fontSize: '15px', color: '#e65100', lineHeight: 1.2 }}>ℹ</span>
-                    <p style={{ margin: 0 }}>
+                    <p style={{ margin: 0, color: 'var(--color-roles-on-surface, #1e293b)' }}>
                       {typedAnswer || ASK_THE_SCHOOL_COPY.STANDARD_RECORDS_REFUSAL}
                     </p>
                   </div>
@@ -391,7 +456,7 @@ export function AskSchoolQuestions() {
               ) : (
                 <>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
-                    <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
+                    <p style={{ margin: 0, whiteSpace: 'pre-wrap', color: 'var(--color-roles-on-surface, #1e293b)' }}>
                       {typedAnswer || ASK_THE_SCHOOL_COPY.STANDARD_RECORDS_REFUSAL}
                     </p>
                   </div>
@@ -423,19 +488,19 @@ export function AskSchoolQuestions() {
 
                     <button
                       type="button"
-                      disabled={reportSent}
-                      onClick={() => setReportSent(true)}
+                      disabled={Boolean(reportedMap.typed)}
+                      onClick={() => handleReport('typed')}
                       style={{
                         background: 'none',
                         border: 'none',
                         padding: 0,
                         fontSize: '11px',
-                        color: reportSent ? '#16a34a' : '#64748b',
-                        cursor: reportSent ? 'default' : 'pointer',
-                        textDecoration: reportSent ? 'none' : 'underline',
+                        color: reportedMap.typed ? '#16a34a' : 'var(--color-roles-on-surface-variant, #64748b)',
+                        cursor: reportedMap.typed ? 'default' : 'pointer',
+                        textDecoration: reportedMap.typed ? 'none' : 'underline',
                       }}
                     >
-                      {reportSent ? '✓ Report submitted for staff review' : 'Report an incorrect answer'}
+                      {reportedMap.typed ? '✓ Report submitted for staff review' : 'Report an incorrect answer'}
                     </button>
                   </div>
                 </>
@@ -455,6 +520,7 @@ export function AskSchoolQuestions() {
           marginTop: '12px',
           paddingTop: '12px',
           borderTop: '1px solid var(--color-roles-outline-variant, #e2e8f0)',
+          flexWrap: 'wrap',
         }}
       >
         <input
@@ -464,7 +530,7 @@ export function AskSchoolQuestions() {
           placeholder={ASK_THE_SCHOOL_COPY.INPUT_PLACEHOLDER}
           aria-label={ASK_THE_SCHOOL_COPY.INPUT_LABEL}
           style={{
-            flex: 1,
+            flex: '1 1 240px',
             padding: '10px 14px',
             fontSize: '13px',
             borderRadius: '6px',
@@ -491,9 +557,32 @@ export function AskSchoolQuestions() {
             opacity: isAskDisabled ? 0.45 : 1,
             transition: 'opacity 0.15s ease, background-color 0.15s ease',
             whiteSpace: 'nowrap',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            minHeight: '39px',
           }}
         >
-          {ASK_THE_SCHOOL_COPY.ASK_BUTTON}
+          {isSubmitting ? (
+            <>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ animation: 'schoolpass-spin 1s linear infinite' }}
+              >
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+              <span>Checking...</span>
+            </>
+          ) : (
+            ASK_THE_SCHOOL_COPY.ASK_BUTTON
+          )}
         </button>
       </form>
     </div>

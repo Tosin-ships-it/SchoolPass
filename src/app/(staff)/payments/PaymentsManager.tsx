@@ -139,6 +139,11 @@ export function PaymentsManager({
 
   const selected = students.find((student) => student.id === selectedId) ?? null;
   const selectedDetail = selected && isDetailedStudent(selected) ? selected : null;
+  const selectedBalance = selected
+    ? isDetailedStudent(selected)
+      ? selected.summary?.amountDue ?? null
+      : selected.outstandingBalance
+    : null;
 
   function handleRecorded(text: string) {
     setPaymentStudent(null);
@@ -708,14 +713,14 @@ export function PaymentsManager({
                     <SummaryTile
                       label="Outstanding balance"
                       value={
-                        selected.outstandingBalance
-                          ? formatMoney(selected.outstandingBalance)
+                        selectedBalance
+                          ? formatMoney(selectedBalance)
                           : 'Unavailable'
                       }
                       emphasis
                     />
                   </div>
-                  {selected.outstandingBalance === null && (
+                  {selectedBalance === null && (
                     <div
                       style={{
                         padding: '16px',

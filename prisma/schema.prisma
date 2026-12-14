@@ -2,13 +2,15 @@
 // Single-School Architecture (PRD v6.0 & Addendum v6.1)
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DATABASE_URL_UNPOOLED")
+  extensions = [vector]
 }
 
 // ==========================================
@@ -29,6 +31,10 @@ model Parent {
   emailVerifiedAt        DateTime?
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
+  isLocked               Boolean         @default(false)
+  deletionRequestedAt    DateTime?
+  scheduledDeletionAt    DateTime?
+  anonymizedAt           DateTime?
 
   students               ParentStudent[]
   linkRequests           StudentLinkRequest[]
@@ -36,6 +42,8 @@ model Parent {
   arrivalConfirmations   ArrivalConfirmation[]
   aiUsageDaily           AiUsageDaily[]
 
+  @@index([scheduledDeletionAt])
+  @@index([isLocked])
   @@map("parents")
 }
 
@@ -300,7 +308,7 @@ model Payment {
   verifiedAt           DateTime?
 
   student Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  parent  Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  parent  Parent   @relation(fields: [parentId], references: [id], onDelete: Restrict)
   refunds Refund[]
 
   @@index([studentId])
@@ -332,18 +340,41 @@ model Refund {
 // ==========================================
 
 model ApprovedSchoolInfo {
-  id        String   @id @default(cuid())
+  id        String                       @id @default(cuid())
   category  String
   title     String
   content   String
-  isActive  Boolean  @default(true)
-  version   Int      @default(1)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  embedding Unsupported("vector(768)")?
+  isActive  Boolean                      @default(true)
+  version   Int                          @default(1)
+  createdAt DateTime                     @default(now())
+  updatedAt DateTime                     @updatedAt
+
+  passages  ApprovedSchoolInfoPassage[]
 
   // Strict architectural boundary: No foreign keys to students, parents, fees, or attendance
   @@index([category])
   @@map("approved_school_info")
+}
+
+model ApprovedSchoolInfoPassage {
+  id          String                       @id @default(cuid())
+  infoId      String
+  heading     String?
+  content     String
+  orderIndex  Int
+  tokenCount  Int?
+  contentHash String
+  embedding   Unsupported("vector(768)")?
+  createdAt   DateTime                     @default(now())
+  updatedAt   DateTime                     @updatedAt
+
+  info        ApprovedSchoolInfo           @relation(fields: [infoId], references: [id], onDelete: Cascade)
+
+  // Strict architectural boundary: Inherits parent ApprovedSchoolInfo isolation
+  @@index([infoId])
+  @@index([infoId, orderIndex])
+  @@map("approved_school_info_passages")
 }
 
 enum ReportStatus {

@@ -11,6 +11,7 @@ Hold the Staff and Admin Interface screen list and navigation model.
 
 ## Rule 1. Screens
 The interface has exactly these screens. No other screen is added without user approval.
+- Staff & Admin Dashboard (`/dashboard`, PRD Addendum §8.3).
 - Approved info list and edit (`ApprovedSchoolInfo`).
 - Attendance entry (`StaffAttendanceRecord`).
 - Arrival code display (daily QR and manual code).
@@ -25,6 +26,7 @@ Reason: the PRD fixes the capabilities. Extra screens add scope.
 
 ## Rule 2. Role to screen mapping
 A Staff account sees only the screens its role and permissions have.
+- `/dashboard`: Staff and Admin (role-filtered overview and authorized capabilities for Admin, Front Desk, and Teaching Staff).
 - `/students`: Accessible strictly to Admin and Staff accounts with explicit `isFrontDesk === true` permission. Teaching staff default to false and are denied access.
 - `/guardian-links`: Staff and Admin.
 - `/attendance`: Staff and Admin.

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AskSchoolQuestions } from './AskSchoolQuestions';
 import { StudentCheckinCard } from '../components/StudentCheckinCard';
+import { ParentNav } from '../components/ParentNav';
 import type {
   ParentDashboardData,
   ChildDashboardOverview,
@@ -13,12 +14,14 @@ import type {
 interface Props {
   parentName: string;
   parentEmail: string;
+  isEmailVerified?: boolean;
 }
 
-export function ParentDashboard({ parentName, parentEmail }: Props) {
+export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<ParentDashboardData | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string>('');
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -48,13 +51,17 @@ export function ParentDashboard({ parentName, parentEmail }: Props) {
   const isPending = data?.linkState.type === 'PENDING_VERIFICATION';
   const isUnlinked = data?.linkState.type === 'UNLINKED';
 
+  const currentChild =
+    (data?.children && data.children.find((c) => c.studentId === selectedStudentId)) ||
+    data?.children?.[0];
+
   return (
     <div
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
         color: 'var(--color-roles-on-background)',
-        padding: '24px 16px 48px',
+        padding: '24px 20px 48px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -64,102 +71,21 @@ export function ParentDashboard({ parentName, parentEmail }: Props) {
       <div
         style={{
           width: '100%',
-          maxWidth: '760px',
+          maxWidth: '1040px',
           display: 'flex',
           flexDirection: 'column',
           gap: '24px',
         }}
       >
         {/* ========================================================
-            1. HEADER & NAVIGATION
+            1. HORIZONTAL NAVIGATION HEADER
             ======================================================== */}
-        <header
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingBottom: '16px',
-            borderBottom: '1px solid var(--color-roles-outline-variant)',
-            flexWrap: 'wrap',
-            gap: '12px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span
-              style={{
-                fontFamily: 'var(--typography-title-large-fontfamily)',
-                fontSize: 'var(--typography-title-large-fontsize)',
-                fontWeight: 700,
-                color: 'var(--color-roles-primary)',
-              }}
-            >
-              SchoolPass
-            </span>
-            <span
-              style={{
-                fontSize: '11px',
-                color: 'var(--color-roles-on-surface-variant)',
-                padding: '2px 8px',
-                backgroundColor: 'var(--color-roles-surface-variant)',
-                borderRadius: '4px',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-              }}
-            >
-              Parent Portal
-            </span>
-          </div>
-
-          <nav
-            aria-label="Parent primary navigation"
-            style={{ display: 'flex', alignItems: 'center', gap: '16px' }}
-          >
-            <Link
-              href="/records"
-              style={{
-                fontFamily: 'var(--typography-label-large-fontfamily)',
-                fontSize: 'var(--typography-label-large-fontsize)',
-                color: 'var(--color-roles-primary)',
-                textDecoration: 'none',
-                fontWeight: 600,
-              }}
-            >
-              My Records
-            </Link>
-
-            <Link
-              href="/pay"
-              style={{
-                fontFamily: 'var(--typography-label-large-fontfamily)',
-                fontSize: 'var(--typography-label-large-fontsize)',
-                color: 'var(--color-roles-primary)',
-                textDecoration: 'none',
-                fontWeight: 600,
-              }}
-            >
-              Pay Fees
-            </Link>
-
-            <form action="/api/auth/logout" method="POST" style={{ margin: 0 }}>
-              <button
-                type="submit"
-                style={{
-                  fontFamily: 'var(--typography-label-large-fontfamily)',
-                  fontSize: 'var(--typography-label-large-fontsize)',
-                  color: 'var(--color-roles-error)',
-                  backgroundColor: 'transparent',
-                  border: 'none',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  padding: 0,
-                }}
-              >
-                Sign Out
-              </button>
-            </form>
-          </nav>
-        </header>
+        <ParentNav
+          parentName={parentName}
+          parentEmail={parentEmail}
+          isEmailVerified={isEmailVerified ?? data?.isEmailVerified ?? true}
+          linkedChildrenCount={data?.children?.length}
+        />
 
         {/* ========================================================
             2. WELCOME & ACCOUNT STATUS SECTION
@@ -167,115 +93,33 @@ export function ParentDashboard({ parentName, parentEmail }: Props) {
         <section
           aria-labelledby="dashboard-welcome-heading"
           style={{
-            backgroundColor: 'var(--color-roles-surface)',
-            border: '1px solid var(--color-roles-outline-color)',
-            boxShadow: 'var(--effect-soft-shadow)',
-            borderRadius: '8px',
-            padding: '24px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px',
+            gap: '4px',
           }}
         >
-          <div
+          <h1
+            id="dashboard-welcome-heading"
             style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              flexWrap: 'wrap',
-              gap: '10px',
+              fontFamily: 'var(--typography-headline-small-fontfamily)',
+              fontSize: 'var(--typography-headline-small-fontsize)',
+              fontWeight: 700,
+              color: 'var(--color-roles-on-surface)',
+              margin: 0,
             }}
           >
-            <div>
-              <h1
-                id="dashboard-welcome-heading"
-                style={{
-                  fontFamily: 'var(--typography-headline-small-fontfamily)',
-                  fontSize: 'var(--typography-headline-small-fontsize)',
-                  fontWeight: 700,
-                  color: 'var(--color-roles-on-surface)',
-                  margin: 0,
-                }}
-              >
-                Welcome, {parentName}
-              </h1>
-              <p
-                style={{
-                  fontFamily: 'var(--typography-body-medium-fontfamily)',
-                  fontSize: 'var(--typography-body-medium-fontsize)',
-                  color: 'var(--color-roles-on-surface-variant)',
-                  margin: '4px 0 0',
-                }}
-              >
-                Signed in as <strong>{parentEmail}</strong>
-              </p>
-            </div>
-
-            {/* Concise Account Status Pill */}
-            <div>
-              {loading ? (
-                <span
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    backgroundColor: 'var(--color-roles-surface-variant)',
-                    color: 'var(--color-roles-on-surface-variant)',
-                  }}
-                >
-                  Checking link status...
-                </span>
-              ) : isLinked ? (
-                <span
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    backgroundColor: 'rgba(46, 125, 50, 0.1)',
-                    color: '#2e7d32',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
-                  <span style={{ fontSize: '8px' }}>●</span> Verified Guardian (
-                  {data?.children.length} Child
-                  {data?.children.length !== 1 ? 'ren' : ''})
-                </span>
-              ) : isPending ? (
-                <span
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    backgroundColor: 'rgba(230, 81, 0, 0.1)',
-                    color: '#e65100',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
-                  <span style={{ fontSize: '8px' }}>●</span> Verification Pending
-                </span>
-              ) : (
-                <span
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    backgroundColor: 'var(--color-roles-surface-variant)',
-                    color: 'var(--color-roles-on-surface-variant)',
-                  }}
-                >
-                  {data?.isEmailVerified ? 'Email Verified (Awaiting Student Link)' : 'Email Verification Pending'}
-                </span>
-              )}
-            </div>
-          </div>
+            Welcome, {parentName}
+          </h1>
+          <p
+            style={{
+              fontFamily: 'var(--typography-body-medium-fontfamily)',
+              fontSize: 'var(--typography-body-medium-fontsize)',
+              color: 'var(--color-roles-on-surface-variant)',
+              margin: '4px 0 0',
+            }}
+          >
+            Here&apos;s an overview of your child&apos;s school information.
+          </p>
         </section>
 
         {/* ========================================================
@@ -329,18 +173,170 @@ export function ParentDashboard({ parentName, parentEmail }: Props) {
         )}
 
         {/* ========================================================
-            4. ACCESS STATE: LINKED GUARDIAN -> "MY CHILDREN"
+            4. SECTION 1: STUDENT ARRIVAL CARD
             ======================================================== */}
-        {!loading && isLinked && data?.children && data.children.length > 0 && (
+        {!loading && isLinked && currentChild && (
           <section
-            aria-labelledby="my-children-heading"
-            style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+            aria-label="Student arrival card"
+            style={{
+              backgroundColor: 'var(--color-roles-surface)',
+              border: '1px solid var(--color-roles-outline-color)',
+              boxShadow: 'var(--effect-soft-shadow)',
+              borderRadius: '8px',
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
           >
+            {/* If parent has multiple linked children, allow selecting active student */}
+            {data?.children && data.children.length > 1 && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: '2px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: 'var(--color-roles-on-surface-variant)',
+                  }}
+                >
+                  Student:
+                </span>
+                {data.children.map((c) => {
+                  const isSelected = c.studentId === currentChild.studentId;
+                  return (
+                    <button
+                      key={c.studentId}
+                      type="button"
+                      onClick={() => setSelectedStudentId(c.studentId)}
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        border: isSelected
+                          ? '1px solid var(--color-roles-primary)'
+                          : '1px solid var(--color-roles-outline-variant)',
+                        backgroundColor: isSelected
+                          ? 'rgba(2, 132, 199, 0.1)'
+                          : 'transparent',
+                        color: isSelected
+                          ? 'var(--color-roles-primary)'
+                          : 'var(--color-roles-on-surface-variant)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {c.studentName}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Student Identity Header */}
             <div
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                alignItems: 'center',
+                alignItems: 'flex-start',
+                gap: '12px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <h2
+                  style={{
+                    fontFamily: 'var(--typography-title-large-fontfamily)',
+                    fontSize: '20px',
+                    fontWeight: 700,
+                    color: 'var(--color-roles-on-surface)',
+                    margin: 0,
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {currentChild.studentName}
+                </h2>
+                <div
+                  style={{
+                    fontSize: '13px',
+                    color: 'var(--color-roles-on-surface-variant)',
+                    marginTop: '3px',
+                  }}
+                >
+                  Class: {currentChild.className} &middot; ID: {currentChild.studentNumber}
+                </div>
+              </div>
+
+              <span
+                style={{
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  backgroundColor: '#f0fdf4',
+                  color: '#166534',
+                  border: '1px solid #bbf7d0',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  flexShrink: 0,
+                }}
+              >
+                <span
+                  style={{
+                    width: '5px',
+                    height: '5px',
+                    borderRadius: '50%',
+                    backgroundColor: '#16a34a',
+                  }}
+                />
+                {currentChild.enrollmentStatus}
+              </span>
+            </div>
+
+            {/* Confirm Gate Arrival Interface */}
+            <StudentCheckinCard
+              studentId={currentChild.studentId}
+              studentName={currentChild.studentName}
+              studentNumber={currentChild.studentNumber}
+              parentEmail={parentEmail}
+              onArrivalConfirmed={loadDashboard}
+            />
+          </section>
+        )}
+
+        {/* ========================================================
+            5. SECTION 2: MY CHILDREN
+            ======================================================== */}
+        {!loading && isLinked && currentChild && (
+          <section
+            aria-labelledby="my-children-heading"
+            style={{
+              backgroundColor: 'var(--color-roles-surface)',
+              border: '1px solid var(--color-roles-outline-color)',
+              boxShadow: 'var(--effect-soft-shadow)',
+              borderRadius: '8px',
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+            }}
+          >
+            {/* Section Header: Heading, Description & Manage Links Action Aligned Right */}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                flexWrap: 'wrap',
+                gap: '8px 16px',
               }}
             >
               <div>
@@ -374,255 +370,264 @@ export function ParentDashboard({ parentName, parentEmail }: Props) {
                   color: 'var(--color-roles-primary)',
                   fontWeight: 600,
                   textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  paddingTop: '2px',
                 }}
               >
-                Manage Links &rarr;
+                <span>Manage Links</span>
+                <span>&rarr;</span>
               </Link>
             </div>
 
-            {/* Children Cards Grid (Separated Cards, Never Combined) */}
+            <hr
+              style={{
+                border: 'none',
+                borderTop: '1px solid var(--color-roles-outline-variant)',
+                margin: 0,
+              }}
+            />
+
+            {/* Section Body: TWO side-by-side panels */}
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns:
-                  data.children.length > 1
-                    ? 'repeat(auto-fit, minmax(320px, 1fr))'
-                    : '1fr',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
                 gap: '16px',
               }}
             >
-              {data.children.map((child: ChildDashboardOverview) => (
-                <article
-                  key={child.studentId}
-                  style={{
-                    backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    borderRadius: '8px',
-                    padding: '20px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '16px',
-                  }}
-                >
-                  {/* Card Header */}
-                  <div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
-                        gap: '8px',
-                      }}
-                    >
-                      <div>
-                        <h3
-                          style={{
-                            fontFamily: 'var(--typography-title-large-fontfamily)',
-                            fontSize: '18px',
-                            fontWeight: 700,
-                            color: 'var(--color-roles-on-surface)',
-                            margin: 0,
-                          }}
-                        >
-                          {child.studentName}
-                        </h3>
-                        <div
-                          style={{
-                            fontSize: '13px',
-                            color: 'var(--color-roles-on-surface-variant)',
-                            marginTop: '2px',
-                          }}
-                        >
-                          Class: <strong>{child.className}</strong> &bull; ID:{' '}
-                          <code>{child.studentNumber}</code>
-                        </div>
-                      </div>
-
-                      <span
-                        style={{
-                          padding: '2px 8px',
-                          borderRadius: '10px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          backgroundColor: 'rgba(46, 125, 50, 0.1)',
-                          color: '#2e7d32',
-                          textTransform: 'uppercase',
-                        }}
-                      >
-                        {child.enrollmentStatus}
-                      </span>
-                    </div>
-
-                    <hr
-                      style={{
-                        border: 'none',
-                        borderTop: '1px solid var(--color-roles-outline-variant)',
-                        margin: '14px 0',
-                      }}
-                    />
-
-                    {/* Operational Metrics Grid */}
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: '1fr 1fr',
-                        gap: '12px',
-                      }}
-                    >
-                      {/* Attendance Cardlet */}
-                      <div
-                        style={{
-                          padding: '12px',
-                          backgroundColor: 'var(--color-roles-background)',
-                          borderRadius: '6px',
-                          border: '1px solid var(--color-roles-outline-variant)',
-                        }}
-                      >
-                        <div
-                          style={{
-                            fontSize: '11px',
-                            color: 'var(--color-roles-on-surface-variant)',
-                            fontWeight: 600,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.03em',
-                            marginBottom: '4px',
-                          }}
-                        >
-                          Attendance
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '14px',
-                            fontWeight: 700,
-                            color: 'var(--color-roles-on-surface)',
-                            lineHeight: 1.3,
-                          }}
-                        >
-                          {child.attendance.hasRecords
-                            ? child.attendance.text
-                            : 'Pending'}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '11px',
-                            color: 'var(--color-roles-on-surface-variant)',
-                            marginTop: '4px',
-                          }}
-                        >
-                          {child.attendance.hasRecords
-                            ? 'Source: Staff-recorded'
-                            : 'No records for current term'}
-                        </div>
-                      </div>
-
-                      {/* Fee Balance Cardlet */}
-                      <div
-                        style={{
-                          padding: '12px',
-                          backgroundColor: 'var(--color-roles-background)',
-                          borderRadius: '6px',
-                          border: '1px solid var(--color-roles-outline-variant)',
-                        }}
-                      >
-                        <div
-                          style={{
-                            fontSize: '11px',
-                            color: 'var(--color-roles-on-surface-variant)',
-                            fontWeight: 600,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.03em',
-                            marginBottom: '4px',
-                          }}
-                        >
-                          Fee Balance
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '14px',
-                            fontWeight: 700,
-                            color: child.feeBalance.isCleared
-                              ? '#2e7d32'
-                              : child.feeBalance.hasCharges
-                              ? 'var(--color-roles-on-surface)'
-                              : 'var(--color-roles-on-surface-variant)',
-                            lineHeight: 1.3,
-                          }}
-                        >
-                          {child.feeBalance.formattedAmount}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '11px',
-                            color: 'var(--color-roles-on-surface-variant)',
-                            marginTop: '4px',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {child.feeBalance.isCleared
-                            ? 'Cleared'
-                            : child.feeBalance.hasCharges
-                            ? 'Outstanding'
-                            : 'Schedule pending'}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Daily Arrival Check-in (15m Expiring Gate Pass) */}
-                    <StudentCheckinCard
-                      studentId={child.studentId}
-                      studentName={child.studentName}
-                      studentNumber={child.studentNumber}
-                      parentEmail={parentEmail}
-                    />
-                  </div>
-
-                  {/* Card Actions */}
+              {/* Attendance panel */}
+              <div
+                style={{
+                  padding: '14px 16px',
+                  backgroundColor: 'var(--color-roles-background)',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-variant)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div
                     style={{
                       display: 'flex',
-                      alignItems: 'center',
                       justifyContent: 'space-between',
-                      borderTop: '1px solid var(--color-roles-outline-variant)',
-                      paddingTop: '12px',
-                      marginTop: '4px',
-                      flexWrap: 'wrap',
-                      gap: '8px',
+                      alignItems: 'center',
+                      gap: '6px',
                     }}
                   >
-                    <Link
-                      href={`/records`}
+                    <span
                       style={{
-                        fontSize: '13px',
-                        color: 'var(--color-roles-primary)',
-                        textDecoration: 'none',
-                        fontWeight: 600,
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
                       }}
                     >
-                      View Full Records &rarr;
-                    </Link>
-
-                    <Link
-                      href={`/pay?studentId=${child.studentId}`}
+                      Attendance
+                    </span>
+                    <span
                       style={{
-                        padding: '6px 14px',
-                        backgroundColor: 'var(--color-roles-primary)',
-                        color: 'var(--color-roles-on-primary)',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        borderRadius: '4px',
-                        textDecoration: 'none',
-                        boxShadow: 'var(--effect-soft-shadow)',
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 500,
                       }}
                     >
-                      Pay Fees
-                    </Link>
+                      {currentChild.attendance.periodLabel || 'Current Term'}
+                    </span>
                   </div>
-                </article>
-              ))}
+
+                  <div
+                    style={{
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      color: 'var(--color-roles-on-surface)',
+                      lineHeight: 1.3,
+                    }}
+                  >
+                    {currentChild.attendance.hasRecords
+                      ? `${currentChild.attendance.presentDays} of ${currentChild.attendance.totalDays} days (${currentChild.attendance.percentage}%)`
+                      : 'Pending'}
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--color-roles-on-surface-variant)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      aria-hidden="true"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <span>
+                      {currentChild.attendance.hasRecords
+                        ? 'Staff-recorded source of truth'
+                        : 'No roll call records for term'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* View Full Records action inside Attendance panel */}
+                <div
+                  style={{
+                    borderTop: '1px solid var(--color-roles-outline-variant)',
+                    paddingTop: '10px',
+                    marginTop: '2px',
+                  }}
+                >
+                  <Link
+                    href="/records"
+                    style={{
+                      fontSize: '13px',
+                      color: 'var(--color-roles-primary)',
+                      textDecoration: 'none',
+                      fontWeight: 600,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    <span>View Full Records</span>
+                    <span>&rarr;</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Fee Balance panel */}
+              <div
+                style={{
+                  padding: '14px 16px',
+                  backgroundColor: 'var(--color-roles-background)',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-variant)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      Fee Balance
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 500,
+                      }}
+                    >
+                      {currentChild.feeBalance.termName || 'Current Term'}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      color:
+                        currentChild.feeBalance.isCleared && currentChild.feeBalance.hasCharges
+                          ? '#2e7d32'
+                          : currentChild.feeBalance.hasCharges
+                            ? 'var(--color-roles-on-surface)'
+                            : 'var(--color-roles-on-surface-variant)',
+                      lineHeight: 1.3,
+                    }}
+                  >
+                    {currentChild.feeBalance.formattedAmount}
+                  </div>
+
+                  {/* Fees fully settled status where applicable */}
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--color-roles-on-surface-variant)',
+                      lineHeight: 1.3,
+                    }}
+                  >
+                    {!currentChild.feeBalance.isConfigured ? (
+                      <span style={{ color: '#b45309' }}>
+                        Calendar setup pending
+                      </span>
+                    ) : !currentChild.feeBalance.hasCharges ? (
+                      <span style={{ color: '#475569' }}>
+                        No fee schedule assigned
+                      </span>
+                    ) : currentChild.feeBalance.isCleared ? (
+                      <span style={{ color: '#2e7d32', fontWeight: 600 }}>
+                        ✓ Fees fully settled
+                      </span>
+                    ) : (
+                      <span style={{ color: '#b91c1c', fontWeight: 600 }}>
+                        {currentChild.feeBalance.note || 'Payment outstanding'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Pay Fees action inside Fee Balance panel, retaining the selected student's ID */}
+                <div
+                  style={{
+                    borderTop: '1px solid var(--color-roles-outline-variant)',
+                    paddingTop: '10px',
+                    marginTop: '2px',
+                    display: 'flex',
+                    justifyContent: 'flex-start',
+                  }}
+                >
+                  <Link
+                    href={`/pay?studentId=${currentChild.studentId}`}
+                    style={{
+                      padding: '6px 14px',
+                      backgroundColor: 'var(--color-roles-primary)',
+                      color: 'var(--color-roles-on-primary)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      borderRadius: '4px',
+                      textDecoration: 'none',
+                      boxShadow: 'var(--effect-soft-shadow)',
+                      display: 'inline-block',
+                    }}
+                  >
+                    Pay Fees
+                  </Link>
+                </div>
+              </div>
             </div>
 
             {/* Sibling Pending Request Callout (If parent has active links AND a pending request) */}
@@ -944,79 +949,249 @@ export function ParentDashboard({ parentName, parentEmail }: Props) {
               padding: '20px 24px',
               display: 'flex',
               flexDirection: 'column',
-              gap: '12px',
+              gap: '14px',
             }}
           >
-            <h2
-              id="recent-activity-heading"
+            {/* Section Header: Recent Activity on left, View full history on right */}
+            <div
               style={{
-                fontFamily: 'var(--typography-title-medium-fontfamily)',
-                fontSize: '15px',
-                fontWeight: 700,
-                color: 'var(--color-roles-on-surface)',
-                margin: 0,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
               }}
             >
-              Recent Activity
-            </h2>
+              <h2
+                id="recent-activity-heading"
+                style={{
+                  fontFamily: 'var(--typography-title-medium-fontfamily)',
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  color: 'var(--color-roles-on-surface)',
+                  margin: 0,
+                }}
+              >
+                Recent Activity
+              </h2>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {data.recentActivity.map((act: RecentActivityItem) => (
-                <div
-                  key={act.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '10px 14px',
-                    backgroundColor: 'var(--color-roles-background)',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-roles-outline-variant)',
-                    gap: '12px',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--color-roles-on-surface)' }}>
-                      {act.title}
-                    </div>
-                    <div style={{ fontSize: '12px', color: 'var(--color-roles-on-surface-variant)' }}>
-                      {act.description}
-                    </div>
-                  </div>
+              <Link
+                href="/records"
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  color: 'var(--color-roles-primary)',
+                  textDecoration: 'none',
+                }}
+              >
+                View full history &rarr;
+              </Link>
+            </div>
 
-                  <span
+            {/* Activity List: Newest activity first */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {data.recentActivity.map((act: RecentActivityItem) => {
+                const isArrival = act.type === 'ARRIVAL';
+                const isPayment = act.type === 'PAYMENT';
+
+                // Format Date: e.g. "24 Nov 2026"
+                const parsedDate = new Date(act.date);
+                const formattedDate = !isNaN(parsedDate.getTime())
+                  ? parsedDate.toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : act.date;
+
+                // Format Time: e.g. "7:42 AM" (actual check-in time recorded at gate)
+                const formattedTime = act.checkinTime
+                  ? act.checkinTime.replace(/^0/, '')
+                  : isArrival && !isNaN(parsedDate.getTime()) && (parsedDate.getHours() !== 0 || parsedDate.getMinutes() !== 0)
+                  ? parsedDate.toLocaleTimeString('en-US', {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      hour12: true,
+                    })
+                  : undefined;
+
+                // Format Amount: e.g. "₦70,000"
+                const formattedAmount = act.amount
+                  ? act.amount.replace(/\.00$/, '')
+                  : undefined;
+
+                // Detail line beneath title: e.g. "24 Nov 2026 · 7:42 AM" or "14 Nov 2026 · ₦70,000"
+                const detailParts: string[] = [formattedDate];
+                if (isArrival && formattedTime) {
+                  detailParts.push(formattedTime);
+                } else if (isPayment && formattedAmount) {
+                  detailParts.push(formattedAmount);
+                }
+                if (data.children && data.children.length > 1 && act.studentName) {
+                  detailParts.push(act.studentName);
+                }
+                const detailText = detailParts.join(' · ');
+
+                // Status indicator
+                const statusRaw = act.status || (isArrival ? 'CONFIRMED' : 'SUCCESSFUL');
+                const statusText =
+                  isPayment && (statusRaw === 'SUCCESSFUL' || statusRaw === 'Paid')
+                    ? 'Paid'
+                    : isArrival && (statusRaw === 'CONFIRMED' || statusRaw === 'Confirmed')
+                    ? 'Confirmed'
+                    : act.statusLabel || statusRaw;
+
+                const isSuccess = statusText === 'Confirmed' || statusText === 'Paid';
+                const isPending = statusRaw === 'PENDING' || statusText === 'Pending';
+                const isFailed = statusRaw === 'FAILED' || statusText === 'Failed';
+
+                const statusColor = isSuccess
+                  ? '#047857'
+                  : isPending
+                  ? '#b45309'
+                  : isFailed
+                  ? '#b91c1c'
+                  : 'var(--color-roles-on-surface-variant)';
+                const statusBg = isSuccess
+                  ? 'rgba(5, 150, 105, 0.1)'
+                  : isPending
+                  ? 'rgba(217, 119, 6, 0.1)'
+                  : isFailed
+                  ? 'rgba(220, 38, 38, 0.1)'
+                  : 'var(--color-roles-surface-variant)';
+                const statusBorder = isSuccess
+                  ? 'rgba(5, 150, 105, 0.2)'
+                  : isPending
+                  ? 'rgba(217, 119, 6, 0.2)'
+                  : isFailed
+                  ? 'rgba(220, 38, 38, 0.2)'
+                  : 'var(--color-roles-outline-variant)';
+
+                return (
+                  <div
+                    key={act.id}
                     style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      whiteSpace: 'nowrap',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '11px 14px',
+                      backgroundColor: 'var(--color-roles-background)',
+                      borderRadius: '6px',
+                      border: '1px solid var(--color-roles-outline-variant)',
+                      gap: '12px',
                     }}
                   >
-                    {new Date(act.date).toLocaleDateString('en-NG', {
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </span>
-                </div>
-              ))}
+                    {/* Left side: Subtle icon, bold title, and date/detail beneath */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        minWidth: 0,
+                      }}
+                    >
+                      {/* Subtle, consistent icon */}
+                      <div
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '6px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                          backgroundColor: isArrival
+                            ? 'rgba(4, 76, 56, 0.08)'
+                            : 'rgba(5, 150, 105, 0.1)',
+                          color: isArrival
+                            ? 'var(--color-roles-primary)'
+                            : '#059669',
+                        }}
+                        aria-hidden="true"
+                      >
+                        {isArrival ? (
+                          /* Subtle Arrival gate check-in icon */
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="8.5" cy="7" r="4" />
+                            <polyline points="17 11 19 13 23 9" />
+                          </svg>
+                        ) : (
+                          /* Subtle Payment card icon */
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                            <line x1="2" y1="10" x2="22" y2="10" />
+                          </svg>
+                        )}
+                      </div>
+
+                      {/* Content block: bold title, date & detail beneath */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                        <span
+                          style={{
+                            fontWeight: 700,
+                            fontSize: '13.5px',
+                            color: 'var(--color-roles-on-surface)',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {isArrival ? 'Morning Arrival' : 'Fee Payment'}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '12px',
+                            color: 'var(--color-roles-on-surface-variant)',
+                            lineHeight: 1.3,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {detailText}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Right side: Status indicator vertically aligned */}
+                    <span
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        padding: '3px 8px',
+                        borderRadius: '4px',
+                        backgroundColor: statusBg,
+                        color: statusColor,
+                        border: `1px solid ${statusBorder}`,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {statusText}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}
-
-        {/* ========================================================
-            9. FOOTER
-            ======================================================== */}
-        <footer style={{ textAlign: 'center', marginTop: '12px' }}>
-          <Link
-            href="/"
-            style={{
-              fontSize: 'var(--typography-body-small-fontsize)',
-              color: 'var(--color-roles-secondary)',
-              textDecoration: 'none',
-            }}
-          >
-            &larr; Back to Landing Page
-          </Link>
-        </footer>
       </div>
     </div>
   );

@@ -2,14 +2,14 @@
 const nextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ['@node-rs/argon2'],
-  async rewrites() {
+  async redirects() {
     return [
-      { source: '/auth/login', destination: '/auth?view=login' },
-      { source: '/auth/register', destination: '/auth?view=register' },
-      { source: '/auth/forgot-password', destination: '/auth?view=forgot-password' },
-      { source: '/auth/reset-password', destination: '/auth?view=reset-password' },
-      { source: '/auth/staff-login', destination: '/auth?view=staff-login' },
-      { source: '/auth/verify-email', destination: '/auth?view=verify-email' },
+      { source: '/auth/login', destination: '/auth?view=login', permanent: false },
+      { source: '/auth/register', destination: '/auth?view=register', permanent: false },
+      { source: '/auth/forgot-password', destination: '/auth?view=forgot-password', permanent: false },
+      { source: '/auth/reset-password', destination: '/auth?view=reset-password', permanent: false },
+      { source: '/auth/staff-login', destination: '/auth?view=staff-login', permanent: false },
+      { source: '/auth/verify-email', destination: '/auth?view=verify-email', permanent: false },
     ];
   },
 };

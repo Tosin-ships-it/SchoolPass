@@ -457,7 +457,7 @@ export async function loadTermCalendarFromSettings(options?: {
     });
 
     for (const key of ['academic_terms', 'term_calendar']) {
-      const row = rows.find((candidate) => candidate.key === key);
+      const row = rows.find((candidate: { key: string; value: string }) => candidate.key === key);
       if (row) {
         try {
           const raw = JSON.parse(row.value);

@@ -151,6 +151,18 @@ export function generateInternalPaymentReference(now = new Date()): string {
 }
 
 /**
+ * Resolves the Flutterwave secret key while respecting an explicit `secretKey`
+ * property (including `{ secretKey: undefined }`) instead of silently falling back
+ * to `process.env.FLUTTERWAVE_SECRET_KEY`.
+ */
+function resolveSecretKey(options?: { secretKey?: string }): string | undefined {
+  if (options && Object.prototype.hasOwnProperty.call(options, 'secretKey')) {
+    return options.secretKey?.trim() || undefined;
+  }
+  return getFlutterwaveSecretKey();
+}
+
+/**
  * Calls Flutterwave Standard Hosted Checkout API (POST /v3/payments).
  */
 export async function callFlutterwaveInitiatePayment(
@@ -162,7 +174,7 @@ export async function callFlutterwaveInitiatePayment(
     fetchImpl?: typeof fetch;
   }
 ): Promise<FlutterwaveInitiateApiResponse> {
-  const secretKey = options?.secretKey ?? getFlutterwaveSecretKey();
+  const secretKey = resolveSecretKey(options);
   if (!secretKey) {
     return {
       status: 'error',
@@ -230,7 +242,7 @@ export async function callFlutterwaveVerifyTransaction(
     };
   }
 
-  const secretKey = options?.secretKey ?? getFlutterwaveSecretKey();
+  const secretKey = resolveSecretKey(options);
   if (!secretKey) {
     return {
       status: 'error',

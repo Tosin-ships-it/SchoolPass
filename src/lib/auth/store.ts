@@ -11,6 +11,10 @@ export interface ParentAccount {
   emailVerifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  isLocked?: boolean;
+  deletionRequestedAt?: Date | null;
+  scheduledDeletionAt?: Date | null;
+  anonymizedAt?: Date | null;
 }
 
 export interface StaffAccount {

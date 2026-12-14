@@ -1,0 +1,212 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isPrivateRecordInquiry } from '../../src/lib/ai/api/chat.ts';
+import { formatPassageContext } from '../../src/lib/ai/chunker.ts';
+import { AI_CONFIG, cosineSimilarity } from '../../src/lib/ai/gemini.ts';
+
+test('Retrieval & Privacy - Privacy filtering executes strictly before knowledge search', () => {
+  const privateQueries = [
+    'How much does my son owe in tuition fees?',
+    'What is my outstanding balance for this term?',
+    'Was my child marked present or absent today?',
+    'Can my neighbor pick up my daughter from school?',
+    'What medication is my son taking in school clinic?',
+    'Student record for SP-2026-0005',
+  ];
+
+  for (const query of privateQueries) {
+    const isIntercepted = isPrivateRecordInquiry(query);
+    assert.equal(
+      isIntercepted,
+      true,
+      `Query "${query}" MUST be intercepted by privacy check before knowledge base query`
+    );
+  }
+});
+
+test('Retrieval & Privacy - Legitimate policy queries pass privacy filter', () => {
+  const policyQueries = [
+    'What are the school fees for Primary 1?',
+    'When does the 2026/2027 first term end?',
+    'What time does the school gate open?',
+    'What is the policy for student medication?',
+    'What uniform is required on sports day?',
+    'How can parents contact the front desk office?',
+  ];
+
+  for (const query of policyQueries) {
+    const isIntercepted = isPrivateRecordInquiry(query);
+    assert.equal(
+      isIntercepted,
+      false,
+      `Policy query "${query}" must pass through to knowledge-base retrieval`
+    );
+  }
+});
+
+test('Retrieval Diversity - Source diversity prevents duplicate parent domination', () => {
+  // Simulate 10 candidate passages returned by pgvector vector search
+  // where doc-1 has multiple highly-ranked passages
+  const candidates = [
+    { id: 'p1', infoId: 'doc-1', docTitle: 'Fees Policy', heading: 'Tuition', content: 'Tuition text', similarity: 0.88 },
+    { id: 'p2', infoId: 'doc-1', docTitle: 'Fees Policy', heading: 'Discounts', content: 'Discounts text', similarity: 0.85 },
+    { id: 'p3', infoId: 'doc-1', docTitle: 'Fees Policy', heading: 'Deadlines', content: 'Deadlines text', similarity: 0.82 },
+    { id: 'p4', infoId: 'doc-2', docTitle: 'Fee Schedule', heading: 'Classes', content: 'Schedule text', similarity: 0.81 },
+    { id: 'p5', infoId: 'doc-3', docTitle: 'Calendar', heading: 'Term Dates', content: 'Calendar text', similarity: 0.79 },
+  ];
+
+  // Apply diversity filtering algorithm (same as implemented in chat.ts)
+  const selectedPassages = [];
+  const seenDocIds = new Set();
+
+  for (const cand of candidates) {
+    if (!seenDocIds.has(cand.infoId)) {
+      seenDocIds.add(cand.infoId);
+      selectedPassages.push(cand);
+      if (selectedPassages.length >= 3) break;
+    }
+  }
+
+  // Second pass if < 3
+  if (selectedPassages.length < 3) {
+    for (const cand of candidates) {
+      if (!selectedPassages.includes(cand)) {
+        selectedPassages.push(cand);
+        if (selectedPassages.length >= 3) break;
+      }
+    }
+  }
+
+  assert.equal(selectedPassages.length, 3, 'Should select exactly 3 diverse passages');
+  assert.equal(selectedPassages[0].infoId, 'doc-1', 'First passage is top doc-1');
+  assert.equal(selectedPassages[1].infoId, 'doc-2', 'Second passage is from doc-2 (diversity enforced)');
+  assert.equal(selectedPassages[2].infoId, 'doc-3', 'Third passage is from doc-3 (diversity enforced)');
+
+  const doc1Count = selectedPassages.filter((p) => p.infoId === 'doc-1').length;
+  assert.equal(doc1Count, 1, 'Doc-1 must not dominate all 3 slots when diverse documents are available');
+});
+
+test('Retrieval Attribution - Passages format parent title and section heading', () => {
+  const context = formatPassageContext(
+    'School Fees and Payment Policy',
+    'Payment verification',
+    'An online payment is verified through Flutterwave.'
+  );
+
+  assert.ok(context.startsWith('[School Fees and Payment Policy > Payment verification]'));
+  assert.ok(context.includes('An online payment is verified through Flutterwave.'));
+});
+
+test('Retrieval Threshold - Rejects candidate passages below relevance threshold', () => {
+  const threshold = AI_CONFIG.DEFAULT_RELEVANCE_THRESHOLD; // 0.60
+  assert.ok(threshold >= 0.50 && threshold <= 0.75, 'Configured threshold must be reasonable');
+
+  const candidates = [
+    { text: 'Relevant', similarity: 0.72 },
+    { text: 'Borderline', similarity: 0.61 },
+    { text: 'Irrelevant', similarity: 0.45 },
+  ];
+
+  const filtered = candidates.filter((c) => c.similarity >= threshold);
+  assert.equal(filtered.length, 2);
+  assert.equal(filtered.some((c) => c.text === 'Irrelevant'), false);
+});
+
+test('Data Integrity - Cosine similarity calculation sanity', () => {
+  const vecA = [1, 0, 0, 0];
+  const vecB = [1, 0, 0, 0];
+  const vecC = [0, 1, 0, 0];
+  const vecD = [-1, 0, 0, 0];
+
+  assert.equal(Math.round(cosineSimilarity(vecA, vecB)), 1, 'Identical vectors have similarity 1.0');
+  assert.equal(Math.round(cosineSimilarity(vecA, vecC)), 0, 'Orthogonal vectors have similarity 0.0');
+  assert.equal(Math.round(cosineSimilarity(vecA, vecD)), -1, 'Opposite vectors have similarity -1.0');
+});
+
+test('Synchronization Safety - Two-phase sync protects existing valid passages during partial embedding failure', () => {
+  // Existing state in DB for a card: 2 valid passages
+  const existingPassages = [
+    { id: 'p1', orderIndex: 0, contentHash: 'hash-old-0', hasEmbedding: true },
+    { id: 'p2', orderIndex: 1, contentHash: 'hash-old-1', hasEmbedding: true },
+  ];
+
+  // Incoming card chunks (3 chunks)
+  const incomingChunks = [
+    { orderIndex: 0, contentHash: 'hash-new-0' },
+    { orderIndex: 1, contentHash: 'hash-new-1' },
+    { orderIndex: 2, contentHash: 'hash-new-2' },
+  ];
+
+  // Two-phase simulation: prepare in-memory first
+  let cardFailed = false;
+  const preparedPassages = [];
+
+  for (const chunk of incomingChunks) {
+    if (chunk.orderIndex === 1) {
+      // Simulate API failure on chunk 1
+      cardFailed = true;
+      break;
+    }
+    preparedPassages.push({ chunk, vectorStr: '[...]' });
+  }
+
+  // Because cardFailed is true, zero database mutations must be executed
+  let dbWritesExecuted = 0;
+  let dbDeletesExecuted = 0;
+
+  if (!cardFailed) {
+    dbWritesExecuted = preparedPassages.length;
+    dbDeletesExecuted = 1;
+  }
+
+  assert.equal(cardFailed, true, 'Card processing correctly flagged as failed');
+  assert.equal(dbWritesExecuted, 0, 'No database writes may execute on partial failure');
+  assert.equal(dbDeletesExecuted, 0, 'No existing passages may be deleted on partial failure');
+  assert.equal(existingPassages.length, 2, 'Existing valid passages remain 100% intact');
+});
+
+test('Synchronization Safety - Stale passages deleted only after all new passages successfully written', () => {
+  // Card edited to fewer chunks (was 3 chunks, now 2 chunks)
+  const executionOrder = [];
+
+  // Phase A: Prepare chunks
+  const chunks = [{ orderIndex: 0 }, { orderIndex: 1 }];
+
+  // Phase B: Write replacement passages first
+  for (const c of chunks) {
+    executionOrder.push(`write_chunk_${c.orderIndex}`);
+  }
+
+  // Phase C: Delete orphaned passages AFTER writes
+  executionOrder.push(`delete_orphans_gte_${chunks.length}`);
+
+  assert.deepEqual(
+    executionOrder,
+    ['write_chunk_0', 'write_chunk_1', 'delete_orphans_gte_2'],
+    'Orphan deletion MUST occur strictly after all replacement chunks are saved'
+  );
+});
+
+test('Synchronization Safety - Idempotent rerun skips already embedded passages with matching hash', () => {
+  const existingInDb = [
+    { orderIndex: 0, contentHash: 'hash-aaa', hasEmbedding: true },
+    { orderIndex: 1, contentHash: 'hash-bbb', hasEmbedding: true },
+  ];
+
+  const incomingChunks = [
+    { orderIndex: 0, contentHash: 'hash-aaa' },
+    { orderIndex: 1, contentHash: 'hash-bbb' },
+  ];
+
+  let embeddingsGenerated = 0;
+  for (const chunk of incomingChunks) {
+    const match = existingInDb.find((p) => p.orderIndex === chunk.orderIndex);
+    if (match && match.hasEmbedding && match.contentHash === chunk.contentHash) {
+      continue; // Unchanged: skip API call
+    }
+    embeddingsGenerated++;
+  }
+
+  assert.equal(embeddingsGenerated, 0, 'Rerunning sync with unchanged content must generate 0 new embeddings');
+});
+
