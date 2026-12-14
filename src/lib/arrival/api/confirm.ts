@@ -45,9 +45,13 @@ export async function handleConfirmArrival(req: Request): Promise<Response> {
     });
 
     return Response.json(result, { status: result.status });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error && err.message
+        ? err.message
+        : 'Internal server error while confirming arrival.';
     return Response.json(
-      { success: false, error: err.message || 'Internal server error while confirming arrival.' },
+      { success: false, error: message },
       { status: 500 }
     );
   }

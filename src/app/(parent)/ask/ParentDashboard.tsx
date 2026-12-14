@@ -7,7 +7,6 @@ import { StudentCheckinCard } from '../components/StudentCheckinCard';
 import { ParentNav } from '../components/ParentNav';
 import type {
   ParentDashboardData,
-  ChildDashboardOverview,
   RecentActivityItem,
 } from '@/app/api/records/dashboard/route';
 

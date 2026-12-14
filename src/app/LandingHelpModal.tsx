@@ -77,14 +77,15 @@ export function LandingHelpModal({
     document.body.style.overflow = 'hidden';
 
     window.addEventListener('keydown', handleKeyDown);
+    const triggerElement = triggerRef.current;
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
       // Restore focus to floating trigger button
-      if (triggerRef.current) {
-        triggerRef.current.focus();
+      if (triggerElement) {
+        triggerElement.focus();
       } else if (prevActiveElement) {
         prevActiveElement.focus();
       }

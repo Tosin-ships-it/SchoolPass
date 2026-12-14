@@ -27,7 +27,7 @@ export interface InitiateOnlinePaymentResult {
 
 export interface InitiatePaymentOptions {
   session?: AuthSession | null;
-  prismaClient?: any;
+  prismaClient?: import('@prisma/client').PrismaClient;
   initiateCaller?: typeof callFlutterwaveInitiatePayment;
   checkAuthorization?: typeof checkParentStudentAuthorization;
   validateAmount?: typeof validatePaymentAmount;

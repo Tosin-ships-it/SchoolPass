@@ -29,7 +29,6 @@ interface Props {
 export function GuardianLinksManager({
   initialRequests,
   initialActiveLinks,
-  staffRole,
 }: Props) {
   const [activeTab, setActiveTab] = useState<'pending' | 'active' | 'history'>('pending');
   const [requests, setRequests] = useState<StudentLinkRequestRecord[]>(initialRequests);

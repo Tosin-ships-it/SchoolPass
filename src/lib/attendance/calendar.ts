@@ -256,7 +256,7 @@ export function resolveActiveTermFromCalendar(
  * If not yet configured, returns the default baseline calendar.
  */
 export async function getAcademicCalendar(options?: {
-  prismaClient?: any;
+  prismaClient?: typeof prisma;
 }): Promise<AcademicCalendarSetting> {
   const db = options?.prismaClient ?? prisma;
   const row = await db.schoolSetting.findUnique({
@@ -298,7 +298,7 @@ export async function getAcademicCalendar(options?: {
 export async function saveAcademicCalendar(
   input: AcademicCalendarSetting,
   adminUserId: string,
-  options?: { prismaClient?: any }
+  options?: { prismaClient?: typeof prisma }
 ): Promise<{ success: boolean; errors?: string[] }> {
   const validation = validateAcademicCalendar(input);
   if (!validation.valid) {

@@ -32,7 +32,7 @@ export interface ReceiptResponse {
 
 export interface ReceiptOptions {
   session?: AuthSession | null;
-  prismaClient?: any;
+  prismaClient?: import('@prisma/client').PrismaClient;
   checkAuthFn?: typeof checkParentStudentAuthorization;
 }
 

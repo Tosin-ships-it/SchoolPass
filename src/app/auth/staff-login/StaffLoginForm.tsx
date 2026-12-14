@@ -82,7 +82,7 @@ export function StaffLoginForm() {
         body: JSON.stringify({ email: email.trim(), password }),
       });
 
-      const data = await res.json();
+      await res.json();
 
       if (!res.ok) {
         setError('Invalid email or password.');

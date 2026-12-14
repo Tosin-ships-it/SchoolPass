@@ -145,7 +145,7 @@ export interface DailyArrivalCodeData {
  * Authorised staff can pass regenerate: true to replace the active code.
  */
 export async function getOrCreateDailyArrivalCode(options?: {
-  prismaClient?: any;
+  prismaClient?: typeof prisma;
   now?: Date;
   regenerate?: boolean;
 }): Promise<DailyArrivalCodeData> {
@@ -228,16 +228,41 @@ export async function getOrCreateDailyArrivalCode(options?: {
 /**
  * Validates a submitted QR or manual arrival code against the active ArrivalCode record.
  */
+export interface ActiveArrivalCodeRecord {
+  id: string;
+  date: Date;
+  qrTokenHash: string;
+  manualCode: string;
+  createdAt: Date | string;
+  expiresAt: Date | string;
+}
+
+export interface ArrivalConfirmationSummary {
+  id: string;
+  date: Date | string;
+  time: Date | string;
+  method: string;
+  status: string;
+  timeFormatted?: string;
+}
+
+export interface ArrivalStudentSummary {
+  id: string;
+  name: string;
+  studentNumber: string;
+  className: string;
+}
+
 export async function validateArrivalCode(
   submittedCode: string,
   method: 'QR' | 'MANUAL_CODE',
   options?: {
-    prismaClient?: any;
+    prismaClient?: typeof prisma;
     now?: Date;
     bypassWindowCheck?: boolean;
     bypassSchoolDayCheck?: boolean;
   }
-): Promise<{ valid: boolean; codeRecord?: any; error?: string }> {
+): Promise<{ valid: boolean; codeRecord?: ActiveArrivalCodeRecord; error?: string }> {
   const db = options?.prismaClient ?? prisma;
   const now = options?.now ?? new Date();
 
@@ -303,13 +328,8 @@ export interface ConfirmArrivalResult {
   message?: string;
   error?: string;
   isAlreadyConfirmed?: boolean;
-  arrival?: any;
-  student?: {
-    id: string;
-    name: string;
-    studentNumber: string;
-    className: string;
-  };
+  arrival?: ArrivalConfirmationSummary;
+  student?: ArrivalStudentSummary;
 }
 
 /**
@@ -323,7 +343,7 @@ export async function confirmStudentArrival(params: {
   code: string;
   method: 'QR' | 'MANUAL_CODE';
   options?: {
-    prismaClient?: any;
+    prismaClient?: typeof prisma;
     now?: Date;
     bypassWindowCheck?: boolean;
     bypassSchoolDayCheck?: boolean;
@@ -523,15 +543,15 @@ export async function getStudentArrivalStatus(
   studentId: string,
   parentId: string,
   options?: {
-    prismaClient?: any;
+    prismaClient?: typeof prisma;
     now?: Date;
   }
 ): Promise<{
   success: boolean;
   status: number;
   confirmed: boolean;
-  arrival?: any;
-  student?: any;
+  arrival?: ArrivalConfirmationSummary;
+  student?: ArrivalStudentSummary;
   isSchoolDay: boolean;
   isWithinArrivalWindow: boolean;
   error?: string;

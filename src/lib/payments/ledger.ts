@@ -447,7 +447,7 @@ async function loadPayments(studentId: string): Promise<LedgerPayment[]> {
 }
 
 export async function loadTermCalendarFromSettings(options?: {
-  prismaClient?: any;
+  prismaClient?: import('@prisma/client').PrismaClient;
 }): Promise<TermCalendar | null> {
   try {
     const db = options?.prismaClient ?? (await import('@/lib/db')).prisma;
@@ -463,9 +463,11 @@ export async function loadTermCalendarFromSettings(options?: {
           const raw = JSON.parse(row.value);
           // Check if raw stored calendar has terms
           if (raw && typeof raw === 'object' && Array.isArray(raw.terms)) {
+            type StoredTerm = { termId?: string; startDate?: string | null; endDate?: string | null };
+            const termsList = raw.terms as StoredTerm[];
             // Identify the current term to check
-            const currentTermId = raw.currentTermId || raw.terms[0]?.termId;
-            const currentTerm = raw.terms.find((t: any) => t.termId === currentTermId);
+            const currentTermId = raw.currentTermId || termsList[0]?.termId;
+            const currentTerm = termsList.find((t) => t.termId === currentTermId);
 
             // Require the necessary valid date range for the selected current term before enabling financial operations
             if (
@@ -480,8 +482,8 @@ export async function loadTermCalendarFromSettings(options?: {
             }
 
             // Filter out future terms that have missing dates so parseTermCalendarValue receives valid term definitions
-            const validTerms = raw.terms.filter(
-              (t: any) => t.startDate && !Number.isNaN(new Date(t.startDate).getTime())
+            const validTerms = termsList.filter(
+              (t) => t.startDate && !Number.isNaN(new Date(t.startDate).getTime())
             );
 
             return parseTermCalendarValue(

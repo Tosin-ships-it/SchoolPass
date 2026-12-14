@@ -326,7 +326,29 @@ export function buildAdminRecentActivity(
   return items
     .sort((a, b) => b.sortMs - a.sortMs)
     .slice(0, limit)
-    .map(({ sortMs: _ignored, ...rest }) => rest);
+    .map(
+      ({
+        id,
+        category,
+        title,
+        detail,
+        timestamp,
+        formattedTimestamp,
+        statusLabel,
+        outcome,
+        href,
+      }) => ({
+        id,
+        category,
+        title,
+        detail,
+        timestamp,
+        formattedTimestamp,
+        statusLabel,
+        outcome,
+        href,
+      })
+    );
 }
 
 export const ADMIN_ACTIVITY_PAGE_SIZE = 10;

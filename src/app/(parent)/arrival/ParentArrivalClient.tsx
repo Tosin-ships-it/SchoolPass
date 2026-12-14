@@ -16,20 +16,6 @@ interface ParentArrivalClientProps {
   parentEmail: string;
 }
 
-interface ArrivalStatusResult {
-  confirmed: boolean;
-  arrival?: {
-    id: string;
-    date: string;
-    time: string;
-    timeFormatted: string;
-    method: 'QR' | 'MANUAL_CODE';
-    status: string;
-  };
-  isSchoolDay: boolean;
-  isWithinArrivalWindow: boolean;
-}
-
 type ViewMode = 'IDLE' | 'SCANNING' | 'MANUAL';
 
 function ArrivalContent({ students }: ParentArrivalClientProps) {
@@ -48,7 +34,6 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
 
   // Status check for selected student
   const [statusLoading, setStatusLoading] = useState<boolean>(true);
-  const [arrivalStatus, setArrivalStatus] = useState<ArrivalStatusResult | null>(null);
 
   // View state: 'IDLE' (default primary view), 'SCANNING' (camera viewfinder), 'MANUAL' (secondary entry)
   const [viewMode, setViewMode] = useState<ViewMode>('IDLE');
@@ -89,7 +74,6 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
         const res = await fetch(`/api/arrival/status?studentId=${encodeURIComponent(selectedStudentId)}`);
         const data = await res.json();
         if (isMounted && data.success) {
-          setArrivalStatus(data);
           if (data.confirmed && data.arrival) {
             setConfirmationSuccess({
               message: `Arrival already confirmed today at ${data.arrival.timeFormatted}.`,
@@ -145,7 +129,15 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
 
       // Begin barcode scanning loop if BarcodeDetector API is supported
       if ('BarcodeDetector' in window) {
-        const barcodeDetector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+        type BarcodeDetectorLike = {
+          detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
+        };
+        const BarcodeDetectorCtor = (
+          window as unknown as {
+            BarcodeDetector: new (opts: { formats: string[] }) => BarcodeDetectorLike;
+          }
+        ).BarcodeDetector;
+        const barcodeDetector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
         scanIntervalRef.current = window.setInterval(async () => {
           if (!videoRef.current || videoRef.current.readyState < 2) return;
           try {
@@ -162,11 +154,13 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
           }
         }, 300);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errName = err instanceof Error ? err.name : '';
+      const errMsg = err instanceof Error ? err.message : '';
       setCameraError(
-        err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'
+        errName === 'NotAllowedError' || errName === 'PermissionDeniedError'
           ? 'Camera permission was denied. Please allow camera access in your browser or enter the 6-digit gate code instead.'
-          : err.message || 'Unable to access camera on this device. Please enter the 6-digit gate code instead.'
+          : errMsg || 'Unable to access camera on this device. Please enter the 6-digit gate code instead.'
       );
       stopCamera();
     }
@@ -235,8 +229,12 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
       });
       setManualCode('');
       setViewMode('IDLE');
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong. Please try again.');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Something went wrong. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }

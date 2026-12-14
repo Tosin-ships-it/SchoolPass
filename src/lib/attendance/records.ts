@@ -149,7 +149,7 @@ function formatUtcDateDisplay(dateUtc: Date): string {
 export async function loadAttendanceSheet(options?: {
   dateIso?: string;
   className?: string;
-  prismaClient?: any;
+  prismaClient?: typeof prisma;
   now?: Date;
 }): Promise<AttendanceSheetResult> {
   const db = options?.prismaClient ?? prisma;
@@ -280,7 +280,7 @@ export async function recordStaffAttendance(input: {
   status: AttendanceMarkStatus;
   staffUserId: string;
   actorRole: 'staff' | 'admin';
-  prismaClient?: any;
+  prismaClient?: typeof prisma;
   now?: Date;
 }): Promise<RecordAttendanceResult> {
   if (input.status !== 'PRESENT' && input.status !== 'ABSENT') {
@@ -386,6 +386,6 @@ export async function recordStaffAttendance(input: {
   return { success: true, updatedCount };
 }
 
-function optionsOrDb(client?: any) {
+function optionsOrDb(client?: typeof prisma) {
   return client ?? prisma;
 }

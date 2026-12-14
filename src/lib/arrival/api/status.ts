@@ -29,9 +29,13 @@ export async function handleGetArrivalStatus(req: Request): Promise<Response> {
     const result = await getStudentArrivalStatus(studentId.trim(), session.userId);
 
     return Response.json(result, { status: result.status });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error && err.message
+        ? err.message
+        : 'Internal server error while fetching arrival status.';
     return Response.json(
-      { success: false, error: err.message || 'Internal server error while fetching arrival status.' },
+      { success: false, error: message },
       { status: 500 }
     );
   }

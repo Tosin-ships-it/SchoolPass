@@ -72,8 +72,12 @@ export function ArrivalCodeManager({
       setShowManualCode(false);
       setSuccessNotice('New gate arrival code generated successfully.');
       setTimeout(() => setSuccessNotice(null), 4000);
-    } catch (err: any) {
-      setError(err.message || 'Unable to regenerate code. Please try again.');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to regenerate code. Please try again.'
+      );
     } finally {
       setRegenerating(false);
     }

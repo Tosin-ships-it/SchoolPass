@@ -8,21 +8,16 @@ import {
   hashToken,
   signSessionPayload,
   verifySessionPayload,
-  validatePasswordStrength,
   validatePasswordStrengthAsync,
 } from './crypto';
 import {
   checkIpRateLimit,
   recordIpFailedAttempt,
-  resetIpRateLimit,
-  extractClientIp,
 } from './rateLimit';
 import {
   findParentByEmail,
   requestParentAccountDeletion,
   cancelParentAccountDeletion,
-  anonymizeParentAccount,
-  findExpiredDeletionCandidates,
   findParentById,
   createParent,
   updateParent,
@@ -45,9 +40,6 @@ import {
   deleteAllUserSessions,
   getParentStudentLinks,
   isParentLinkedToStudent,
-  checkRateLimit,
-  recordFailedAttempt,
-  resetRateLimit,
   createStudentLinkRequest,
   getParentLinkRequests,
   getAllStudentLinkRequests,

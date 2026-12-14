@@ -7,7 +7,6 @@ import {
   AI_CONFIG,
   generateGroundedAnswer,
   embedText,
-  cosineSimilarity,
   countWords,
 } from '../gemini';
 

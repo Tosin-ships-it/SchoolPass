@@ -1,4 +1,5 @@
 import 'server-only';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { logEvent } from '@/lib/logging';
 
@@ -488,9 +489,8 @@ export async function findStudentByNumber(studentNumber: string) {
   }
 
   // Check if an intending student exists with this officially issued student number
-  const db = prisma as any;
-  if (db.intendingStudent) {
-    const intending = await db.intendingStudent.findUnique({
+  if (prisma.intendingStudent) {
+    const intending = await prisma.intendingStudent.findUnique({
       where: { studentNumber: normalized },
     });
     if (intending) {
@@ -947,17 +947,15 @@ export async function registerIntendingStudent(
 }> {
   try {
     const intakeYear = extractIntakeYear(input.sessionYear);
-    const db = prisma as any;
 
     const result = await prisma.$transaction(async (tx) => {
-      const txAny = tx as any;
       let candidateNumber = '';
       let acquired = false;
       const MAX_COLLISION_RETRIES = 50;
 
       for (let attempt = 0; attempt < MAX_COLLISION_RETRIES; attempt++) {
         // Atomic increment of the intake year sequence counter
-        const sequence = await txAny.studentNumberSequence.upsert({
+        const sequence = await tx.studentNumberSequence.upsert({
           where: { year: intakeYear },
           create: { year: intakeYear, lastValue: 1 },
           update: { lastValue: { increment: 1 } },
@@ -967,7 +965,7 @@ export async function registerIntendingStudent(
 
         // Check for collisions across BOTH tables:
         // 1. Check intending_students table
-        const existingIntending = await txAny.intendingStudent.findUnique({
+        const existingIntending = await tx.intendingStudent.findUnique({
           where: { studentNumber: candidateNumber },
         });
         if (existingIntending) {
@@ -991,7 +989,7 @@ export async function registerIntendingStudent(
         throw new Error('Unable to allocate a unique student number after multiple attempts.');
       }
 
-      const created = await txAny.intendingStudent.create({
+      const created = await tx.intendingStudent.create({
         data: {
           studentNumber: candidateNumber,
           name: input.name.trim(),
@@ -1072,8 +1070,7 @@ export async function registerIntendingStudent(
 export async function getIntendingStudents(
   searchQuery?: string
 ): Promise<IntendingStudentRecord[]> {
-  const db = prisma as any;
-  const where: any = {};
+  const where: Prisma.IntendingStudentWhereInput = {};
 
   if (searchQuery && searchQuery.trim().length > 0) {
     const q = searchQuery.trim();
@@ -1086,7 +1083,7 @@ export async function getIntendingStudents(
     ];
   }
 
-  const rows = await db.intendingStudent.findMany({
+  const rows = await prisma.intendingStudent.findMany({
     where,
     orderBy: { createdAt: 'desc' },
     include: {
@@ -1096,7 +1093,7 @@ export async function getIntendingStudents(
     },
   });
 
-  return rows.map((r: any) => ({
+  return rows.map((r) => ({
     id: r.id,
     studentNumber: r.studentNumber,
     name: r.name,
@@ -1119,8 +1116,7 @@ export async function getIntendingStudents(
 export async function findIntendingStudentById(
   id: string
 ): Promise<IntendingStudentRecord | null> {
-  const db = prisma as any;
-  const r = await db.intendingStudent.findUnique({
+  const r = await prisma.intendingStudent.findUnique({
     where: { id },
     include: {
       registeredBy: {
@@ -1154,8 +1150,7 @@ export async function findIntendingStudentById(
 export async function findIntendingStudentByNumber(
   studentNumber: string
 ): Promise<IntendingStudentRecord | null> {
-  const db = prisma as any;
-  const r = await db.intendingStudent.findUnique({
+  const r = await prisma.intendingStudent.findUnique({
     where: { studentNumber: studentNumber.trim().toUpperCase() },
     include: {
       registeredBy: {
@@ -1296,12 +1291,10 @@ export const DEFAULT_SCHOOL_CLASSES: readonly string[] = [
  */
 export async function getConfiguredClasses(): Promise<string[]> {
   try {
-    const db = prisma as any;
-
     // 1. Check SchoolSetting for configured classes (JSON array or comma-separated)
-    if (db.schoolSetting) {
+    if (prisma.schoolSetting) {
       try {
-        const setting = await db.schoolSetting.findFirst({
+        const setting = await prisma.schoolSetting.findFirst({
           where: {
             key: { in: ['configured_classes', 'school_classes'] },
           },
@@ -1327,9 +1320,9 @@ export async function getConfiguredClasses(): Promise<string[]> {
     const classSet = new Set<string>(DEFAULT_SCHOOL_CLASSES);
 
     // 3. Include any distinct active classes/arms from Student table (e.g. JSS 1A, JSS 1B)
-    if (db.student) {
+    if (prisma.student) {
       try {
-        const studentClasses = await db.student.findMany({
+        const studentClasses = await prisma.student.findMany({
           select: { className: true },
           distinct: ['className'],
           orderBy: { className: 'asc' },
@@ -1359,12 +1352,10 @@ export async function getConfiguredClasses(): Promise<string[]> {
  */
 export async function getConfiguredSessions(): Promise<string[]> {
   try {
-    const db = prisma as any;
-
     // 1. Check SchoolSetting for configured sessions
-    if (db.schoolSetting) {
+    if (prisma.schoolSetting) {
       try {
-        const setting = await db.schoolSetting.findFirst({
+        const setting = await prisma.schoolSetting.findFirst({
           where: {
             key: { in: ['configured_sessions', 'academic_sessions', 'current_session', 'academic_terms'] },
           },
@@ -1392,16 +1383,16 @@ export async function getConfiguredSessions(): Promise<string[]> {
     }
 
     // 2. Query distinct sessions from IntendingStudent
-    if (db.intendingStudent) {
-      const recordedSessions = await db.intendingStudent.findMany({
+    if (prisma.intendingStudent) {
+      const recordedSessions = await prisma.intendingStudent.findMany({
         select: { sessionYear: true },
         distinct: ['sessionYear'],
         orderBy: { sessionYear: 'desc' },
       });
 
       const sessions = recordedSessions
-        .map((s: any) => s.sessionYear?.trim())
-        .filter((s: string) => Boolean(s && s.length > 0));
+        .map((s) => s.sessionYear?.trim())
+        .filter((s): s is string => Boolean(s && s.length > 0));
 
       if (sessions.length > 0) {
         return Array.from(new Set(sessions));

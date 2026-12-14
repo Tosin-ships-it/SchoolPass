@@ -6,7 +6,6 @@ import { getSession, assertFrontDeskAccess, getIntendingStudents } from '@/lib/a
 import { getAcademicCalendar } from '@/lib/attendance/calendar';
 import { getCalendarDateUtc, isSchoolDay } from '@/lib/arrival/checkinService';
 import { loadFeeDirectory } from '@/lib/payments/offline';
-import { listFeeTemplates } from '@/lib/payments/templates';
 import { prisma } from '@/lib/db';
 import { StaffNav } from './StaffNav';
 import {
@@ -45,7 +44,6 @@ export default async function StaffDashboardPage() {
   let activeStudentsCount = 0;
   let intendingStudentsCount = 0;
   let pendingLinksCount = 0;
-  let feeTemplatesCount = 0;
   let intendingStudentsWithStatus: IntakeStudentItem[] = [];
   let recentActivity: AdminRecentActivityItem[] = [];
   const isSchoolDayToday = isSchoolDay();
@@ -60,7 +58,7 @@ export default async function StaffDashboardPage() {
 
   try {
     if (isAdmin) {
-      const [calRes, activeStudents, allIntending, linksCount, templates, feeDirectory, activityItems] =
+      const [calRes, activeStudents, allIntending, linksCount, feeDirectory, activityItems] =
         await Promise.all([
           getAcademicCalendar().catch(() => null),
           prisma.student
@@ -107,14 +105,12 @@ export default async function StaffDashboardPage() {
           prisma.studentLinkRequest
             .count({ where: { status: 'PENDING' } })
             .catch(() => 0),
-          listFeeTemplates().catch(() => []),
           loadFeeDirectory().catch(() => null),
           loadAdminRecentActivity(50).catch(() => []),
         ]);
 
       calendar = calRes;
       activeStudentsCount = activeStudents.length;
-      feeTemplatesCount = templates.length;
       pendingLinksCount = linksCount;
       recentActivity = activityItems;
 

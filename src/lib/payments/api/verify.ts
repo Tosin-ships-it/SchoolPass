@@ -7,7 +7,7 @@ import {
 } from '../flutterwave';
 
 export interface VerifyPaymentOptions {
-  prismaClient?: any;
+  prismaClient?: import('@prisma/client').PrismaClient;
   verifyCaller?: typeof callFlutterwaveVerifyTransaction;
   now?: Date;
 }

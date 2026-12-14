@@ -65,7 +65,7 @@ export interface ParentDashboardData {
 
 export interface DashboardRouteOptions {
   session?: AuthSession | null;
-  prismaClient?: any;
+  prismaClient?: typeof defaultPrisma;
   getLinksFn?: typeof getParentStudentLinks;
   getRequestsFn?: typeof getParentRequests;
   computeBalanceFn?: typeof computeStudentBalance;
@@ -93,19 +93,19 @@ export async function handleGetParentDashboard(
     const getRequests = options?.getRequestsFn ?? getParentRequests;
     const computeBalance = options?.computeBalanceFn ?? computeStudentBalance;
 
-    let [activeLinks, requests] = await Promise.all([
+    const [activeLinks, initialRequests] = await Promise.all([
       getLinks(session.userId),
       getRequests(session.userId),
     ]);
+    let requests = initialRequests;
 
     // Resiliency: If parent has no active links and no requests, check if an intending student
     // was registered with their guardian email and initialize the pending link request
     if (activeLinks.length === 0 && requests.length === 0 && session.user?.email) {
       try {
-        const db = prisma as any;
-        if (db.intendingStudent) {
+        if (prisma.intendingStudent) {
           const normalizedEmail = session.user.email.trim().toLowerCase();
-          const intending = await db.intendingStudent.findFirst({
+          const intending = await prisma.intendingStudent.findFirst({
             where: {
               guardianEmail: {
                 equals: normalizedEmail,
@@ -200,7 +200,8 @@ export async function handleGetParentDashboard(
           let currentTermName: string | null = null;
           if (Array.isArray(summary.termBreakdown)) {
             const currentTerm = summary.termBreakdown.find(
-              (t: any) => t.isCurrentTerm || t.termId === summary.currentTermId
+              (t: { isCurrentTerm?: boolean; termId?: string; termName?: string | null }) =>
+                t.isCurrentTerm || t.termId === summary.currentTermId
             );
             if (currentTerm?.termName) {
               currentTermName = currentTerm.termName;
@@ -305,19 +306,19 @@ export async function handleGetParentDashboard(
         }),
         studentIds.length > 0
           ? prisma.arrivalConfirmation.findMany({
-              where: { studentId: { in: studentIds } },
-              orderBy: { createdAt: 'desc' },
-              take: 5,
-              select: {
-                id: true,
-                method: true,
-                status: true,
-                time: true,
-                date: true,
-                createdAt: true,
-                student: { select: { name: true } },
-              },
-            })
+            where: { studentId: { in: studentIds } },
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+            select: {
+              id: true,
+              method: true,
+              status: true,
+              time: true,
+              date: true,
+              createdAt: true,
+              student: { select: { name: true } },
+            },
+          })
           : Promise.resolve([]),
       ]);
 
@@ -326,20 +327,20 @@ export async function handleGetParentDashboard(
         const formattedAmount = isNaN(amt)
           ? `₦${p.amount}`
           : `₦${amt.toLocaleString('en-NG', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}`;
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}`;
         const status = p.status || 'SUCCESSFUL';
         const statusLabel =
           status === 'SUCCESSFUL'
             ? 'Paid'
             : status === 'PENDING'
-            ? 'Pending'
-            : status === 'FAILED'
-            ? 'Failed'
-            : status === 'REFUNDED'
-            ? 'Refunded'
-            : String(status);
+              ? 'Pending'
+              : status === 'FAILED'
+                ? 'Failed'
+                : status === 'REFUNDED'
+                  ? 'Refunded'
+                  : String(status);
 
         recentActivity.push({
           id: p.id,
@@ -350,9 +351,8 @@ export async function handleGetParentDashboard(
           statusLabel,
           reference: p.internalReference,
           studentName: p.student?.name,
-          description: `${formattedAmount} ${
-            status === 'SUCCESSFUL' ? 'confirmed' : status.toLowerCase()
-          } for ${p.student?.name || 'child'} (Ref: ${p.internalReference})`,
+          description: `${formattedAmount} ${status === 'SUCCESSFUL' ? 'confirmed' : status.toLowerCase()
+            } for ${p.student?.name || 'child'} (Ref: ${p.internalReference})`,
           date: new Date(p.createdAt).toISOString(),
         });
       }
@@ -362,18 +362,19 @@ export async function handleGetParentDashboard(
         const checkinTimestamp = a.time
           ? new Date(a.time)
           : a.createdAt
-          ? new Date(a.createdAt)
-          : a.date
-          ? new Date(a.date)
-          : null;
+            ? new Date(a.createdAt)
+            : a.date
+              ? new Date(a.date)
+              : null;
 
+        const rawMethod: string | null | undefined = a.method;
         let methodLabel: string | undefined = undefined;
-        if (a.method === 'QR') {
+        if (rawMethod === 'QR') {
           methodLabel = 'QR Pass';
-        } else if (a.method === 'MANUAL_CODE' || a.method === 'MANUAL') {
+        } else if (rawMethod === 'MANUAL_CODE' || rawMethod === 'MANUAL') {
           methodLabel = 'Manual Code';
-        } else if (typeof a.method === 'string' && a.method.trim().length > 0) {
-          methodLabel = a.method;
+        } else if (typeof rawMethod === 'string' && rawMethod.trim().length > 0) {
+          methodLabel = rawMethod;
         }
 
         const arrivalStatus = a.status || 'CONFIRMED';
@@ -389,15 +390,14 @@ export async function handleGetParentDashboard(
           methodLabel,
           checkinTime: checkinTimestamp
             ? checkinTimestamp.toLocaleTimeString('en-NG', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true,
-              })
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true,
+            })
             : undefined,
           studentName: a.student?.name,
-          description: `Gate arrival confirmed for ${a.student?.name || 'child'} via ${
-            a.method === 'QR' ? 'QR Code' : 'Manual Code'
-          }`,
+          description: `Gate arrival confirmed for ${a.student?.name || 'child'} via ${a.method === 'QR' ? 'QR Code' : 'Manual Code'
+            }`,
           date: checkinTimestamp
             ? checkinTimestamp.toISOString()
             : new Date(a.date || a.createdAt).toISOString(),
@@ -422,11 +422,14 @@ export async function handleGetParentDashboard(
     };
 
     return Response.json(responseData);
-  } catch (err: any) {
+  } catch (err: unknown) {
     return Response.json(
       {
         success: false,
-        error: err?.message || 'Something went wrong. Please try again.',
+        error:
+          err instanceof Error && err.message
+            ? err.message
+            : 'Something went wrong. Please try again.',
         code: 'INTERNAL_ERROR',
       },
       { status: 500 }

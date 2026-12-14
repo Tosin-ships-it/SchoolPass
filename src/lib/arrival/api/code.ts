@@ -66,14 +66,14 @@ export async function handleGetDailyArrivalCode(req: Request): Promise<Response>
       success: true,
       ...codeData,
     });
-  } catch (err: any) {
-    await recordGateCodeFailure(
-      actorRole,
-      actorId,
-      err?.message || 'Failed to retrieve daily arrival code.'
-    );
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error && err.message
+        ? err.message
+        : 'Failed to retrieve daily arrival code.';
+    await recordGateCodeFailure(actorRole, actorId, message);
     return Response.json(
-      { success: false, error: err.message || 'Failed to retrieve daily arrival code.' },
+      { success: false, error: message },
       { status: 500 }
     );
   }
@@ -106,14 +106,14 @@ export async function handleRegenerateDailyArrivalCode(req: Request): Promise<Re
       regenerated: true,
       ...codeData,
     });
-  } catch (err: any) {
-    await recordGateCodeFailure(
-      actorRole,
-      actorId,
-      err?.message || 'Failed to regenerate daily arrival code.'
-    );
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error && err.message
+        ? err.message
+        : 'Failed to regenerate daily arrival code.';
+    await recordGateCodeFailure(actorRole, actorId, message);
     return Response.json(
-      { success: false, error: err.message || 'Failed to regenerate daily arrival code.' },
+      { success: false, error: message },
       { status: 500 }
     );
   }

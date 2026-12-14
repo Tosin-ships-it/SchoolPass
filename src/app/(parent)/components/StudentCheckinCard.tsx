@@ -28,7 +28,6 @@ type CheckinViewMode = 'IDLE' | 'SCANNING' | 'MANUAL';
 
 export function StudentCheckinCard({
   studentId,
-  studentName: _studentName,
   onArrivalConfirmed,
 }: StudentCheckinCardProps) {
   const [status, setStatus] = useState<ArrivalStatusData | null>(null);
@@ -111,7 +110,15 @@ export function StudentCheckinCard({
 
       // BarcodeDetector API for ISO/IEC QR Codes
       if ('BarcodeDetector' in window) {
-        const barcodeDetector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+        type BarcodeDetectorLike = {
+          detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
+        };
+        const BarcodeDetectorCtor = (
+          window as unknown as {
+            BarcodeDetector: new (opts: { formats: string[] }) => BarcodeDetectorLike;
+          }
+        ).BarcodeDetector;
+        const barcodeDetector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
         scanIntervalRef.current = window.setInterval(async () => {
           if (!videoRef.current || videoRef.current.readyState < 2) return;
           try {
@@ -128,11 +135,13 @@ export function StudentCheckinCard({
           }
         }, 300);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errName = err instanceof Error ? err.name : '';
+      const errMsg = err instanceof Error ? err.message : '';
       setCameraError(
-        err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'
+        errName === 'NotAllowedError' || errName === 'PermissionDeniedError'
           ? 'Camera permission denied. Please allow camera access or enter the 6-digit gate code instead.'
-          : err.message || 'Unable to access camera on this device. Please enter the 6-digit gate code instead.'
+          : errMsg || 'Unable to access camera on this device. Please enter the 6-digit gate code instead.'
       );
       stopCamera();
     }
@@ -207,8 +216,12 @@ export function StudentCheckinCard({
       if (onArrivalConfirmed) {
         onArrivalConfirmed();
       }
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong. Please try again.');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Something went wrong. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }

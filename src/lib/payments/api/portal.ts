@@ -73,7 +73,7 @@ export interface PortalDataResponse {
 
 export interface PortalOptions {
   session?: AuthSession | null;
-  prismaClient?: any;
+  prismaClient?: import('@prisma/client').PrismaClient;
   getLinksFn?: typeof getParentStudentLinks;
   checkAuthFn?: typeof checkParentStudentAuthorization;
   computeBalanceFn?: typeof computeStudentBalance;
@@ -233,7 +233,7 @@ export async function getPortalData(
       linkedStudents,
       selectedStudent,
       balance: balanceData,
-      charges: feeEntries.map((e: any) => ({
+      charges: feeEntries.map((e) => ({
         id: e.id,
         termId: e.termId,
         type: e.type,
@@ -241,7 +241,7 @@ export async function getPortalData(
         note: e.note,
         createdAt: e.createdAt.toISOString(),
       })),
-      payments: paymentRecords.map((p: any) => ({
+      payments: paymentRecords.map((p) => ({
         id: p.id,
         amount: Number(p.amount).toFixed(2),
         internalReference: p.internalReference,
@@ -249,7 +249,7 @@ export async function getPortalData(
         status: p.status,
         createdAt: p.createdAt.toISOString(),
         verifiedAt: p.verifiedAt ? p.verifiedAt.toISOString() : null,
-        refunds: (p.refunds || []).map((r: any) => ({
+        refunds: (p.refunds || []).map((r) => ({
           id: r.id,
           amount: Number(r.amount).toFixed(2),
           status: r.status,
