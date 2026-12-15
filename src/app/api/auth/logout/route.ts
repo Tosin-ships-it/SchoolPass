@@ -35,34 +35,10 @@ export async function POST(request: NextRequest | Request) {
     return jsonResponse;
   }
 
-  // Determine user destination:
-  // Primary authority: verified session role returned by server-side logout
-  const role = result.role ? String(result.role).trim().toLowerCase() : undefined;
-  let isStaff = role === 'staff' || role === 'admin';
-
-  if (!role) {
-    // Secondary fallback heuristic if session was already expired/missing
-    const referer = request.headers.get('referer') || '';
-    const staffRoutes = [
-      '/dashboard',
-      '/attendance',
-      '/guardian-links',
-      '/students',
-      '/info',
-      '/arrival-code',
-      '/payments',
-      '/reports',
-      '/settings',
-      '/staff-accounts',
-      '/staff',
-    ];
-    if (staffRoutes.some((route) => referer.includes(route))) {
-      isStaff = true;
-    }
-  }
-
-  const basePath = isStaff ? '/auth/staff-login' : '/auth/login';
-  const targetPath = !result.success ? `${basePath}?error=logout_failed` : basePath;
+  // Every role signs back in through the single unified sign-in page, so the destination no
+  // longer depends on the (server-verified) role of the session that was just terminated.
+  const basePath = '/auth?view=login';
+  const targetPath = !result.success ? `${basePath}&error=logout_failed` : basePath;
 
   const redirectResponse = NextResponse.redirect(new URL(targetPath, request.url), 303);
   redirectResponse.cookies.delete(SESSION_COOKIE_NAME);

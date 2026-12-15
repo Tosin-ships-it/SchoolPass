@@ -17,7 +17,7 @@ export default async function StaffAttendancePage() {
   const session = await getSession();
 
   if (!session || (session.role !== 'staff' && session.role !== 'admin')) {
-    redirect('/auth/staff-login?returnUrl=/attendance');
+    redirect('/auth?view=login&returnUrl=/attendance');
   }
 
   const frontDeskAccess = await assertFrontDeskAccess();

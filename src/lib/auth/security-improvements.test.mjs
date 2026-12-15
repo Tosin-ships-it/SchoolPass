@@ -380,7 +380,7 @@ describe('SchoolPass Security Improvements Test Suite', () => {
   describe('7. Sign-In Form State Initialization and Field Semantics', () => {
     it('verifies ParentLoginForm initializes email and password state to empty strings without hardcoded values', async () => {
       const fs = await import('node:fs');
-      const parentFormSrc = fs.readFileSync('src/app/auth/login/ParentLoginForm.tsx', 'utf-8');
+      const parentFormSrc = fs.readFileSync('src/app/auth/login/LoginForm.tsx', 'utf-8');
 
       // Verify state initialization is empty
       assert.match(parentFormSrc, /const\s*\[email,\s*setEmail\]\s*=\s*useState\(''\);/);
@@ -403,7 +403,7 @@ describe('SchoolPass Security Improvements Test Suite', () => {
 
     it('verifies StaffLoginForm initializes email and password state to empty strings without hardcoded values', async () => {
       const fs = await import('node:fs');
-      const staffFormSrc = fs.readFileSync('src/app/auth/staff-login/StaffLoginForm.tsx', 'utf-8');
+      const staffFormSrc = fs.readFileSync('src/app/auth/login/LoginForm.tsx', 'utf-8');
 
       // Verify state initialization is empty
       assert.match(staffFormSrc, /const\s*\[email,\s*setEmail\]\s*=\s*useState\(''\);/);

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
 
 /**
  * Easily replaceable configuration for school support channels.
@@ -270,7 +269,7 @@ export function LandingHelpModal({
                     lineHeight: 'var(--typography-body-medium-lineheight)',
                   }}
                 >
-                  What do you need help with? Choose an option to get started.
+                  Reach out to the school office for support.
                 </p>
               </div>
 
@@ -309,20 +308,19 @@ export function LandingHelpModal({
               </button>
             </div>
 
-            {/* Support Options List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {/* Option 1: Registration assistance */}
-              <div
-                style={{
-                  backgroundColor: 'var(--color-roles-surface-variant)',
-                  border: '1px solid var(--color-roles-outline-variant)',
-                  borderRadius: '0.5rem',
-                  padding: '16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                }}
-              >
+            {/* Contact the School Card */}
+            <div
+              style={{
+                backgroundColor: 'var(--color-roles-background)',
+                border: '1px solid var(--color-roles-outline-variant)',
+                borderRadius: '10px',
+                padding: '18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+              }}
+            >
+              <div>
                 <div
                   style={{
                     fontFamily: 'var(--typography-title-medium-fontfamily)',
@@ -331,269 +329,175 @@ export function LandingHelpModal({
                     color: 'var(--color-roles-on-surface)',
                   }}
                 >
-                  1. Registration assistance
+                  Contact the School
                 </div>
                 <p
                   style={{
-                    margin: 0,
+                    margin: '4px 0 0 0',
                     fontFamily: 'var(--typography-body-medium-fontfamily)',
-                    fontSize: 'var(--typography-body-medium-fontsize)',
+                    fontSize: '13.5px',
                     color: 'var(--color-roles-on-surface-variant)',
-                    lineHeight: 'var(--typography-body-medium-lineheight)',
+                    lineHeight: 1.5,
                   }}
                 >
-                  New to SchoolPass? Create your parent account, verify your email and provide your child&apos;s official Student Number to request access to their records.
+                  For assistance with student linking, fees, payments, records or other school-related enquiries.
                 </p>
-                <div style={{ marginTop: '4px' }}>
-                  <Link
-                    href="/auth?view=register"
-                    onClick={() => setIsOpen(false)}
-                    className="sp-text-link"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      color: 'var(--color-roles-primary)',
-                      fontFamily: 'var(--typography-label-large-fontfamily)',
-                      fontSize: 'var(--typography-label-large-fontsize)',
-                      fontWeight: 600,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Go to Registration &rarr;
-                  </Link>
-                </div>
               </div>
 
-              {/* Option 2: Account access */}
               <div
                 style={{
-                  backgroundColor: 'var(--color-roles-surface-variant)',
-                  border: '1px solid var(--color-roles-outline-variant)',
-                  borderRadius: '0.5rem',
-                  padding: '16px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '8px',
+                  gap: '14px',
+                  paddingTop: '14px',
+                  borderTop: '1px solid var(--color-roles-outline-variant)',
                 }}
               >
-                <div
-                  style={{
-                    fontFamily: 'var(--typography-title-medium-fontfamily)',
-                    fontSize: 'var(--typography-title-medium-fontsize)',
-                    fontWeight: 700,
-                    color: 'var(--color-roles-on-surface)',
-                  }}
-                >
-                  2. Account access
-                </div>
-                <p
-                  style={{
-                    margin: 0,
-                    fontFamily: 'var(--typography-body-medium-fontfamily)',
-                    fontSize: 'var(--typography-body-medium-fontsize)',
-                    color: 'var(--color-roles-on-surface-variant)',
-                    lineHeight: 'var(--typography-body-medium-lineheight)',
-                  }}
-                >
-                  Already registered? Get help signing in or accessing your parent portal.
-                </p>
-                <div style={{ marginTop: '4px' }}>
-                  <Link
-                    href="/auth?view=login"
-                    onClick={() => setIsOpen(false)}
-                    className="sp-text-link"
+                {/* WhatsApp Support Option */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <span
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      color: 'var(--color-roles-primary)',
-                      fontFamily: 'var(--typography-label-large-fontfamily)',
-                      fontSize: 'var(--typography-label-large-fontsize)',
-                      fontWeight: 600,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Go to Sign In &rarr;
-                  </Link>
-                </div>
-              </div>
-
-              {/* Option 3: Contact the School */}
-              <div
-                style={{
-                  backgroundColor: 'var(--color-roles-surface-variant)',
-                  border: '1px solid var(--color-roles-outline-variant)',
-                  borderRadius: '0.5rem',
-                  padding: '16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      fontFamily: 'var(--typography-title-medium-fontfamily)',
-                      fontSize: 'var(--typography-title-medium-fontsize)',
+                      fontFamily: 'var(--typography-label-medium-fontfamily)',
+                      fontSize: '12px',
                       fontWeight: 700,
-                      color: 'var(--color-roles-on-surface)',
-                    }}
-                  >
-                    3. Contact the School
-                  </div>
-                  <p
-                    style={{
-                      margin: '4px 0 0 0',
-                      fontFamily: 'var(--typography-body-medium-fontfamily)',
-                      fontSize: 'var(--typography-body-medium-fontsize)',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.03em',
                       color: 'var(--color-roles-on-surface-variant)',
-                      lineHeight: 'var(--typography-body-medium-lineheight)',
                     }}
                   >
-                    For assistance with student linking, fees, payments, records or other school-related enquiries.
-                  </p>
+                    WhatsApp Support
+                  </span>
+                  {whatsappUrl ? (
+                    <div>
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="sp-btn-primary"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '8px',
+                          backgroundColor: 'var(--color-roles-primary)',
+                          color: 'var(--color-roles-on-primary)',
+                          fontFamily: 'var(--typography-label-large-fontfamily)',
+                          fontSize: 'var(--typography-label-large-fontsize)',
+                          fontWeight: 600,
+                          padding: '10px 16px',
+                          borderRadius: '8px',
+                          textDecoration: 'none',
+                          boxShadow: 'var(--effect-soft-shadow)',
+                        }}
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                        </svg>
+                        <span>Chat on WhatsApp</span>
+                      </a>
+                    </div>
+                  ) : (
+                    <span
+                      style={{
+                        fontSize: 'var(--typography-body-small-fontsize)',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontStyle: 'italic',
+                      }}
+                    >
+                      WhatsApp support contact has not been configured.
+                    </span>
+                  )}
                 </div>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
-                    paddingTop: '8px',
-                    borderTop: '1px solid var(--color-roles-outline-variant)',
-                  }}
-                >
-                  {/* WhatsApp Support Option */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <span
+                {/* School Email Option */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <span
+                    style={{
+                      fontFamily: 'var(--typography-label-medium-fontfamily)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.03em',
+                      color: 'var(--color-roles-on-surface-variant)',
+                    }}
+                  >
+                    School Email
+                  </span>
+                  {activeEmail ? (
+                    <div
                       style={{
-                        fontFamily: 'var(--typography-label-medium-fontfamily)',
-                        fontSize: 'var(--typography-label-medium-fontsize)',
-                        fontWeight: 700,
-                        color: 'var(--color-roles-on-surface)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        backgroundColor: 'var(--color-roles-surface)',
+                        border: '1px solid var(--color-roles-outline-variant)',
                       }}
                     >
-                      WhatsApp Support
-                    </span>
-                    {whatsappUrl ? (
-                      <div>
-                        <a
-                          href={whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="sp-btn-primary"
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '8px',
-                            backgroundColor: 'var(--color-roles-primary)',
-                            color: 'var(--color-roles-on-primary)',
-                            fontFamily: 'var(--typography-label-large-fontfamily)',
-                            fontSize: 'var(--typography-label-large-fontsize)',
-                            fontWeight: 600,
-                            padding: '10px 16px',
-                            borderRadius: '0.5rem',
-                            textDecoration: 'none',
-                            boxShadow: 'var(--effect-soft-shadow)',
-                          }}
-                        >
-                          <svg
-                            width="18"
-                            height="18"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                          </svg>
-                          <span>Chat on WhatsApp</span>
-                        </a>
-                      </div>
-                    ) : (
-                      <span
+                      <a
+                        href={`mailto:${activeEmail}`}
+                        className="sp-text-link"
                         style={{
-                          fontSize: 'var(--typography-body-small-fontsize)',
-                          color: 'var(--color-roles-on-surface-variant)',
-                          fontStyle: 'italic',
+                          fontFamily: 'var(--typography-body-medium-fontfamily)',
+                          fontSize: '13.5px',
+                          color: 'var(--color-roles-primary)',
+                          fontWeight: 600,
+                          textDecoration: 'none',
                         }}
                       >
-                        WhatsApp support contact has not been configured.
-                      </span>
-                    )}
-                  </div>
-
-                  {/* School Email Option */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {activeEmail}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleCopyEmail}
+                        aria-label={copiedEmail ? 'Email address copied' : `Copy school email address ${activeEmail}`}
+                        style={{
+                          padding: '5px 11px',
+                          backgroundColor: copiedEmail
+                            ? 'var(--primitives-color-palettes-primary-primary20, #004f57)'
+                            : 'var(--color-roles-surface-variant)',
+                          color: copiedEmail
+                            ? 'var(--color-roles-on-primary, #ffffff)'
+                            : 'var(--color-roles-on-surface)',
+                          border: '1px solid var(--color-roles-outline-variant)',
+                          borderRadius: '6px',
+                          fontFamily: 'var(--typography-label-medium-fontfamily)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          transition: 'background-color 0.15s ease, color 0.15s ease',
+                        }}
+                      >
+                        {copiedEmail ? 'Email copied' : 'Copy'}
+                      </button>
+                    </div>
+                  ) : (
                     <span
                       style={{
-                        fontFamily: 'var(--typography-label-medium-fontfamily)',
-                        fontSize: 'var(--typography-label-medium-fontsize)',
-                        fontWeight: 700,
-                        color: 'var(--color-roles-on-surface)',
+                        fontSize: 'var(--typography-body-small-fontsize)',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontStyle: 'italic',
                       }}
                     >
-                      School Email
+                      The official school email address has not been configured yet.
                     </span>
-                    {activeEmail ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <a
-                          href={`mailto:${activeEmail}`}
-                          className="sp-text-link"
-                          style={{
-                            fontFamily: 'var(--typography-body-medium-fontfamily)',
-                            fontSize: 'var(--typography-body-medium-fontsize)',
-                            color: 'var(--color-roles-primary)',
-                            fontWeight: 600,
-                            textDecoration: 'underline',
-                          }}
-                        >
-                          {activeEmail}
-                        </a>
-                        <button
-                          type="button"
-                          onClick={handleCopyEmail}
-                          aria-label={copiedEmail ? 'Email address copied' : `Copy school email address ${activeEmail}`}
-                          style={{
-                            padding: '4px 10px',
-                            backgroundColor: copiedEmail
-                              ? 'var(--primitives-color-palettes-primary-primary20, #004f57)'
-                              : 'var(--color-roles-surface)',
-                            color: copiedEmail
-                              ? 'var(--color-roles-on-primary, #ffffff)'
-                              : 'var(--color-roles-on-surface)',
-                            border: '1px solid var(--color-roles-outline-variant)',
-                            borderRadius: '0.375rem',
-                            fontFamily: 'var(--typography-label-medium-fontfamily)',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            transition: 'background-color 0.15s ease, color 0.15s ease',
-                          }}
-                        >
-                          {copiedEmail ? 'Email copied' : 'Copy'}
-                        </button>
-                      </div>
-                    ) : (
-                      <span
-                        style={{
-                          fontSize: 'var(--typography-body-small-fontsize)',
-                          color: 'var(--color-roles-on-surface-variant)',
-                          fontStyle: 'italic',
-                        }}
-                      >
-                        The official school email address has not been configured yet.
-                      </span>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
             </div>

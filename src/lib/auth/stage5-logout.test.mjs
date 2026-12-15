@@ -46,7 +46,7 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
     assert.equal(res.status, 303, 'Must return HTTP 303 (See Other) for POST-to-GET form navigation');
     const location = res.headers.get('location');
     assert.ok(location, 'Must provide redirect Location header');
-    assert.ok(location.includes('/auth/login'), 'Must redirect to parent sign-in by default');
+    assert.ok(location.includes('/auth?view=login'), 'Must redirect to parent sign-in by default');
 
     // Verify cookie clearance header
     const setCookie = res.headers.get('set-cookie');
@@ -58,7 +58,7 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
     );
   });
 
-  it('redirects staff session to /auth/staff-login when Referer header is completely absent', async () => {
+  it('redirects staff session to /auth?view=login when Referer header is completely absent', async () => {
     if (!isServerRunning) {
       return;
     }
@@ -89,8 +89,8 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
     const location = res.headers.get('location');
     assert.ok(location, 'Must provide redirect Location');
     assert.ok(
-      location.includes('/auth/staff-login'),
-      `Staff session must redirect to /auth/staff-login, got: ${location}`
+      location.includes('/auth?view=login'),
+      `Staff session must redirect to /auth?view=login, got: ${location}`
     );
 
     // 3. Verify server-side session invalidation occurred in database
@@ -98,7 +98,7 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
     assert.equal(sessionInDb, null, 'Staff session record must be deleted from database upon logout');
   });
 
-  it('redirects admin session to /auth/staff-login when Referer header is completely absent', async () => {
+  it('redirects admin session to /auth?view=login when Referer header is completely absent', async () => {
     if (!isServerRunning) {
       return;
     }
@@ -129,8 +129,8 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
     const location = res.headers.get('location');
     assert.ok(location, 'Must provide redirect Location');
     assert.ok(
-      location.includes('/auth/staff-login'),
-      `Admin session must redirect to /auth/staff-login, got: ${location}`
+      location.includes('/auth?view=login'),
+      `Admin session must redirect to /auth?view=login, got: ${location}`
     );
 
     // 3. Verify server-side session invalidation occurred in database
@@ -138,7 +138,7 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
     assert.equal(sessionInDb, null, 'Admin session record must be deleted from database upon logout');
   });
 
-  it('redirects uppercase role session (e.g. STAFF) reliably to /auth/staff-login without Referer', async () => {
+  it('redirects uppercase role session (e.g. STAFF) reliably to /auth?view=login without Referer', async () => {
     if (!isServerRunning) {
       return;
     }
@@ -167,15 +167,15 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
     assert.equal(res.status, 303);
     const location = res.headers.get('location');
     assert.ok(
-      location && location.includes('/auth/staff-login'),
-      `Uppercase STAFF role must normalize and redirect to /auth/staff-login, got: ${location}`
+      location && location.includes('/auth?view=login'),
+      `Uppercase STAFF role must normalize and redirect to /auth?view=login, got: ${location}`
     );
 
     const sessionInDb = await prisma.session.findUnique({ where: { id: session.id } });
     assert.equal(sessionInDb, null, 'Session record must be deleted from database');
   });
 
-  it('redirects parent session to /auth/login when Referer header is completely absent', async () => {
+  it('redirects parent session to /auth?view=login when Referer header is completely absent', async () => {
     if (!isServerRunning) {
       return;
     }
@@ -206,8 +206,8 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
     const location = res.headers.get('location');
     assert.ok(location, 'Must provide redirect Location');
     assert.ok(
-      location.includes('/auth/login'),
-      `Parent session must redirect to /auth/login, got: ${location}`
+      location.includes('/auth?view=login'),
+      `Parent session must redirect to /auth?view=login, got: ${location}`
     );
 
     // 3. Verify server-side session invalidation occurred in database
@@ -231,7 +231,7 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
 
     assert.equal(res.status, 303);
     const location = res.headers.get('location');
-    assert.ok(location && location.includes('/auth/staff-login'), 'Must route staff to /auth/staff-login');
+    assert.ok(location && location.includes('/auth?view=login'), 'Must route staff to /auth?view=login');
   });
 
   it('redirects guardian-links staff browser form submissions to staff-login', async () => {
@@ -250,7 +250,7 @@ describe('SchoolPass Stage 5: Sign-Out & Logout Navigation Validation', async ()
 
     assert.equal(res.status, 303);
     const location = res.headers.get('location');
-    assert.ok(location && location.includes('/auth/staff-login'), 'Must route guardian-links staff to /auth/staff-login');
+    assert.ok(location && location.includes('/auth?view=login'), 'Must route guardian-links staff to /auth?view=login');
   });
 
   it('preserves JSON responses for programmatic API clients with Accept: application/json', async () => {

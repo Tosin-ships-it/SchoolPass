@@ -14,7 +14,7 @@ export default async function ParentPayPage() {
   const session = await getSession();
 
   if (!session || session.role !== 'parent') {
-    redirect('/auth/login?returnUrl=/pay');
+    redirect('/auth?view=login&returnUrl=/pay');
   }
 
   return (

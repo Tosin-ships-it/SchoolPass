@@ -24,9 +24,14 @@ describe('SchoolPass Admin & Staff Navigation Bar & Account Dropdown', () => {
     assert.ok(navSource.includes("label: 'Guardian Links'"));
     assert.ok(navSource.includes("href: '/guardian-links'"));
     assert.ok(navSource.includes("'Fee Management'"));
+    assert.ok(navSource.includes("'Fee Lookup'"));
     assert.ok(navSource.includes("href: '/payments'"));
     assert.ok(navSource.includes("label: 'Attendance'"));
     assert.ok(navSource.includes("href: '/attendance'"));
+    assert.ok(
+      !navSource.includes('Fee Directory'),
+      'Front Desk nav label must use Fee Lookup instead of Fee Directory'
+    );
 
     assert.ok(
       !navSource.includes('/arrival-code'),

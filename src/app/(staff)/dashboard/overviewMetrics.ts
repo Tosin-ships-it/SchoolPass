@@ -98,3 +98,57 @@ export function computeAdminOverviewMetrics(input: {
     studentsWithOutstandingCount,
   };
 }
+
+export interface FrontDeskOverviewMetrics {
+  prospectiveStudentsCount: number;
+  pendingGuardianLinksCount: number;
+  todaysGateArrivalsCount: number;
+  todaysStudentIntakeCount: number;
+}
+
+const LAGOS_OFFSET_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Computes Front Desk Dashboard Operational Overview metrics from authoritative sources:
+ * - Prospective Students: IntendingStudent records not yet enrolled in Student.
+ * - Pending Guardian Links: PENDING StudentLinkRequest count.
+ * - Today's Gate Arrivals: unique students with CONFIRMED ArrivalConfirmation records today (never AttendanceRecord).
+ * - Today's Student Intake: IntendingStudent records created during today's Africa/Lagos calendar day.
+ */
+export function computeFrontDeskOverviewMetrics(input: {
+  intendingStudents: ReadonlyArray<{ studentNumber: string; createdAt: Date | string }>;
+  enrolledStudentNumbers: ReadonlySet<string>;
+  pendingLinksCount: number;
+  todayArrivalConfirmations: ReadonlyArray<{ studentId: string; status?: string }>;
+  todayDateUtcMs: number;
+}): FrontDeskOverviewMetrics {
+  const prospectiveStudentsCount = input.intendingStudents.filter(
+    (it) => !input.enrolledStudentNumbers.has(it.studentNumber)
+  ).length;
+
+  const lagosDayStartMs = input.todayDateUtcMs - LAGOS_OFFSET_MS;
+  const lagosDayEndMs = lagosDayStartMs + DAY_MS;
+
+  let todaysStudentIntakeCount = 0;
+  for (const it of input.intendingStudents) {
+    const dt = it.createdAt instanceof Date ? it.createdAt : new Date(it.createdAt);
+    const ms = dt.getTime();
+    if (!Number.isNaN(ms) && ms >= lagosDayStartMs && ms < lagosDayEndMs) {
+      todaysStudentIntakeCount += 1;
+    }
+  }
+
+  const arrivedStudentIds = new Set<string>();
+  for (const conf of input.todayArrivalConfirmations) {
+    if (conf.status && conf.status !== 'CONFIRMED') continue;
+    arrivedStudentIds.add(conf.studentId);
+  }
+
+  return {
+    prospectiveStudentsCount,
+    pendingGuardianLinksCount: input.pendingLinksCount,
+    todaysGateArrivalsCount: arrivedStudentIds.size,
+    todaysStudentIntakeCount,
+  };
+}

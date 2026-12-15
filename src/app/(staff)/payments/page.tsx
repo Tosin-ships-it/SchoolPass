@@ -29,7 +29,7 @@ export default async function PaymentsPage() {
   const session = await getSession();
 
   if (!session || (session.role !== 'staff' && session.role !== 'admin')) {
-    redirect('/auth/staff-login?returnUrl=/payments');
+    redirect('/auth?view=login&returnUrl=/payments');
   }
 
   const frontDeskAccess = await assertFrontDeskAccess();

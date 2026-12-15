@@ -25,7 +25,7 @@ export default async function StaffLayout({
   const session = await getSession();
 
   if (!session || (session.role !== 'staff' && session.role !== 'admin')) {
-    redirect('/auth/staff-login');
+    redirect('/auth?view=login');
   }
 
   return (

@@ -17,7 +17,7 @@ export default async function ReceiptPage({
   const session = await getSession();
 
   if (!session) {
-    redirect('/auth/login');
+    redirect('/auth?view=login');
   }
 
   const { reference } = await params;

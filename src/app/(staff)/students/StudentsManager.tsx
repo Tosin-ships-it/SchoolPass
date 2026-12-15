@@ -568,10 +568,10 @@ export function StudentsManager({
       padding: '10px 12px',
       borderRadius: '8px',
       border: hasError
-        ? '1px solid var(--color-roles-error)'
+        ? '0.8px solid var(--color-roles-error)'
         : isFocused
-        ? '1px solid var(--color-roles-primary)'
-        : '1px solid var(--color-roles-outline)',
+        ? '0.8px solid var(--color-roles-primary)'
+        : '0.8px solid var(--color-roles-outline-color)',
       outline: isFocused
         ? hasError
           ? '2px solid var(--color-roles-error)'
@@ -802,38 +802,64 @@ export function StudentsManager({
                   <span>Intended Class</span>
                   <span aria-hidden="true" style={{ color: 'var(--color-roles-error)', fontWeight: 700 }}>*</span>
                 </label>
-                <select
-                  id="intendedClass"
-                  name="intendedClass"
-                  required
-                  disabled={availableClasses.length === 0}
-                  value={formData.intendedClass}
-                  onChange={handleInputChange}
-                  onBlur={() => handleInputBlur('intendedClass')}
-                  onFocus={() => handleInputFocus('intendedClass')}
-                  aria-invalid={Boolean(fieldErrors.intendedClass)}
-                  aria-describedby={
-                    fieldErrors.intendedClass ? fieldErrorId('intendedClass') : undefined
-                  }
-                  style={{
-                    ...getFieldStyle('intendedClass'),
-                    cursor: availableClasses.length === 0 ? 'not-allowed' : 'pointer',
-                    ...(availableClasses.length === 0 ? { opacity: 0.65 } : {}),
-                  }}
-                >
-                  {availableClasses.length === 0 ? (
-                    <option value="">No classes configured</option>
-                  ) : (
-                    <>
-                      <option value="">Select intended class...</option>
-                      {availableClasses.map((cls) => (
-                        <option key={cls} value={cls}>
-                          {cls}
-                        </option>
-                      ))}
-                    </>
-                  )}
-                </select>
+                <div style={{ position: 'relative', width: '100%' }}>
+                  <select
+                    id="intendedClass"
+                    name="intendedClass"
+                    required
+                    disabled={availableClasses.length === 0}
+                    value={formData.intendedClass}
+                    onChange={handleInputChange}
+                    onBlur={() => handleInputBlur('intendedClass')}
+                    onFocus={() => handleInputFocus('intendedClass')}
+                    aria-invalid={Boolean(fieldErrors.intendedClass)}
+                    aria-describedby={
+                      fieldErrors.intendedClass ? fieldErrorId('intendedClass') : undefined
+                    }
+                    style={{
+                      ...getFieldStyle('intendedClass'),
+                      appearance: 'none',
+                      WebkitAppearance: 'none',
+                      paddingRight: '38px',
+                      cursor: availableClasses.length === 0 ? 'not-allowed' : 'pointer',
+                      ...(availableClasses.length === 0 ? { opacity: 0.65 } : {}),
+                    }}
+                  >
+                    {availableClasses.length === 0 ? (
+                      <option value="">No classes configured</option>
+                    ) : (
+                      <>
+                        <option value="">Select intended class...</option>
+                        {availableClasses.map((cls) => (
+                          <option key={cls} value={cls}>
+                            {cls}
+                          </option>
+                        ))}
+                      </>
+                    )}
+                  </select>
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{
+                      position: 'absolute',
+                      right: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      pointerEvents: 'none',
+                      color: 'var(--color-roles-on-surface-variant)',
+                    }}
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </div>
                 {availableClasses.length === 0 && (
                   <span
                     role="alert"
@@ -869,38 +895,64 @@ export function StudentsManager({
                   <span>Academic Session</span>
                   <span aria-hidden="true" style={{ color: 'var(--color-roles-error)', fontWeight: 700 }}>*</span>
                 </label>
-                <select
-                  id="sessionYear"
-                  name="sessionYear"
-                  required
-                  disabled={availableSessions.length === 0}
-                  value={formData.sessionYear}
-                  onChange={handleInputChange}
-                  onBlur={() => handleInputBlur('sessionYear')}
-                  onFocus={() => handleInputFocus('sessionYear')}
-                  aria-invalid={Boolean(fieldErrors.sessionYear)}
-                  aria-describedby={
-                    fieldErrors.sessionYear ? fieldErrorId('sessionYear') : undefined
-                  }
-                  style={{
-                    ...getFieldStyle('sessionYear'),
-                    cursor: availableSessions.length === 0 ? 'not-allowed' : 'pointer',
-                    ...(availableSessions.length === 0 ? { opacity: 0.65 } : {}),
-                  }}
-                >
-                  {availableSessions.length === 0 ? (
-                    <option value="">No academic sessions configured</option>
-                  ) : (
-                    <>
-                      <option value="">Select academic session...</option>
-                      {availableSessions.map((session) => (
-                        <option key={session} value={session}>
-                          {session}
-                        </option>
-                      ))}
-                    </>
-                  )}
-                </select>
+                <div style={{ position: 'relative', width: '100%' }}>
+                  <select
+                    id="sessionYear"
+                    name="sessionYear"
+                    required
+                    disabled={availableSessions.length === 0}
+                    value={formData.sessionYear}
+                    onChange={handleInputChange}
+                    onBlur={() => handleInputBlur('sessionYear')}
+                    onFocus={() => handleInputFocus('sessionYear')}
+                    aria-invalid={Boolean(fieldErrors.sessionYear)}
+                    aria-describedby={
+                      fieldErrors.sessionYear ? fieldErrorId('sessionYear') : undefined
+                    }
+                    style={{
+                      ...getFieldStyle('sessionYear'),
+                      appearance: 'none',
+                      WebkitAppearance: 'none',
+                      paddingRight: '38px',
+                      cursor: availableSessions.length === 0 ? 'not-allowed' : 'pointer',
+                      ...(availableSessions.length === 0 ? { opacity: 0.65 } : {}),
+                    }}
+                  >
+                    {availableSessions.length === 0 ? (
+                      <option value="">No academic sessions configured</option>
+                    ) : (
+                      <>
+                        <option value="">Select academic session...</option>
+                        {availableSessions.map((session) => (
+                          <option key={session} value={session}>
+                            {session}
+                          </option>
+                        ))}
+                      </>
+                    )}
+                  </select>
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{
+                      position: 'absolute',
+                      right: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      pointerEvents: 'none',
+                      color: 'var(--color-roles-on-surface-variant)',
+                    }}
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </div>
                 {availableSessions.length === 0 && (
                   <span
                     role="alert"
@@ -1101,7 +1153,7 @@ export function StudentsManager({
                 flex: 1,
                 padding: '10px 14px',
                 borderRadius: '8px',
-                border: '1px solid var(--color-roles-outline)',
+                border: '0.8px solid var(--primitives-color-palettes-neutral-neutral60, #8e9293)',
                 backgroundColor: 'var(--color-roles-surface)',
                 color: 'var(--color-roles-on-surface)',
                 fontSize: 'var(--typography-body-medium-fontsize)',
@@ -1623,7 +1675,7 @@ export function StudentsManager({
           >
             {failureModal.code === 'session_expired' && (
               <Link
-                href="/auth/staff-login?returnUrl=/students"
+                href="/auth?view=login&returnUrl=/students"
                 style={{
                   padding: '10px 20px',
                   backgroundColor: 'var(--color-roles-primary)',

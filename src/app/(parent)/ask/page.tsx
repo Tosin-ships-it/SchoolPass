@@ -13,7 +13,7 @@ export default async function AskPage() {
   const session = await getSession();
 
   if (!session || session.role !== 'parent') {
-    redirect('/auth/login?returnUrl=/ask');
+    redirect('/auth?view=login&returnUrl=/ask');
   }
 
   return (

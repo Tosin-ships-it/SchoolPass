@@ -472,7 +472,7 @@ describe('SchoolPass Production Staff RBAC & Session Security Test Suite', async
         const res = await fetch(`${BASE_URL}${route}`, { redirect: 'manual' });
         assert.strictEqual(res.status, 307);
         const location = res.headers.get('location');
-        assert.ok(location.includes('/auth/staff-login'));
+        assert.ok(location.includes('/auth?view=login'));
       }
     });
 
@@ -481,7 +481,7 @@ describe('SchoolPass Production Staff RBAC & Session Security Test Suite', async
       const res = await fetch(`${BASE_URL}/students`, { redirect: 'manual' });
       assert.strictEqual(res.status, 307);
       const location = res.headers.get('location');
-      assert.ok(location.includes('/auth/staff-login'));
+      assert.ok(location.includes('/auth?view=login'));
       assert.ok(location.includes('returnUrl=%2Fstudents'));
     });
 
@@ -499,7 +499,7 @@ describe('SchoolPass Production Staff RBAC & Session Security Test Suite', async
           });
           const html = await res.text();
           assert.ok(
-            html.includes('Staff &amp; Admin Sign In') || html.includes('staff-login'),
+            html.includes('Sign In') || html.includes('view=login'),
             'Parent session must be redirected away from staff layout to staff login'
           );
           assert.ok(!html.includes('Staff Dashboard'), 'Staff dashboard must not be rendered for parents');
@@ -546,7 +546,7 @@ describe('SchoolPass Production Staff RBAC & Session Security Test Suite', async
         assert.ok(!html.includes('Access Restricted'), 'Front desk staff must not see Access Restricted');
         assert.ok(
           html.includes('Generate Student Number') ||
-            html.includes('Front-Desk Student Number Generation'),
+            html.includes('Student Number Generation'),
           'Intake UI must be rendered'
         );
       } finally {
@@ -554,7 +554,7 @@ describe('SchoolPass Production Staff RBAC & Session Security Test Suite', async
       }
     });
 
-    it('logout route terminates staff session and redirects to /auth/staff-login', async () => {
+    it('logout route terminates staff session and redirects to /auth?view=login', async () => {
       if (!isServerRunning || !generalStaff) return;
       const session = await prisma.session.create({
         data: { userId: generalStaff.id, role: 'staff', expiresAt: new Date(Date.now() + 3600000) },
@@ -572,7 +572,7 @@ describe('SchoolPass Production Staff RBAC & Session Security Test Suite', async
 
       assert.strictEqual(res.status, 303);
       const location = res.headers.get('location');
-      assert.ok(location.includes('/auth/staff-login'));
+      assert.ok(location.includes('/auth?view=login'));
 
       // Check cookie was expired
       const setCookie = res.headers.get('set-cookie');

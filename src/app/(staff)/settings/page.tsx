@@ -14,7 +14,7 @@ export default async function SettingsPage() {
   const session = await getSession();
 
   if (!session || (session.role !== 'staff' && session.role !== 'admin')) {
-    redirect('/auth/staff-login?returnUrl=/settings');
+    redirect('/auth?view=login&returnUrl=/settings');
   }
 
   const adminCheck = await assertAdminSession();

@@ -69,6 +69,7 @@ import {
   type IntendingStudentRecord,
 } from './store';
 import { logEvent } from '@/lib/logging';
+import { resolvePostLoginRedirect } from './redirects';
 import {
   triggerWelcomeEmail,
   sendWelcomeEmail,
@@ -577,6 +578,15 @@ export async function loginParent(
   const trimmedPassword = passwordInput.trim();
 
   
+  const rateCheck = checkIpRateLimit(ip, 'parent_auth');
+  if (!rateCheck.allowed) {
+    return {
+      success: false,
+      error: `Too many failed sign-in attempts. Please try again in ${rateCheck.retryAfterSeconds} seconds.`,
+      errorCode: 'RATE_LIMITED',
+    };
+  }
+
   const parent = await findParentByEmail(email);
   if (!parent) {
     recordIpFailedAttempt(ip, 'parent_auth');
@@ -587,37 +597,6 @@ export async function loginParent(
       outcome: 'failure',
     });
     return { success: false, error: 'Invalid email or password.' };
-  }
-
-  // Account Deletion Safeguard: Check if account is locked / scheduled for deletion
-  if (parent.isLocked) {
-    if (parent.anonymizedAt || (parent.scheduledDeletionAt && parent.scheduledDeletionAt.getTime() <= Date.now())) {
-      return {
-        success: false,
-        error: 'This account has been permanently deleted.',
-        errorCode: 'ACCOUNT_DELETED',
-      };
-    }
-
-    if (parent.scheduledDeletionAt && parent.scheduledDeletionAt.getTime() > Date.now()) {
-      const scheduledDateStr = parent.scheduledDeletionAt.toISOString().split('T')[0];
-      return {
-        success: false,
-        error: `Your account is scheduled for deletion on ${scheduledDateStr}. You have a 7-day grace period to cancel deletion and restore your account.`,
-        errorCode: 'ACCOUNT_SCHEDULED_FOR_DELETION',
-        canCancel: true,
-        scheduledDeletionAt: parent.scheduledDeletionAt,
-      };
-    }
-  }
-
-  const rateCheck = checkIpRateLimit(ip, 'parent_auth');
-  if (!rateCheck.allowed) {
-    return {
-      success: false,
-      error: `Too many failed sign-in attempts. Please try again in ${rateCheck.retryAfterSeconds} seconds.`,
-      errorCode: 'RATE_LIMITED',
-    };
   }
 
 
@@ -645,6 +624,12 @@ export async function loginParent(
       outcome: 'failure',
     });
     return { success: false, error: 'Invalid email or password.' };
+  }
+
+  // Account lock / scheduled-deletion status is only disclosed AFTER rate limiting and a valid password.
+  const lockResult = describeParentLock(parent);
+  if (lockResult) {
+    return lockResult;
   }
 
   // Transparent Migration & Rehash (Argon2id upgrade and whitespace trimming):
@@ -827,6 +812,349 @@ export async function loginStaff(
 }
 
 /**
+ * Describes why a parent account cannot sign in because of a deletion lock.
+ * MUST only be called after rate limiting and successful password verification so that
+ * lock / scheduled-deletion status is never disclosed to an unauthenticated caller.
+ */
+function describeParentLock(parent: ParentAccount): {
+  success: false;
+  error: string;
+  errorCode: string;
+  canCancel?: boolean;
+  scheduledDeletionAt?: Date | null;
+} | null {
+  if (!parent.isLocked) {
+    return null;
+  }
+
+  if (
+    !parent.anonymizedAt &&
+    parent.scheduledDeletionAt &&
+    parent.scheduledDeletionAt.getTime() > Date.now()
+  ) {
+    const scheduledDateStr = parent.scheduledDeletionAt.toISOString().split('T')[0];
+    return {
+      success: false,
+      error: `Your account is scheduled for deletion on ${scheduledDateStr}. You have a 7-day grace period to cancel deletion and restore your account.`,
+      errorCode: 'ACCOUNT_SCHEDULED_FOR_DELETION',
+      canCancel: true,
+      scheduledDeletionAt: parent.scheduledDeletionAt,
+    };
+  }
+
+  return {
+    success: false,
+    error: 'This account has been permanently deleted.',
+    errorCode: 'ACCOUNT_DELETED',
+  };
+}
+
+export type UnifiedPortal = 'parent' | 'staff';
+
+export interface UnifiedLoginOptions {
+  ip?: string;
+  /**
+   * Parent-only convenience flag. Parent sessions are always persistent (7 days) and staff
+   * sessions are never persistent, so this value is intentionally never consulted when
+   * issuing a staff session cookie.
+   */
+  rememberMe?: boolean;
+  /** Only used to disambiguate when the SAME credentials are valid for both account types. */
+  portalChoice?: UnifiedPortal;
+  returnUrl?: string | null;
+}
+
+export interface UnifiedLoginResult {
+  success: boolean;
+  error?: string;
+  errorCode?: string;
+  role?: 'parent' | 'staff' | 'admin';
+  redirectTo?: string;
+  requiresPortalChoice?: boolean;
+  portals?: UnifiedPortal[];
+  canCancel?: boolean;
+  scheduledDeletionAt?: Date | null;
+}
+
+const UNIFIED_IP_RATE_SCOPE = 'unified_auth';
+const UNIFIED_ACCOUNT_RATE_SCOPE = 'unified_auth_account';
+const UNIFIED_GENERIC_FAILURE = 'Invalid email or password.';
+
+let dummyPasswordHashPromise: Promise<string> | null = null;
+
+/**
+ * Lazily computed Argon2id hash used to equalise verification cost when an account is absent,
+ * so response time does not reveal which account tables contain the supplied email.
+ */
+function getDummyPasswordHash(): Promise<string> {
+  if (!dummyPasswordHashPromise) {
+    dummyPasswordHashPromise = hashPassword('schoolpass-timing-equaliser-not-a-real-password');
+  }
+  return dummyPasswordHashPromise;
+}
+
+async function verifyWithTrimFallback(
+  storedHash: string,
+  rawPassword: string,
+  trimmedPassword: string
+): Promise<{ valid: boolean; migratedTrimmed: boolean }> {
+  let valid = await verifyPassword(trimmedPassword, storedHash);
+  let migratedTrimmed = false;
+
+  if (!valid && rawPassword !== trimmedPassword) {
+    if (await verifyPassword(rawPassword, storedHash)) {
+      valid = true;
+      migratedTrimmed = true;
+    }
+  }
+
+  return { valid, migratedTrimmed };
+}
+
+async function rehashAfterUnifiedLogin(
+  kind: 'parent' | 'staff',
+  account: { id: string; passwordHash: string },
+  trimmedPassword: string,
+  migratedTrimmed: boolean
+): Promise<void> {
+  if (!needsRehash(account.passwordHash) && !migratedTrimmed) {
+    return;
+  }
+
+  try {
+    const newHash = await hashPassword(trimmedPassword);
+    const updated =
+      kind === 'parent'
+        ? await conditionallyRehashParentPassword(account.id, account.passwordHash, newHash)
+        : await conditionallyRehashStaffPassword(account.id, account.passwordHash, newHash);
+
+    logEvent({
+      level: updated ? 'info' : 'warn',
+      event: updated
+        ? migratedTrimmed
+          ? `${kind}_password_trimmed_migrated`
+          : `${kind}_password_rehashed`
+        : `${kind}_password_rehash_skipped_concurrent_change`,
+      actorType: kind,
+      actorId: account.id,
+      outcome: updated ? 'success' : 'failure',
+    });
+  } catch {
+    logEvent({
+      level: 'error',
+      event: `${kind}_password_rehash_failed`,
+      actorType: kind,
+      actorId: account.id,
+      outcome: 'failure',
+    });
+  }
+}
+
+/**
+ * Unified sign-in for Parent and Staff/Admin accounts.
+ *
+ * - The account type is always derived on the server from which table's credentials verify.
+ * - The two account models and their session policies remain strictly separate; a successful
+ *   login issues exactly one single-role session.
+ * - Rate limiting is applied per IP and per account BEFORE any account lookup.
+ * - Both tables are always probed and both verifications always run (against a dummy hash when
+ *   an account is absent) to avoid email-existence timing leaks.
+ * - Account lock / scheduled-deletion / verification status is only disclosed after the password
+ *   has been verified.
+ * - If the same credentials are valid for both account types, no session is issued until the
+ *   caller resubmits the credentials with an explicit portal choice.
+ */
+export async function loginUnified(
+  emailInput: string,
+  passwordInput: string,
+  options: UnifiedLoginOptions = {}
+): Promise<UnifiedLoginResult> {
+  const ip = options.ip ?? 'unknown';
+  const email = emailInput.trim().toLowerCase();
+  const trimmedPassword = passwordInput.trim();
+
+  const ipCheck = checkIpRateLimit(ip, UNIFIED_IP_RATE_SCOPE);
+  const accountCheck = checkIpRateLimit(email, UNIFIED_ACCOUNT_RATE_SCOPE);
+  if (!ipCheck.allowed || !accountCheck.allowed) {
+    const retryAfterSeconds = Math.max(ipCheck.retryAfterSeconds ?? 0, accountCheck.retryAfterSeconds ?? 0);
+    return {
+      success: false,
+      error: `Too many failed sign-in attempts. Please try again in ${retryAfterSeconds} seconds.`,
+      errorCode: 'RATE_LIMITED',
+    };
+  }
+
+  const [parent, staff] = await Promise.all([findParentByEmail(email), findStaffByEmail(email)]);
+  const dummyHash = !parent || !staff ? await getDummyPasswordHash() : '';
+
+  const [parentCheck, staffCheck] = await Promise.all([
+    verifyWithTrimFallback(parent?.passwordHash ?? dummyHash, passwordInput, trimmedPassword),
+    verifyWithTrimFallback(staff?.passwordHash ?? dummyHash, passwordInput, trimmedPassword),
+  ]);
+
+  const parentMatched = Boolean(parent) && parentCheck.valid;
+  const staffMatched = Boolean(staff) && staffCheck.valid;
+
+  const failGeneric = (): UnifiedLoginResult => {
+    recordIpFailedAttempt(ip, UNIFIED_IP_RATE_SCOPE);
+    recordIpFailedAttempt(email, UNIFIED_ACCOUNT_RATE_SCOPE);
+
+    if (!parent && !staff) {
+      logEvent({ level: 'warn', event: 'parent_login_failed', actorType: 'parent', outcome: 'failure' });
+    }
+    if (parent) {
+      logEvent({
+        level: 'warn',
+        event: 'parent_login_failed',
+        actorType: 'parent',
+        actorId: parent.id,
+        outcome: 'failure',
+      });
+    }
+    if (staff) {
+      logEvent({
+        level: 'warn',
+        event: 'staff_login_failed',
+        actorType: 'staff',
+        actorId: staff.id,
+        outcome: 'failure',
+      });
+    }
+    return { success: false, error: UNIFIED_GENERIC_FAILURE };
+  };
+
+  if (!parentMatched && !staffMatched) {
+    return failGeneric();
+  }
+
+  // Password is valid for at least one account: status checks may now be disclosed.
+  let parentBlock: UnifiedLoginResult | null = null;
+  if (parentMatched && parent) {
+    const lock = describeParentLock(parent);
+    if (lock) {
+      parentBlock = lock;
+    } else if (!parent.emailVerifiedAt && !isSoftGatingEnabled()) {
+      parentBlock = {
+        success: false,
+        error: 'Please verify your email address before signing in. Check your inbox for the verification link.',
+        errorCode: 'EMAIL_NOT_VERIFIED',
+      };
+    }
+  }
+
+  const parentUsable = parentMatched && !parentBlock;
+  const staffUsable = staffMatched;
+
+  if (!parentUsable && !staffUsable) {
+    return parentBlock ?? failGeneric();
+  }
+
+  let chosen: UnifiedPortal;
+  if (parentUsable && staffUsable) {
+    if (!options.portalChoice) {
+      return { success: false, requiresPortalChoice: true, portals: ['parent', 'staff'] };
+    }
+    chosen = options.portalChoice;
+  } else {
+    chosen = parentUsable ? 'parent' : 'staff';
+    if (options.portalChoice && options.portalChoice !== chosen) {
+      return failGeneric();
+    }
+  }
+
+  if (chosen === 'parent' && parent) {
+    await rehashAfterUnifiedLogin('parent', parent, trimmedPassword, parentCheck.migratedTrimmed);
+
+    // Parent policy: 7-day server expiry and persistent cookie.
+    const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+    const session = await createSessionRecord(parent.id, 'parent', expiresAt);
+    await setSessionCookie(signSessionPayload(session.id), true);
+
+    logEvent({
+      level: 'info',
+      event: 'parent_login_success',
+      actorType: 'parent',
+      actorId: parent.id,
+      outcome: 'success',
+    });
+
+    return {
+      success: true,
+      role: 'parent',
+      redirectTo: resolvePostLoginRedirect(options.returnUrl, 'parent'),
+    };
+  }
+
+  if (staff) {
+    await rehashAfterUnifiedLogin('staff', staff, trimmedPassword, staffCheck.migratedTrimmed);
+
+    // Staff policy: 15-minute sliding inactivity window and NON-persistent cookie, regardless of rememberMe.
+    const role = staff.role.toLowerCase() as 'staff' | 'admin';
+    const expiresAt = new Date(Date.now() + STAFF_INACTIVITY_TIMEOUT_MS);
+    const session = await createSessionRecord(staff.id, role, expiresAt);
+    await setSessionCookie(signSessionPayload(session.id), false);
+
+    logEvent({
+      level: 'info',
+      event: 'staff_login_success',
+      actorType: role,
+      actorId: staff.id,
+      outcome: 'success',
+    });
+
+    return {
+      success: true,
+      role,
+      redirectTo: resolvePostLoginRedirect(options.returnUrl, role),
+    };
+  }
+
+  return failGeneric();
+}
+
+/**
+ * Password reset tokens are stored with an account-type scoped key so that a reset always
+ * targets the account type that requested it, even when the same email exists in both tables.
+ * The scoped key is stored in the existing `email` column (no schema change required).
+ */
+function buildResetTokenKey(accountType: 'parent' | 'staff', email: string): string {
+  return `${accountType}:${email.trim().toLowerCase()}`;
+}
+
+function parseResetTokenKey(stored: string): { accountType: 'parent' | 'staff' | null; email: string } {
+  const normalized = stored.trim().toLowerCase();
+  if (normalized.startsWith('parent:')) {
+    return { accountType: 'parent', email: normalized.slice('parent:'.length) };
+  }
+  if (normalized.startsWith('staff:')) {
+    return { accountType: 'staff', email: normalized.slice('staff:'.length) };
+  }
+  return { accountType: null, email: normalized };
+}
+
+async function resolvePasswordResetTarget(storedKey: string): Promise<{
+  parent: ParentAccount | null;
+  staff: StaffAccount | null;
+  ambiguous: boolean;
+}> {
+  const { accountType, email } = parseResetTokenKey(storedKey);
+
+  if (accountType === 'parent') {
+    return { parent: await findParentByEmail(email), staff: null, ambiguous: false };
+  }
+  if (accountType === 'staff') {
+    return { parent: null, staff: await findStaffByEmail(email), ambiguous: false };
+  }
+
+  // Legacy unscoped token issued before account-type scoping: only safe when exactly one account exists.
+  const [parent, staff] = await Promise.all([findParentByEmail(email), findStaffByEmail(email)]);
+  if (parent && staff) {
+    return { parent: null, staff: null, ambiguous: true };
+  }
+  return { parent, staff, ambiguous: false };
+}
+
+/**
  * Request password reset (Addendum §5.4, PRD §8.2: email link only).
  */
 export async function requestPasswordReset(emailInput: string): Promise<{
@@ -842,29 +1170,41 @@ export async function requestPasswordReset(emailInput: string): Promise<{
     return { success: true };
   }
 
-  const rawToken = generateSecureToken();
-  const tokenHash = hashToken(rawToken);
-  const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour expiry
-  await savePasswordResetToken(email, tokenHash, expiresAt);
+  let firstToken: string | undefined;
 
-  logEvent({
-    level: 'info',
-    event: 'password_reset_requested',
-    actorType: parent ? 'parent' : 'staff',
-    actorId: parent ? parent.id : staff!.id,
-    outcome: 'success',
-  });
+  // One independent, account-type scoped token (and email) per matching account.
+  const targets: Array<{ type: 'parent' | 'staff'; id: string; name: string }> = [];
+  if (parent) targets.push({ type: 'parent', id: parent.id, name: parent.name });
+  if (staff) targets.push({ type: 'staff', id: staff.id, name: staff.name });
 
-  // Dispatch password reset link via email
-  triggerPasswordResetEmail({
-    to: email,
-    token: rawToken,
-    name: parent ? parent.name : staff!.name,
-    userId: parent ? parent.id : staff!.id,
-    actorType: parent ? 'parent' : 'staff',
-  });
+  for (const target of targets) {
+    const rawToken = generateSecureToken();
+    const tokenHash = hashToken(rawToken);
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour expiry
+    await savePasswordResetToken(buildResetTokenKey(target.type, email), tokenHash, expiresAt);
 
-  return { success: true, resetToken: rawToken };
+    if (!firstToken) firstToken = rawToken;
+
+    logEvent({
+      level: 'info',
+      event: 'password_reset_requested',
+      actorType: target.type,
+      actorId: target.id,
+      outcome: 'success',
+    });
+
+    // Dispatch password reset link via email
+    triggerPasswordResetEmail({
+      to: email,
+      token: rawToken,
+      name: target.name,
+      userId: target.id,
+      actorType: target.type,
+      accountType: target.type,
+    });
+  }
+
+  return { success: true, resetToken: firstToken };
 }
 
 /**
@@ -896,8 +1236,16 @@ export async function resetPassword(
     return { success: false, error: 'Password reset link has expired. Please request a new one.' };
   }
 
-  const parent = await findParentByEmail(tokenRecord.email);
-  const staff = await findStaffByEmail(tokenRecord.email);
+  const target = await resolvePasswordResetTarget(tokenRecord.email);
+  if (target.ambiguous) {
+    await deletePasswordResetToken(tokenHash);
+    return {
+      success: false,
+      error: 'Password reset link is invalid or has expired. Please request a new one.',
+    };
+  }
+
+  const { parent, staff } = target;
 
   if (!parent && !staff) {
     await deletePasswordResetToken(tokenHash);

@@ -695,6 +695,69 @@ export function DashboardArrivalCodePanel() {
               >
                 <div
                   style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '3px 9px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                      color: '#047857',
+                      border: '1px solid rgba(5, 150, 105, 0.22)',
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '6px',
+                        height: '6px',
+                        borderRadius: '50%',
+                        backgroundColor: '#10b981',
+                      }}
+                      aria-hidden="true"
+                    />
+                    Gate pass active
+                  </span>
+
+                  {issuedTime && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '11.5px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 500,
+                      }}
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      </svg>
+                      Issued at {issuedTime} (WAT)
+                    </span>
+                  )}
+                </div>
+                <div
+                  style={{
                     fontSize: '12.5px',
                     color: 'var(--color-roles-on-surface)',
                     lineHeight: 1.45,
@@ -702,33 +765,6 @@ export function DashboardArrivalCodePanel() {
                 >
                   Parents scan the QR code or enter this 6-digit pass to confirm daily drop-off at the school gate.
                 </div>
-                {issuedTime && (
-                  <div
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontSize: '11.5px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      fontWeight: 500,
-                    }}
-                  >
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                    </svg>
-                    Active pass issued at {issuedTime} (WAT)
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -865,12 +901,12 @@ export function DashboardArrivalCodePanel() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  padding: '8px 14px',
+                  padding: '8px 16px',
                   fontSize: '12.5px',
                   fontWeight: 600,
-                  color: 'var(--color-roles-primary)',
-                  backgroundColor: 'var(--color-roles-surface)',
-                  border: '1px solid var(--color-roles-outline-color)',
+                  color: 'var(--color-roles-on-primary)',
+                  backgroundColor: 'var(--color-roles-primary)',
+                  border: 'none',
                   borderRadius: '6px',
                   textDecoration: 'none',
                 }}
@@ -904,9 +940,9 @@ export function DashboardArrivalCodePanel() {
                   padding: '8px 14px',
                   fontSize: '12.5px',
                   fontWeight: 600,
-                  color: '#b91c1c',
-                  backgroundColor: 'rgba(220, 38, 38, 0.08)',
-                  border: '1px solid rgba(220, 38, 38, 0.25)',
+                  color: 'var(--color-roles-on-surface)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  border: '1px solid var(--color-roles-outline-color)',
                   borderRadius: '6px',
                   cursor: regenerating ? 'not-allowed' : 'pointer',
                   opacity: regenerating ? 0.6 : 1,

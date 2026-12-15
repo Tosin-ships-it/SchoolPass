@@ -2,7 +2,10 @@ import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { computeAdminOverviewMetrics } from './overviewMetrics.ts';
+import {
+  computeAdminOverviewMetrics,
+  computeFrontDeskOverviewMetrics,
+} from './overviewMetrics.ts';
 
 describe('SchoolPass Staff & Admin Dashboard: Role Restrictions & Information Hierarchy', () => {
   it('Admin: sees complete operational overview with 5 updated cards and real gate arrival / ledger metrics', () => {
@@ -366,6 +369,34 @@ describe('SchoolPass Staff & Admin Dashboard: Role Restrictions & Information Hi
     assert.equal(dashboardLink?.href, '/dashboard');
     assert.equal(attendanceLink?.href, '/attendance');
     assert.notEqual(dashboardLink?.href, attendanceLink?.href);
+  });
+
+  it('Front Desk: computes 5 overview indicators from real intake, link, and ArrivalConfirmation sources', () => {
+    const todayDateUtcMs = Date.UTC(2026, 11, 14); // 2026-12-14 in Africa/Lagos
+    const metrics = computeFrontDeskOverviewMetrics({
+      intendingStudents: [
+        // Registered today in Lagos (00:30 WAT = 23:30 UTC previous day)
+        { studentNumber: 'SP-2026-0010', createdAt: '2026-12-13T23:30:00.000Z' },
+        // Registered today in Lagos (10:00 WAT)
+        { studentNumber: 'SP-2026-0011', createdAt: '2026-12-14T09:00:00.000Z' },
+        // Registered yesterday in Lagos (already enrolled in Student)
+        { studentNumber: 'SP-2026-0001', createdAt: '2026-12-13T10:00:00.000Z' },
+      ],
+      enrolledStudentNumbers: new Set(['SP-2026-0001']),
+      pendingLinksCount: 4,
+      todayArrivalConfirmations: [
+        { studentId: 'stu_1', status: 'CONFIRMED' },
+        { studentId: 'stu_1', status: 'CONFIRMED' }, // duplicate student should count once
+        { studentId: 'stu_2', status: 'CONFIRMED' },
+        { studentId: 'stu_3', status: 'CANCELLED' },
+      ],
+      todayDateUtcMs,
+    });
+
+    assert.equal(metrics.prospectiveStudentsCount, 2);
+    assert.equal(metrics.pendingGuardianLinksCount, 4);
+    assert.equal(metrics.todaysGateArrivalsCount, 2);
+    assert.equal(metrics.todaysStudentIntakeCount, 2);
   });
 });
 

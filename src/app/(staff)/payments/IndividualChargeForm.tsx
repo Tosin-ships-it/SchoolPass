@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useEffect, useRef, useState, useTransition } from 'react';
 import { createIndividualChargeAction } from './actions';
 import type { FeeAssignmentStudentPreview } from '@/lib/payments/templates';
 
@@ -37,6 +37,9 @@ export function IndividualChargeForm({
   disabled,
 }: IndividualChargeFormProps) {
   const [studentId, setStudentId] = useState(students[0]?.id ?? '');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement | null>(null);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [termId, setTermId] = useState(sessions[0] ? `${sessions[0]}-T1` : '');
@@ -52,6 +55,26 @@ export function IndividualChargeForm({
   );
   const selectedStudent = students.find((student) => student.id === studentId);
   const isDisabled = Boolean(disabled) || students.length === 0;
+
+  const normalizedQuery = studentSearch.trim().toLowerCase();
+  const filteredStudents = students.filter((student) => {
+    if (!normalizedQuery) return true;
+    return (
+      student.name.toLowerCase().includes(normalizedQuery) ||
+      student.studentNumber.toLowerCase().includes(normalizedQuery) ||
+      student.className.toLowerCase().includes(normalizedQuery)
+    );
+  });
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -177,29 +200,215 @@ export function IndividualChargeForm({
             gap: '14px',
           }}
         >
-          <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>
-            Student
-            <select
-              value={studentId}
-              onChange={(event) => setStudentId(event.target.value)}
-              disabled={isPending || isDisabled}
-              style={inputStyle}
+          <div ref={pickerRef} style={{ ...labelStyle, gridColumn: '1 / -1', position: 'relative' }}>
+            <label
+              htmlFor="individual-charge-student-search"
+              style={{
+                fontSize: '13px',
+                fontWeight: 600,
+                color: 'var(--color-roles-on-surface)',
+              }}
             >
-              {students.map((student) => (
-                <option key={student.id} value={student.id}>
-                  {student.name} - {student.studentNumber} ({student.className})
-                </option>
-              ))}
-            </select>
+              Student
+            </label>
+
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: '12px',
+                  color: 'var(--color-roles-on-surface-variant)',
+                  pointerEvents: 'none',
+                }}
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                id="individual-charge-student-search"
+                type="text"
+                role="combobox"
+                aria-expanded={dropdownOpen}
+                aria-controls="individual-charge-student-listbox"
+                aria-autocomplete="list"
+                value={
+                  dropdownOpen
+                    ? studentSearch
+                    : selectedStudent
+                      ? `${selectedStudent.name} — ${selectedStudent.studentNumber} (${selectedStudent.className})`
+                      : studentSearch
+                }
+                onFocus={() => {
+                  if (!isPending && !isDisabled) {
+                    setStudentSearch('');
+                    setDropdownOpen(true);
+                  }
+                }}
+                onChange={(event) => {
+                  setStudentSearch(event.target.value);
+                  if (!dropdownOpen) setDropdownOpen(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setDropdownOpen(false);
+                  }
+                }}
+                placeholder="Search student by name, student number, or class..."
+                disabled={isPending || isDisabled}
+                style={{
+                  ...inputStyle,
+                  paddingLeft: '36px',
+                  paddingRight: '40px',
+                }}
+              />
+              <button
+                type="button"
+                aria-label={dropdownOpen ? 'Close student list' : 'Open student list'}
+                disabled={isPending || isDisabled}
+                onClick={() => {
+                  if (dropdownOpen) {
+                    setDropdownOpen(false);
+                  } else {
+                    setStudentSearch('');
+                    setDropdownOpen(true);
+                  }
+                }}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  width: '24px',
+                  height: '24px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--color-roles-on-surface-variant)',
+                  cursor: isPending || isDisabled ? 'not-allowed' : 'pointer',
+                  padding: 0,
+                }}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points={dropdownOpen ? '18 15 12 9 6 15' : '6 9 12 15 18 9'} />
+                </svg>
+              </button>
+            </div>
+
+            {dropdownOpen && !isDisabled && (
+              <div
+                id="individual-charge-student-listbox"
+                role="listbox"
+                aria-label="Matching students"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 4px)',
+                  left: 0,
+                  right: 0,
+                  zIndex: 20,
+                  maxHeight: '240px',
+                  overflowY: 'auto',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  borderRadius: '8px',
+                  boxShadow: 'var(--effect-soft-shadow)',
+                  padding: '4px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                }}
+              >
+                {filteredStudents.length === 0 ? (
+                  <div
+                    style={{
+                      padding: '12px',
+                      fontSize: '13px',
+                      fontWeight: 400,
+                      color: 'var(--color-roles-on-surface-variant)',
+                      textAlign: 'center',
+                    }}
+                  >
+                    No student matches &ldquo;{studentSearch}&rdquo;.
+                  </div>
+                ) : (
+                  filteredStudents.map((student) => {
+                    const isSelected = student.id === studentId;
+                    return (
+                      <button
+                        key={student.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          setStudentId(student.id);
+                          setStudentSearch('');
+                          setDropdownOpen(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '9px 12px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          backgroundColor: isSelected
+                            ? 'rgba(46, 125, 50, 0.1)'
+                            : 'transparent',
+                          color: 'var(--color-roles-on-surface)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '10px',
+                          fontSize: '13.5px',
+                        }}
+                      >
+                        <span style={{ fontWeight: isSelected ? 700 : 600 }}>
+                          {student.name}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 500,
+                            color: 'var(--color-roles-on-surface-variant)',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {student.studentNumber} &middot; {student.className}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
             {selectedStudent && (
-              <span style={{ fontWeight: 400, color: 'var(--color-roles-on-surface-variant)' }}>
+              <span style={{ fontWeight: 400, fontSize: '12px', color: 'var(--color-roles-on-surface-variant)' }}>
                 Selected class: {selectedStudent.className}
               </span>
             )}
             {fieldErrors.studentId && (
               <span style={{ color: 'var(--color-roles-error)' }}>{fieldErrors.studentId}</span>
             )}
-          </label>
+          </div>
 
           <label style={labelStyle}>
             Fee title

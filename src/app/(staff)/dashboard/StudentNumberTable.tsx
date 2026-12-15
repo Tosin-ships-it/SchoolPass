@@ -476,7 +476,12 @@ export function StudentNumberTable({ initialStudents }: Props) {
                     <td style={{ padding: '12px' }}>
                       <span
                         style={{
-                          display: 'inline-block',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: '152px',
+                          boxSizing: 'border-box',
+                          textAlign: 'center',
                           fontSize: '11px',
                           fontWeight: 600,
                           padding: '3px 8px',

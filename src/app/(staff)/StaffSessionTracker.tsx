@@ -34,10 +34,10 @@ export function StaffSessionTracker({ timeoutMinutes = 15 }: StaffSessionTracker
           method: 'POST',
           headers: { Accept: 'application/json' },
         }).finally(() => {
-          window.location.href = '/auth/staff-login?reason=timeout';
+          window.location.href = '/auth?view=login&reason=timeout';
         });
       } catch {
-        window.location.href = '/auth/staff-login?reason=timeout';
+        window.location.href = '/auth?view=login&reason=timeout';
       }
     }
 

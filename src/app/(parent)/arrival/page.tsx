@@ -14,7 +14,7 @@ export default async function ArrivalPage() {
   const session = await getSession();
 
   if (!session || session.role !== 'parent') {
-    redirect('/auth/login?returnUrl=/arrival');
+    redirect('/auth?view=login&returnUrl=/arrival');
   }
 
   const links = await getParentStudentLinks(session.userId);

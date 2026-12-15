@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { getSession } from '@/lib/auth';
 import { LandingHelpModal } from './LandingHelpModal';
+import { LandingFaqAccordion } from './LandingFaqAccordion';
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://schoolpass.ng';
 
@@ -393,74 +395,178 @@ export default async function HomePage({
           border-color: var(--color-roles-primary-fixed-dim) !important;
         }
 
+        @keyframes spHeroFloat {
+          0%, 100% {
+            transform: translateY(0px);
+          }
+          50% {
+            transform: translateY(-8px);
+          }
+        }
+        .sp-hero-visual {
+          animation: spHeroFloat 5.5s ease-in-out infinite;
+          will-change: transform;
+        }
+        .sp-hero-visual-img {
+          transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .sp-hero-visual:hover .sp-hero-visual-img {
+          transform: scale(1.02);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sp-hero-visual {
+            animation: none;
+          }
+          .sp-hero-visual-img {
+            transition: none;
+          }
+          .sp-hero-visual:hover .sp-hero-visual-img {
+            transform: none;
+          }
+        }
+
+        .sp-access-container {
+          padding: 36px 32px;
+          border-radius: 22px;
+        }
+        .sp-nav-link {
+          padding: 7px 13px;
+          border-radius: 999px;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--color-roles-on-surface-variant);
+          text-decoration: none;
+          transition: background-color 0.18s ease, color 0.18s ease;
+        }
+        .sp-nav-link:hover {
+          background-color: rgba(8, 126, 139, 0.08);
+          color: var(--color-roles-primary);
+        }
+        @media (max-width: 768px) {
+          .sp-center-nav {
+            display: none !important;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .sp-access-container {
+            padding: 24px 18px;
+            border-radius: 16px;
+          }
+        }
+
+        .sp-feature-card {
+          transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+            box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+            border-color 0.22s ease;
+        }
+        .sp-feature-card:hover {
+          transform: translateY(-5px);
+          box-shadow: 0 14px 28px rgba(8, 126, 139, 0.12) !important;
+          border-color: rgba(8, 126, 139, 0.32) !important;
+        }
+        .sp-feature-card:active {
+          transform: translateY(-2px) scale(0.995);
+        }
+        .sp-feature-icon {
+          transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+            background-color 0.22s ease;
+        }
+        .sp-feature-card:hover .sp-feature-icon {
+          transform: translateY(-3px) scale(1.08) rotate(-3deg);
+          background-color: rgba(8, 126, 139, 0.14) !important;
+        }
+        .sp-feature-pill {
+          transition: background-color 0.22s ease, transform 0.22s ease;
+        }
+        .sp-feature-card:hover .sp-feature-pill {
+          background-color: rgba(8, 126, 139, 0.12) !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sp-feature-card,
+          .sp-feature-icon,
+          .sp-feature-pill {
+            transition: none;
+          }
+          .sp-feature-card:hover,
+          .sp-feature-card:active,
+          .sp-feature-card:hover .sp-feature-icon {
+            transform: none;
+          }
+        }
+
+        .sp-cta-interactive {
+          position: relative;
+          overflow: hidden;
+          transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+            box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+            background-color 0.2s ease;
+        }
+        .sp-cta-interactive::after {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: -120%;
+          width: 60%;
+          height: 100%;
+          background: linear-gradient(
+            110deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.28) 50%,
+            transparent 100%
+          );
+          transition: left 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+          pointer-events: none;
+        }
+        .sp-cta-interactive:hover {
+          transform: translateY(-2px);
+          background-color: var(--primitives-color-palettes-primary-primary30) !important;
+          box-shadow: 0 10px 24px rgba(8, 126, 139, 0.26) !important;
+        }
+        .sp-cta-interactive:hover::after {
+          left: 140%;
+        }
+        .sp-cta-interactive:active {
+          transform: translateY(0) scale(0.985);
+          box-shadow: 0 4px 12px rgba(8, 126, 139, 0.18) !important;
+        }
+        .sp-cta-arrow {
+          width: 28px;
+          height: 28px;
+          border-radius: 999px;
+          background-color: rgba(255, 255, 255, 0.18);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+            background-color 0.2s ease;
+        }
+        .sp-cta-interactive:hover .sp-cta-arrow {
+          transform: translateX(3px);
+          background-color: rgba(255, 255, 255, 0.28);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sp-cta-interactive,
+          .sp-cta-interactive::after,
+          .sp-cta-arrow {
+            transition: none;
+          }
+          .sp-cta-interactive:hover,
+          .sp-cta-interactive:active,
+          .sp-cta-interactive:hover .sp-cta-arrow {
+            transform: none;
+          }
+          .sp-cta-interactive:hover::after {
+            left: -120%;
+          }
+        }
+
         .sp-text-link {
           transition: color 0.18s ease, opacity 0.18s ease;
         }
         .sp-text-link:hover {
           color: var(--color-roles-primary) !important;
           opacity: 0.9;
-        }
-
-        /* FAQ Accordion Styling */
-        .sp-faq-item {
-          background-color: var(--color-roles-surface);
-          border: 1px solid var(--color-roles-outline-color);
-          border-radius: 0.5rem;
-          box-shadow: var(--effect-soft-shadow);
-          transition: border-color 0.18s ease, box-shadow 0.18s ease;
-        }
-        .sp-faq-item:hover {
-          border-color: var(--color-roles-primary-fixed-dim);
-        }
-        .sp-faq-summary {
-          cursor: pointer;
-          user-select: none;
-          padding: 18px 20px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          list-style: none;
-          font-family: var(--typography-title-medium-fontfamily);
-          font-size: var(--typography-title-medium-fontsize);
-          font-weight: 600;
-          color: var(--color-roles-on-surface);
-          transition: color 0.15s ease;
-        }
-        .sp-faq-summary::-webkit-details-marker,
-        .sp-faq-summary::marker {
-          display: none;
-          content: "";
-        }
-        .sp-faq-summary:focus-visible {
-          outline: 2px solid var(--color-roles-primary);
-          outline-offset: -2px;
-          border-radius: 0.375rem;
-        }
-        .sp-faq-summary:hover {
-          color: var(--color-roles-primary);
-        }
-        .sp-faq-icon {
-          flex-shrink: 0;
-          width: 20px;
-          height: 20px;
-          color: var(--color-roles-on-surface-variant);
-          transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
-        }
-        .sp-faq-summary:hover .sp-faq-icon {
-          color: var(--color-roles-primary);
-        }
-        .sp-faq-item[open] .sp-faq-icon {
-          transform: rotate(180deg);
-          color: var(--color-roles-primary);
-        }
-        .sp-faq-content {
-          padding: 0 20px 20px 20px;
-          font-family: var(--typography-body-medium-fontfamily);
-          font-size: var(--typography-body-medium-fontsize);
-          line-height: var(--typography-body-medium-lineheight);
-          color: var(--color-roles-on-surface-variant);
-          margin: 0;
         }
 
         /* Responsive Navigation (Desktop vs Mobile Full-Screen Slider) */
@@ -581,6 +687,25 @@ export default async function HomePage({
           box-sizing: border-box;
         }
 
+        .sp-nav-link {
+          padding: 7px 13px;
+          border-radius: 999px;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--color-roles-on-surface-variant);
+          text-decoration: none;
+          transition: background-color 0.18s ease, color 0.18s ease;
+        }
+        .sp-nav-link:hover {
+          background-color: rgba(8, 126, 139, 0.08);
+          color: var(--color-roles-primary);
+        }
+        @media (max-width: 768px) {
+          .sp-center-nav {
+            display: none !important;
+          }
+        }
+
         @media (max-width: 640px) {
           .sp-desktop-nav {
             display: none !important;
@@ -596,43 +721,109 @@ export default async function HomePage({
           ======================================================== */}
       <header
         style={{
-          width: '100%',
-          backgroundColor: 'var(--color-roles-background)',
+          width: '100vw',
+          marginLeft: 'calc(50% - 50vw)',
+          backgroundColor: 'rgba(255, 255, 255, 0.88)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          borderBottom: '1px solid rgba(8, 126, 139, 0.06)',
           position: 'sticky',
           top: 0,
-          zIndex: 10,
-          padding: '16px 0',
+          zIndex: 20,
+          padding: '12px 0',
           boxSizing: 'border-box',
         }}
       >
         <div
           style={{
+            maxWidth: '1040px',
+            margin: '0 auto',
+            padding: '0 20px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '16px',
             width: '100%',
+            boxSizing: 'border-box',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Link
               href="/"
               className="sp-text-link"
-              style={{ textDecoration: 'none' }}
+              style={{
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '10px',
+              }}
               aria-label="SchoolPass home"
             >
               <span
                 style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '9px',
+                  backgroundColor: 'var(--color-roles-primary)',
+                  color: 'var(--color-roles-on-primary)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 3px 10px rgba(8, 126, 139, 0.2)',
+                  flexShrink: 0,
+                }}
+                aria-hidden="true"
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                </svg>
+              </span>
+              <span
+                style={{
                   fontFamily: 'var(--typography-title-large-fontfamily)',
-                  fontSize: 'var(--typography-title-large-fontsize)',
+                  fontSize: '19px',
                   fontWeight: 700,
                   color: 'var(--color-roles-primary)',
-                  letterSpacing: '-0.04em',
+                  letterSpacing: '-0.02em',
                 }}
               >
                 SchoolPass
               </span>
             </Link>
           </div>
+
+          {/* Center Section Links (Desktop) */}
+          {currentView === 'home' && (
+            <nav
+              aria-label="Page sections"
+              className="sp-center-nav"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              <a href="#features-heading" className="sp-nav-link">
+                Features
+              </a>
+              <a href="#onboarding-heading" className="sp-nav-link">
+                How It Works
+              </a>
+              <a href="#faq-heading" className="sp-nav-link">
+                FAQ
+              </a>
+            </nav>
+          )}
 
           {/* Desktop Navigation */}
           <nav aria-label="Main Navigation" className="sp-desktop-nav">
@@ -650,7 +841,7 @@ export default async function HomePage({
                 </span>
                 <Link
                   href={session.role === 'parent' ? '/ask' : '/dashboard'}
-                  className="sp-btn-primary"
+                  className="sp-cta-interactive"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -658,12 +849,12 @@ export default async function HomePage({
                     backgroundColor: 'var(--color-roles-primary)',
                     color: 'var(--color-roles-on-primary)',
                     fontFamily: 'var(--typography-label-large-fontfamily)',
-                    fontSize: 'var(--typography-label-large-fontsize)',
+                    fontSize: '13.5px',
                     fontWeight: 600,
-                    padding: '12px 24px',
-                    boxShadow: 'var(--effect-soft-shadow)',
+                    padding: '9px 18px',
+                    boxShadow: '0 4px 12px rgba(8, 126, 139, 0.18)',
                     textDecoration: 'none',
-                    borderRadius: '0.5rem',
+                    borderRadius: '999px',
                   }}
                 >
                   Go to Portal
@@ -678,21 +869,22 @@ export default async function HomePage({
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: 'var(--color-roles-surface-variant)',
-                    color: 'var(--color-roles-on-surface-variant)',
+                    backgroundColor: 'transparent',
+                    border: '1px solid rgba(8, 126, 139, 0.22)',
+                    color: 'var(--color-roles-on-surface)',
                     fontFamily: 'var(--typography-label-large-fontfamily)',
-                    fontSize: 'var(--typography-label-large-fontsize)',
+                    fontSize: '13.5px',
                     fontWeight: 600,
-                    padding: '12px 24px',
+                    padding: '8px 18px',
                     textDecoration: 'none',
-                    borderRadius: '0.5rem',
+                    borderRadius: '999px',
                   }}
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/auth?view=register"
-                  className="sp-btn-primary"
+                  className="sp-cta-interactive"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -700,12 +892,12 @@ export default async function HomePage({
                     backgroundColor: 'var(--color-roles-primary)',
                     color: 'var(--color-roles-on-primary)',
                     fontFamily: 'var(--typography-label-large-fontfamily)',
-                    fontSize: 'var(--typography-label-large-fontsize)',
+                    fontSize: '13.5px',
                     fontWeight: 600,
-                    padding: '12px 24px',
-                    boxShadow: 'var(--effect-soft-shadow)',
+                    padding: '9px 18px',
+                    boxShadow: '0 4px 12px rgba(8, 126, 139, 0.18)',
                     textDecoration: 'none',
-                    borderRadius: '0.5rem',
+                    borderRadius: '999px',
                   }}
                 >
                   Get Started
@@ -920,7 +1112,7 @@ export default async function HomePage({
                         Get Started
                       </Link>
                       <Link
-                        href="/auth?view=staff-login"
+                        href="/auth?view=login"
                         className="sp-btn-secondary"
                         style={{
                           display: 'inline-flex',
@@ -938,7 +1130,7 @@ export default async function HomePage({
                           boxSizing: 'border-box',
                         }}
                       >
-                        Staff Portal &rarr;
+                        Staff Sign In &rarr;
                       </Link>
                     </>
                   )}
@@ -996,32 +1188,11 @@ export default async function HomePage({
                 position: 'relative',
                 width: '100vw',
                 marginLeft: 'calc(50% - 50vw)',
-                padding: '72px 0 64px 0',
+                padding: '64px 0 12px 0',
                 boxSizing: 'border-box',
                 overflow: 'hidden',
               }}
             >
-              {/* Background image layer covering the entire space with reduced opacity */}
-              <div
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  width: '100%',
-                  height: '100%',
-                  backgroundImage: "url('/hero-bg.jpg')",
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  backgroundRepeat: 'no-repeat',
-                  opacity: 0.35,
-                  pointerEvents: 'none',
-                  zIndex: 0,
-                }}
-              />
-
               <div
                 style={{
                   position: 'relative',
@@ -1039,7 +1210,7 @@ export default async function HomePage({
               >
                 <div
                   style={{
-                    maxWidth: '680px',
+                    maxWidth: '960px',
                     width: '100%',
                     display: 'flex',
                     flexDirection: 'column',
@@ -1074,15 +1245,75 @@ export default async function HomePage({
                     id="hero-heading"
                     style={{
                       fontFamily: 'var(--typography-display-small-fontfamily)',
-                      fontSize: 'var(--typography-display-small-fontsize)',
+                      fontSize: 'clamp(1.625rem, 3.6vw, var(--typography-display-small-fontsize))',
                       fontWeight: 'var(--typography-display-small-fontweight)',
                       lineHeight: 1.2,
                       letterSpacing: 'var(--typography-display-small-letterspacing)',
                       color: 'var(--color-roles-on-surface)',
+                      maxWidth: '760px',
                       margin: 0,
                     }}
                   >
-                    The school&apos;s answers. Your child&apos;s records. One place.
+                    Everything you{' '}
+                    <span
+                      style={{
+                        position: 'relative',
+                        display: 'inline-block',
+                        padding: '0 8px',
+                        backgroundColor: 'rgba(8, 126, 139, 0.12)',
+                        color: 'var(--primitives-color-palettes-primary-primary20)',
+                        lineHeight: 1.15,
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: '-4px',
+                          bottom: '-4px',
+                          width: '2px',
+                          backgroundColor: 'var(--color-roles-primary)',
+                        }}
+                      >
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: '-3.5px',
+                            left: '-3px',
+                            width: '8px',
+                            height: '8px',
+                            borderRadius: '999px',
+                            backgroundColor: 'var(--color-roles-primary)',
+                          }}
+                        />
+                      </span>
+                      need
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          right: 0,
+                          top: '-4px',
+                          bottom: '-4px',
+                          width: '2px',
+                          backgroundColor: 'var(--color-roles-primary)',
+                        }}
+                      >
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: '-3.5px',
+                            right: '-3px',
+                            width: '8px',
+                            height: '8px',
+                            borderRadius: '999px',
+                            backgroundColor: 'var(--color-roles-primary)',
+                          }}
+                        />
+                      </span>
+                    </span>{' '}
+                    to stay connected to your child&apos;s school.
                   </h1>
 
                   <p
@@ -1112,45 +1343,74 @@ export default async function HomePage({
                   >
                     <Link
                       href="/auth?view=register"
-                      className="sp-btn-primary"
+                      className="sp-cta-interactive"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        gap: '10px',
                         backgroundColor: 'var(--color-roles-primary)',
                         color: 'var(--color-roles-on-primary)',
                         fontFamily: 'var(--typography-label-large-fontfamily)',
                         fontSize: 'var(--typography-label-large-fontsize)',
                         fontWeight: 600,
-                        padding: '12px 24px',
-                        boxShadow: 'var(--effect-soft-shadow)',
+                        padding: '10px 10px 10px 22px',
+                        boxShadow: '0 6px 16px rgba(8, 126, 139, 0.18)',
                         textDecoration: 'none',
-                        borderRadius: '0.5rem',
+                        borderRadius: '999px',
                       }}
                     >
-                      Get Started
-                    </Link>
-
-                    <Link
-                      href="/auth?view=staff-login"
-                      className="sp-btn-secondary"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: 'var(--color-roles-surface-variant)',
-                        color: 'var(--color-roles-on-surface-variant)',
-                        fontFamily: 'var(--typography-label-large-fontfamily)',
-                        fontSize: 'var(--typography-label-large-fontsize)',
-                        fontWeight: 600,
-                        padding: '12px 24px',
-                        textDecoration: 'none',
-                        borderRadius: '0.5rem',
-                      }}
-                    >
-                      Staff Portal &rarr;
+                      <span>Get Started for Free</span>
+                      <span className="sp-cta-arrow" aria-hidden="true">
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <line x1="5" y1="12" x2="19" y2="12" />
+                          <polyline points="12 5 19 12 12 19" />
+                        </svg>
+                      </span>
                     </Link>
                   </div>
+                </div>
+
+                {/* Hero Student Visual */}
+                <div
+                  className="sp-hero-visual"
+                  style={{
+                    marginTop: '28px',
+                    paddingTop: '24px',
+                    width: '100%',
+                    maxWidth: '560px',
+                    display: 'flex',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Image
+                    src="/SchoolPass_ Smarter School Days.png"
+                    alt="Smiling student in school uniform holding a smartphone surrounded by floating SchoolPass cards showing Attendance Today 100% and Fee Balance ₦0.00 Settled"
+                    width={1358}
+                    height={1159}
+                    priority
+                    className="sp-hero-visual-img"
+                    sizes="(max-width: 768px) calc(100vw - 40px), 560px"
+                    style={{
+                      width: '100%',
+                      height: 'auto',
+                      maxWidth: '560px',
+                      display: 'block',
+                      WebkitMaskImage:
+                        'radial-gradient(ellipse 95% 95% at 50% 50%, #000 84%, transparent 100%)',
+                      maskImage:
+                        'radial-gradient(ellipse 95% 95% at 50% 50%, #000 84%, transparent 100%)',
+                    }}
+                  />
                 </div>
               </div>
             </section>
@@ -1160,14 +1420,14 @@ export default async function HomePage({
               aria-labelledby="features-heading"
               style={{
                 width: '100%',
-                padding: '56px 0',
+                padding: '24px 0 56px 0',
                 boxSizing: 'border-box',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '24px',
               }}
             >
-              <div style={{ textAlign: 'center' }}>
+              <div style={{ textAlign: 'center', maxWidth: '580px', margin: '0 auto' }}>
                 <h2
                   id="features-heading"
                   style={{
@@ -1185,7 +1445,7 @@ export default async function HomePage({
                     fontFamily: 'var(--typography-body-medium-fontfamily)',
                     fontSize: 'var(--typography-body-medium-fontsize)',
                     color: 'var(--color-roles-on-surface-variant)',
-                    marginTop: '6px',
+                    margin: '6px 0 0',
                   }}
                 >
                   Essential parent services defined by the school, built for simplicity and reliability.
@@ -1196,289 +1456,570 @@ export default async function HomePage({
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                  gap: '20px',
+                  gap: '16px',
                 }}
               >
                 {/* Ask the School */}
                 <article
-                  className="sp-card"
+                  className="sp-card sp-feature-card"
                   style={{
                     backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    padding: '24px',
+                    border: '1px solid rgba(8, 126, 139, 0.14)',
+                    borderRadius: '16px',
+                    boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                    padding: '22px',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '12px',
+                    gap: '14px',
                   }}
                 >
                   <div
                     style={{
-                      fontFamily: 'var(--typography-label-medium-fontfamily)',
-                      fontSize: 'var(--typography-label-medium-fontsize)',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Ask the School
+                    <span
+                      className="sp-feature-icon"
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '12px',
+                        backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                        <defs>
+                          <linearGradient id="sp-3d-chat-back" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#066a75" />
+                            <stop offset="100%" stopColor="#004f57" />
+                          </linearGradient>
+                          <linearGradient id="sp-3d-chat-front" x1="8" y1="6" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#2dd4bf" />
+                            <stop offset="100%" stopColor="#087e8b" />
+                          </linearGradient>
+                        </defs>
+                        <path d="M9 11c0-2.8 2.2-5 5-5h17c2.8 0 5 2.2 5 5v11c0 2.8-2.2 5-5 5H17l-6 5.5c-.6.5-1.5.1-1.5-.7V27c-.3-.8-.5-1.7-.5-2.6V11z" fill="url(#sp-3d-chat-back)" opacity="0.35" transform="translate(0, 2)" />
+                        <path d="M6 10c0-2.8 2.2-5 5-5h18c2.8 0 5 2.2 5 5v11c0 2.8-2.2 5-5 5H15l-6.2 5.2c-.6.5-1.5.1-1.5-.7V25.6C6.5 24.7 6 23.4 6 22V10z" fill="url(#sp-3d-chat-front)" />
+                        <path d="M11 6.2h18c2.1 0 3.8 1.5 4 3.5-.3-1.4-1.8-2.4-4-2.4H11c-2.2 0-3.7 1-4 2.4.2-2 1.9-3.5 4-3.5z" fill="#ffffff" opacity="0.4" />
+                        <rect x="12" y="12.5" width="15" height="2.4" rx="1.2" fill="#ffffff" />
+                        <rect x="12" y="17.5" width="10" height="2.4" rx="1.2" fill="#ffffff" opacity="0.9" />
+                      </svg>
+                    </span>
+                    <span
+                      className="sp-feature-pill"
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-primary)',
+                        backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                      }}
+                    >
+                      Ask the School
+                    </span>
                   </div>
-                  <h3
-                    style={{
-                      fontFamily: 'var(--typography-title-large-fontfamily)',
-                      fontSize: 'var(--typography-title-large-fontsize)',
-                      fontWeight: 600,
-                      color: 'var(--color-roles-on-surface)',
-                      margin: 0,
-                    }}
-                  >
-                    Direct School Answers
-                  </h3>
-                  <p
-                    style={{
-                      fontFamily: 'var(--typography-body-medium-fontfamily)',
-                      fontSize: 'var(--typography-body-medium-fontsize)',
-                      lineHeight: 'var(--typography-body-medium-lineheight)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                    }}
-                  >
-                    Quick answers to common school questions regarding calendars, uniforms, closing times, and policies, drawn strictly from approved school records.
-                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <h3
+                      style={{
+                        fontFamily: 'var(--typography-title-large-fontfamily)',
+                        fontSize: '17px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        margin: 0,
+                      }}
+                    >
+                      Direct School Answers
+                    </h3>
+                    <p
+                      style={{
+                        fontFamily: 'var(--typography-body-medium-fontfamily)',
+                        fontSize: '13.5px',
+                        lineHeight: 1.55,
+                        color: 'var(--color-roles-on-surface-variant)',
+                        margin: 0,
+                      }}
+                    >
+                      Quick answers to common school questions regarding calendars, uniforms, closing times, and policies, drawn strictly from approved school records.
+                    </p>
+                  </div>
                 </article>
 
                 {/* My Child's Records */}
                 <article
-                  className="sp-card"
+                  className="sp-card sp-feature-card"
                   style={{
                     backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    padding: '24px',
+                    border: '1px solid rgba(8, 126, 139, 0.14)',
+                    borderRadius: '16px',
+                    boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                    padding: '22px',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '12px',
+                    gap: '14px',
                   }}
                 >
                   <div
                     style={{
-                      fontFamily: 'var(--typography-label-medium-fontfamily)',
-                      fontSize: 'var(--typography-label-medium-fontsize)',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    My Child&apos;s Records
+                    <span
+                      className="sp-feature-icon"
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '12px',
+                        backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                        <defs>
+                          <linearGradient id="sp-3d-rec-board" x1="8" y1="7" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#38bdf8" />
+                            <stop offset="100%" stopColor="#087e8b" />
+                          </linearGradient>
+                          <linearGradient id="sp-3d-rec-badge" x1="22" y1="22" x2="35" y2="35" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#34d399" />
+                            <stop offset="100%" stopColor="#059669" />
+                          </linearGradient>
+                        </defs>
+                        <rect x="9" y="9" width="22" height="27" rx="4" fill="#004f57" opacity="0.22" transform="translate(1, 2)" />
+                        <rect x="8" y="7" width="22" height="27" rx="4" fill="url(#sp-3d-rec-board)" />
+                        <rect x="11" y="11" width="16" height="19" rx="2" fill="#ffffff" opacity="0.94" />
+                        <rect x="14" y="4.5" width="10" height="4.5" rx="2" fill="#004f57" />
+                        <rect x="15.5" y="5.5" width="7" height="1.5" rx="0.75" fill="#8deafa" opacity="0.7" />
+                        <rect x="13.5" y="15" width="11" height="2.2" rx="1.1" fill="#087e8b" opacity="0.8" />
+                        <rect x="13.5" y="20" width="8" height="2.2" rx="1.1" fill="#087e8b" opacity="0.45" />
+                        <circle cx="28" cy="28" r="6.5" fill="url(#sp-3d-rec-badge)" stroke="#ffffff" strokeWidth="1.5" />
+                        <path d="m25.3 28 1.8 1.8 3.6-3.6" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                    <span
+                      className="sp-feature-pill"
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-primary)',
+                        backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                      }}
+                    >
+                      My Child&apos;s Records
+                    </span>
                   </div>
-                  <h3
-                    style={{
-                      fontFamily: 'var(--typography-title-large-fontfamily)',
-                      fontSize: 'var(--typography-title-large-fontsize)',
-                      fontWeight: 600,
-                      color: 'var(--color-roles-on-surface)',
-                      margin: 0,
-                    }}
-                  >
-                    Private Student Records
-                  </h3>
-                  <p
-                    style={{
-                      fontFamily: 'var(--typography-body-medium-fontfamily)',
-                      fontSize: 'var(--typography-body-medium-fontsize)',
-                      lineHeight: 'var(--typography-body-medium-lineheight)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                    }}
-                  >
-                    Direct access to staff-recorded daily attendance, active enrollment status, and verified outstanding fee records for each linked student.
-                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <h3
+                      style={{
+                        fontFamily: 'var(--typography-title-large-fontfamily)',
+                        fontSize: '17px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        margin: 0,
+                      }}
+                    >
+                      Private Student Records
+                    </h3>
+                    <p
+                      style={{
+                        fontFamily: 'var(--typography-body-medium-fontfamily)',
+                        fontSize: '13.5px',
+                        lineHeight: 1.55,
+                        color: 'var(--color-roles-on-surface-variant)',
+                        margin: 0,
+                      }}
+                    >
+                      Direct access to staff-recorded daily attendance, active enrollment status, and verified outstanding fee records for each linked student.
+                    </p>
+                  </div>
                 </article>
 
                 {/* Confirm Arrival */}
                 <article
-                  className="sp-card"
+                  className="sp-card sp-feature-card"
                   style={{
                     backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    padding: '24px',
+                    border: '1px solid rgba(8, 126, 139, 0.14)',
+                    borderRadius: '16px',
+                    boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                    padding: '22px',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '12px',
+                    gap: '14px',
                   }}
                 >
                   <div
                     style={{
-                      fontFamily: 'var(--typography-label-medium-fontfamily)',
-                      fontSize: 'var(--typography-label-medium-fontsize)',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Confirm Arrival
+                    <span
+                      className="sp-feature-icon"
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '12px',
+                        backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                        <defs>
+                          <linearGradient id="sp-3d-qr-tile" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#14b8a6" />
+                            <stop offset="100%" stopColor="#0f766e" />
+                          </linearGradient>
+                        </defs>
+                        <rect x="7" y="8" width="26" height="26" rx="7" fill="#004f57" opacity="0.22" transform="translate(0, 2)" />
+                        <rect x="7" y="6" width="26" height="26" rx="7" fill="url(#sp-3d-qr-tile)" />
+                        <rect x="8.5" y="7" width="23" height="2" rx="1" fill="#ffffff" opacity="0.35" />
+                        <rect x="11.5" y="10.5" width="7" height="7" rx="1.8" fill="#ffffff" />
+                        <rect x="21.5" y="10.5" width="7" height="7" rx="1.8" fill="#ffffff" />
+                        <rect x="11.5" y="20.5" width="7" height="7" rx="1.8" fill="#ffffff" />
+                        <rect x="13.7" y="12.7" width="2.6" height="2.6" rx="0.6" fill="#0f766e" />
+                        <rect x="23.7" y="12.7" width="2.6" height="2.6" rx="0.6" fill="#0f766e" />
+                        <rect x="13.7" y="22.7" width="2.6" height="2.6" rx="0.6" fill="#0f766e" />
+                        <circle cx="27.5" cy="27.5" r="6" fill="#22c55e" stroke="#ffffff" strokeWidth="1.5" />
+                        <path d="m25 27.5 1.7 1.7 3.3-3.3" stroke="#ffffff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                    <span
+                      className="sp-feature-pill"
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-primary)',
+                        backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                      }}
+                    >
+                      Confirm Arrival
+                    </span>
                   </div>
-                  <h3
-                    style={{
-                      fontFamily: 'var(--typography-title-large-fontfamily)',
-                      fontSize: 'var(--typography-title-large-fontsize)',
-                      fontWeight: 600,
-                      color: 'var(--color-roles-on-surface)',
-                      margin: 0,
-                    }}
-                  >
-                    Morning Gate Check-in
-                  </h3>
-                  <p
-                    style={{
-                      fontFamily: 'var(--typography-body-medium-fontfamily)',
-                      fontSize: 'var(--typography-body-medium-fontsize)',
-                      lineHeight: 'var(--typography-body-medium-lineheight)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                    }}
-                  >
-                    Confirm your child&apos;s daily morning arrival at the gate using the school&apos;s active daily QR code or a 6-digit manual fallback code.
-                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <h3
+                      style={{
+                        fontFamily: 'var(--typography-title-large-fontfamily)',
+                        fontSize: '17px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        margin: 0,
+                      }}
+                    >
+                      Morning Gate Check-in
+                    </h3>
+                    <p
+                      style={{
+                        fontFamily: 'var(--typography-body-medium-fontfamily)',
+                        fontSize: '13.5px',
+                        lineHeight: 1.55,
+                        color: 'var(--color-roles-on-surface-variant)',
+                        margin: 0,
+                      }}
+                    >
+                      Confirm your child&apos;s daily morning arrival at the gate using the school&apos;s active daily QR code or a 6-digit manual fallback code.
+                    </p>
+                  </div>
                 </article>
 
                 {/* Pay Fees */}
                 <article
-                  className="sp-card"
+                  className="sp-card sp-feature-card"
                   style={{
                     backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    padding: '24px',
+                    border: '1px solid rgba(8, 126, 139, 0.14)',
+                    borderRadius: '16px',
+                    boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                    padding: '22px',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '12px',
+                    gap: '14px',
                   }}
                 >
                   <div
                     style={{
-                      fontFamily: 'var(--typography-label-medium-fontfamily)',
-                      fontSize: 'var(--typography-label-medium-fontsize)',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Pay Fees
+                    <span
+                      className="sp-feature-icon"
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '12px',
+                        backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                        <defs>
+                          <linearGradient id="sp-3d-pay-back" x1="6" y1="8" x2="34" y2="28" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#066a75" />
+                            <stop offset="100%" stopColor="#004f57" />
+                          </linearGradient>
+                          <linearGradient id="sp-3d-pay-front" x1="5" y1="12" x2="35" y2="33" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#2dd4bf" />
+                            <stop offset="100%" stopColor="#087e8b" />
+                          </linearGradient>
+                        </defs>
+                        <rect x="8" y="8" width="26" height="18" rx="4" fill="url(#sp-3d-pay-back)" opacity="0.45" />
+                        <rect x="5" y="13" width="28" height="19" rx="4.5" fill="url(#sp-3d-pay-front)" />
+                        <rect x="5" y="17.5" width="28" height="4" fill="#002a2f" opacity="0.35" />
+                        <rect x="9" y="24" width="6.5" height="4.5" rx="1.2" fill="#fde047" />
+                        <rect x="19" y="25.5" width="9" height="2" rx="1" fill="#ffffff" opacity="0.85" />
+                      </svg>
+                    </span>
+                    <span
+                      className="sp-feature-pill"
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-primary)',
+                        backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                      }}
+                    >
+                      Pay Fees
+                    </span>
                   </div>
-                  <h3
-                    style={{
-                      fontFamily: 'var(--typography-title-large-fontfamily)',
-                      fontSize: 'var(--typography-title-large-fontsize)',
-                      fontWeight: 600,
-                      color: 'var(--color-roles-on-surface)',
-                      margin: 0,
-                    }}
-                  >
-                    Straightforward Fee Payment
-                  </h3>
-                  <p
-                    style={{
-                      fontFamily: 'var(--typography-body-medium-fontfamily)',
-                      fontSize: 'var(--typography-body-medium-fontsize)',
-                      lineHeight: 'var(--typography-body-medium-lineheight)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                    }}
-                  >
-                    Review outstanding balances computed in Nigerian Naira (NGN) and complete payments securely through Flutterwave with server-side verification.
-                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <h3
+                      style={{
+                        fontFamily: 'var(--typography-title-large-fontfamily)',
+                        fontSize: '17px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        margin: 0,
+                      }}
+                    >
+                      Straightforward Fee Payment
+                    </h3>
+                    <p
+                      style={{
+                        fontFamily: 'var(--typography-body-medium-fontfamily)',
+                        fontSize: '13.5px',
+                        lineHeight: 1.55,
+                        color: 'var(--color-roles-on-surface-variant)',
+                        margin: 0,
+                      }}
+                    >
+                      Review outstanding balances computed in Nigerian Naira (NGN) and complete payments securely through Flutterwave with server-side verification.
+                    </p>
+                  </div>
                 </article>
 
                 {/* Ask the Office */}
                 <article
-                  className="sp-card"
+                  className="sp-card sp-feature-card"
                   style={{
                     backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    padding: '24px',
+                    border: '1px solid rgba(8, 126, 139, 0.14)',
+                    borderRadius: '16px',
+                    boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                    padding: '22px',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '12px',
+                    gap: '14px',
                   }}
                 >
                   <div
                     style={{
-                      fontFamily: 'var(--typography-label-medium-fontfamily)',
-                      fontSize: 'var(--typography-label-medium-fontsize)',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Ask the Office
+                    <span
+                      className="sp-feature-icon"
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '12px',
+                        backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                        <defs>
+                          <linearGradient id="sp-3d-support" x1="8" y1="8" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#34d399" />
+                            <stop offset="100%" stopColor="#087e8b" />
+                          </linearGradient>
+                        </defs>
+                        <path d="M9 21v-2a11 11 0 0 1 22 0v2" stroke="#004f57" strokeWidth="3.2" strokeLinecap="round" />
+                        <rect x="6" y="18" width="6.5" height="11" rx="3.2" fill="url(#sp-3d-support)" />
+                        <rect x="27.5" y="18" width="6.5" height="11" rx="3.2" fill="url(#sp-3d-support)" />
+                        <path d="M30.5 27.5v1.5a4.5 4.5 0 0 1-4.5 4.5h-4.5" stroke="#087e8b" strokeWidth="2.5" strokeLinecap="round" />
+                        <rect x="17" y="31.5" width="6" height="3.5" rx="1.75" fill="#004f57" />
+                      </svg>
+                    </span>
+                    <span
+                      className="sp-feature-pill"
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-primary)',
+                        backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                      }}
+                    >
+                      Ask the Office
+                    </span>
                   </div>
-                  <h3
-                    style={{
-                      fontFamily: 'var(--typography-title-large-fontfamily)',
-                      fontSize: 'var(--typography-title-large-fontsize)',
-                      fontWeight: 600,
-                      color: 'var(--color-roles-on-surface)',
-                      margin: 0,
-                    }}
-                  >
-                    Front Desk Human Support
-                  </h3>
-                  <p
-                    style={{
-                      fontFamily: 'var(--typography-body-medium-fontfamily)',
-                      fontSize: 'var(--typography-body-medium-fontsize)',
-                      lineHeight: 'var(--typography-body-medium-lineheight)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                    }}
-                  >
-                    When questions require human review or decisions, route directly to the designated school Front Desk Officer on WhatsApp with prefilled inquiries.
-                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <h3
+                      style={{
+                        fontFamily: 'var(--typography-title-large-fontfamily)',
+                        fontSize: '17px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        margin: 0,
+                      }}
+                    >
+                      Front Desk Human Support
+                    </h3>
+                    <p
+                      style={{
+                        fontFamily: 'var(--typography-body-medium-fontfamily)',
+                        fontSize: '13.5px',
+                        lineHeight: 1.55,
+                        color: 'var(--color-roles-on-surface-variant)',
+                        margin: 0,
+                      }}
+                    >
+                      When questions require human review or decisions, route directly to the designated school Front Desk Officer on WhatsApp with prefilled inquiries.
+                    </p>
+                  </div>
                 </article>
 
                 {/* Privacy & Security Foundation */}
                 <article
-                  className="sp-card"
+                  className="sp-card sp-feature-card"
                   style={{
                     backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    padding: '24px',
+                    border: '1px solid rgba(8, 126, 139, 0.14)',
+                    borderRadius: '16px',
+                    boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                    padding: '22px',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '12px',
+                    gap: '14px',
                   }}
                 >
                   <div
                     style={{
-                      fontFamily: 'var(--typography-label-medium-fontfamily)',
-                      fontSize: 'var(--typography-label-medium-fontsize)',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Built-in Protection
+                    <span
+                      className="sp-feature-icon"
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '12px',
+                        backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                        <defs>
+                          <linearGradient id="sp-3d-lock-body" x1="8" y1="16" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#2dd4bf" />
+                            <stop offset="100%" stopColor="#087e8b" />
+                          </linearGradient>
+                        </defs>
+                        <path d="M14 17v-4a6 6 0 0 1 12 0v4" stroke="#004f57" strokeWidth="3.4" strokeLinecap="round" />
+                        <rect x="8.5" y="17.5" width="23" height="17.5" rx="4.5" fill="#004f57" opacity="0.22" transform="translate(0, 1.5)" />
+                        <rect x="8.5" y="16" width="23" height="17.5" rx="4.5" fill="url(#sp-3d-lock-body)" />
+                        <rect x="10.5" y="17.5" width="19" height="2" rx="1" fill="#ffffff" opacity="0.35" />
+                        <circle cx="20" cy="23.5" r="2.2" fill="#ffffff" />
+                        <rect x="19" y="24.5" width="2" height="4.5" rx="1" fill="#ffffff" />
+                      </svg>
+                    </span>
+                    <span
+                      className="sp-feature-pill"
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-primary)',
+                        backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                      }}
+                    >
+                      Built-in Protection
+                    </span>
                   </div>
-                  <h3
-                    style={{
-                      fontFamily: 'var(--typography-title-large-fontfamily)',
-                      fontSize: 'var(--typography-title-large-fontsize)',
-                      fontWeight: 600,
-                      color: 'var(--color-roles-on-surface)',
-                      margin: 0,
-                    }}
-                  >
-                    Privacy by Design
-                  </h3>
-                  <p
-                    style={{
-                      fontFamily: 'var(--typography-body-medium-fontfamily)',
-                      fontSize: 'var(--typography-body-medium-fontsize)',
-                      lineHeight: 'var(--typography-body-medium-lineheight)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                    }}
-                  >
-                    Public school information and private child records are strictly segregated. Student data is never exposed to AI models and is protected by server-side guardian authorization.
-                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <h3
+                      style={{
+                        fontFamily: 'var(--typography-title-large-fontfamily)',
+                        fontSize: '17px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        margin: 0,
+                      }}
+                    >
+                      Privacy by Design
+                    </h3>
+                    <p
+                      style={{
+                        fontFamily: 'var(--typography-body-medium-fontfamily)',
+                        fontSize: '13.5px',
+                        lineHeight: 1.55,
+                        color: 'var(--color-roles-on-surface-variant)',
+                        margin: 0,
+                      }}
+                    >
+                      Public school information and private child records are strictly segregated. Student data is never exposed to AI models and is protected by server-side guardian authorization.
+                    </p>
+                  </div>
                 </article>
               </div>
             </section>
@@ -1493,171 +2034,421 @@ export default async function HomePage({
               }}
             >
               <div
+                className="sp-access-container"
                 style={{
+                  position: 'relative',
+                  overflow: 'hidden',
                   width: '100%',
+                  boxSizing: 'border-box',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(8, 126, 139, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(8, 126, 139, 0.045) 1px, transparent 1px), linear-gradient(105deg, rgba(8, 126, 139, 0.05) 0%, rgba(8, 126, 139, 0.08) 55%, rgba(8, 126, 139, 0.14) 100%)',
+                  backgroundSize: '44px 44px, 44px 44px, 100% 100%',
+                  border: '1px solid rgba(8, 126, 139, 0.14)',
+                  boxShadow: '0 12px 32px rgba(8, 126, 139, 0.06)',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '24px',
+                  gap: '22px',
                 }}
               >
-                <div style={{ textAlign: 'center' }}>
+                {/* Diagonal layered ribbon accents sweeping from top-right */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    top: '-120px',
+                    right: '175px',
+                    width: '130px',
+                    height: '580px',
+                    borderRadius: '999px',
+                    backgroundColor: 'rgba(8, 126, 139, 0.11)',
+                    transform: 'rotate(42deg)',
+                    pointerEvents: 'none',
+                    zIndex: 0,
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    top: '20px',
+                    right: '-30px',
+                    width: '210px',
+                    height: '580px',
+                    borderRadius: '999px',
+                    backgroundColor: 'rgba(8, 126, 139, 0.16)',
+                    transform: 'rotate(42deg)',
+                    pointerEvents: 'none',
+                    zIndex: 0,
+                  }}
+                />
+
+                {/* Section Header */}
+                <div
+                  style={{
+                    position: 'relative',
+                    zIndex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    textAlign: 'center',
+                    gap: '10px',
+                    maxWidth: '920px',
+                    margin: '0 auto',
+                  }}
+                >
                   <h2
                     id="onboarding-heading"
                     style={{
                       fontFamily: 'var(--typography-headline-small-fontfamily)',
                       fontSize: 'var(--typography-headline-small-fontsize)',
                       fontWeight: 'var(--typography-headline-small-fontweight)',
-                      color: 'var(--color-roles-on-surface)',
+                      color: 'var(--primitives-color-palettes-primary-primary10)',
                       margin: 0,
+                      lineHeight: 1.2,
                     }}
                   >
                     How Parent Access Works
                   </h2>
+
                   <p
                     style={{
                       fontFamily: 'var(--typography-body-medium-fontfamily)',
                       fontSize: 'var(--typography-body-medium-fontsize)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      marginTop: '6px',
+                      lineHeight: 'var(--typography-body-medium-lineheight)',
+                      color: 'var(--color-roles-on-surface)',
+                      margin: 0,
                     }}
                   >
                     Simple registration with secure email verification and school-approved access to your child&apos;s records.
                   </p>
                 </div>
 
+                {/* Three Equal-Width White Step Cards */}
                 <div
                   style={{
+                    position: 'relative',
+                    zIndex: 1,
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                    gap: '16px',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+                    gap: '14px',
                   }}
                 >
+                  {/* Step 1 */}
                   <div
-                    className="sp-card"
+                    className="sp-card sp-feature-card"
                     style={{
                       backgroundColor: 'var(--color-roles-surface)',
-                      border: '1px solid var(--color-roles-outline-color)',
-                      boxShadow: 'var(--effect-soft-shadow)',
-                      padding: '24px',
+                      border: '1px solid rgba(8, 126, 139, 0.14)',
+                      borderRadius: '16px',
+                      boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                      padding: '22px',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '8px',
+                      gap: '14px',
                     }}
                   >
                     <div
                       style={{
-                        fontFamily: 'var(--typography-title-medium-fontfamily)',
-                        fontSize: 'var(--typography-title-medium-fontsize)',
-                        fontWeight: 700,
-                        color: 'var(--color-roles-primary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
                       }}
                     >
-                      1. Register
+                      <span
+                        className="sp-feature-icon"
+                        style={{
+                          width: '48px',
+                          height: '48px',
+                          borderRadius: '12px',
+                          backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                        aria-hidden="true"
+                      >
+                        <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                          <defs>
+                            <linearGradient id="sp-3d-step1" x1="5" y1="8" x2="35" y2="32" gradientUnits="userSpaceOnUse">
+                              <stop offset="0%" stopColor="#2dd4bf" />
+                              <stop offset="100%" stopColor="#087e8b" />
+                            </linearGradient>
+                          </defs>
+                          <rect x="6" y="10" width="28" height="22" rx="5" fill="#004f57" opacity="0.22" transform="translate(0, 2)" />
+                          <rect x="5" y="9" width="28" height="22" rx="5" fill="url(#sp-3d-step1)" />
+                          <rect x="7" y="10" width="24" height="2" rx="1" fill="#ffffff" opacity="0.35" />
+                          <circle cx="13.5" cy="17.5" r="3" fill="#ffffff" />
+                          <path d="M9.5 26c.7-2.2 2.2-3.2 4-3.2s3.3 1 4 3.2" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
+                          <rect x="21" y="15.5" width="8" height="2.2" rx="1.1" fill="#ffffff" />
+                          <rect x="21" y="20.5" width="6" height="2.2" rx="1.1" fill="#ffffff" opacity="0.85" />
+                        </svg>
+                      </span>
+                      <span
+                        className="sp-feature-pill"
+                        style={{
+                          padding: '3px 10px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: 'var(--color-roles-primary)',
+                          backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                        }}
+                      >
+                        Step 01
+                      </span>
                     </div>
-                    <p
-                      style={{
-                        fontFamily: 'var(--typography-body-medium-fontfamily)',
-                        fontSize: 'var(--typography-body-medium-fontsize)',
-                        lineHeight: 'var(--typography-body-medium-lineheight)',
-                        color: 'var(--color-roles-on-surface-variant)',
-                        margin: 0,
-                      }}
-                    >
-                      Create your parent account using your name, email address, and password. Provide your child&apos;s official Student Number to identify the correct student.
-                    </p>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div
+                        style={{
+                          fontFamily: 'var(--typography-title-medium-fontfamily)',
+                          fontSize: '16.5px',
+                          fontWeight: 700,
+                          color: 'var(--color-roles-on-surface)',
+                        }}
+                      >
+                        1. Register
+                      </div>
+                      <p
+                        style={{
+                          fontFamily: 'var(--typography-body-medium-fontfamily)',
+                          fontSize: '13.5px',
+                          lineHeight: 1.55,
+                          color: 'var(--color-roles-on-surface-variant)',
+                          margin: 0,
+                        }}
+                      >
+                        Create your parent account using your name, email address, and password. Provide your child&apos;s official Student Number to identify the correct student.
+                      </p>
+                    </div>
                   </div>
 
+                  {/* Step 2 */}
                   <div
-                    className="sp-card"
+                    className="sp-card sp-feature-card"
                     style={{
                       backgroundColor: 'var(--color-roles-surface)',
-                      border: '1px solid var(--color-roles-outline-color)',
-                      boxShadow: 'var(--effect-soft-shadow)',
-                      padding: '24px',
+                      border: '1px solid rgba(8, 126, 139, 0.14)',
+                      borderRadius: '16px',
+                      boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                      padding: '22px',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '8px',
+                      gap: '14px',
                     }}
                   >
                     <div
                       style={{
-                        fontFamily: 'var(--typography-title-medium-fontfamily)',
-                        fontSize: 'var(--typography-title-medium-fontsize)',
-                        fontWeight: 700,
-                        color: 'var(--color-roles-primary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
                       }}
                     >
-                      2. Verify Email
+                      <span
+                        className="sp-feature-icon"
+                        style={{
+                          width: '48px',
+                          height: '48px',
+                          borderRadius: '12px',
+                          backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                        aria-hidden="true"
+                      >
+                        <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                          <defs>
+                            <linearGradient id="sp-3d-step2" x1="5" y1="9" x2="33" y2="31" gradientUnits="userSpaceOnUse">
+                              <stop offset="0%" stopColor="#38bdf8" />
+                              <stop offset="100%" stopColor="#087e8b" />
+                            </linearGradient>
+                          </defs>
+                          <rect x="6" y="10" width="26" height="20" rx="4.5" fill="#004f57" opacity="0.22" transform="translate(0, 2)" />
+                          <rect x="5" y="9" width="26" height="20" rx="4.5" fill="url(#sp-3d-step2)" />
+                          <path d="M6.5 11.5 18 19.5l11.5-8" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                          <circle cx="29" cy="26" r="6" fill="#22c55e" stroke="#ffffff" strokeWidth="1.5" />
+                          <path d="m26.5 26 1.7 1.7 3.3-3.3" stroke="#ffffff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
+                      <span
+                        className="sp-feature-pill"
+                        style={{
+                          padding: '3px 10px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: 'var(--color-roles-primary)',
+                          backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                        }}
+                      >
+                        Step 02
+                      </span>
                     </div>
-                    <p
-                      style={{
-                        fontFamily: 'var(--typography-body-medium-fontfamily)',
-                        fontSize: 'var(--typography-body-medium-fontsize)',
-                        lineHeight: 'var(--typography-body-medium-lineheight)',
-                        color: 'var(--color-roles-on-surface-variant)',
-                        margin: 0,
-                      }}
-                    >
-                      Confirm your email address using the secure, single-use verification link sent to your inbox.
-                    </p>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div
+                        style={{
+                          fontFamily: 'var(--typography-title-medium-fontfamily)',
+                          fontSize: '16.5px',
+                          fontWeight: 700,
+                          color: 'var(--color-roles-on-surface)',
+                        }}
+                      >
+                        2. Verify Email
+                      </div>
+                      <p
+                        style={{
+                          fontFamily: 'var(--typography-body-medium-fontfamily)',
+                          fontSize: '13.5px',
+                          lineHeight: 1.55,
+                          color: 'var(--color-roles-on-surface-variant)',
+                          margin: 0,
+                        }}
+                      >
+                        Confirm your email address using the secure, single-use verification link sent to your inbox.
+                      </p>
+                    </div>
                   </div>
 
+                  {/* Step 3 */}
                   <div
-                    className="sp-card"
+                    className="sp-card sp-feature-card"
                     style={{
                       backgroundColor: 'var(--color-roles-surface)',
-                      border: '1px solid var(--color-roles-outline-color)',
-                      boxShadow: 'var(--effect-soft-shadow)',
-                      padding: '24px',
+                      border: '1px solid rgba(8, 126, 139, 0.14)',
+                      borderRadius: '16px',
+                      boxShadow: '0 4px 16px rgba(0, 42, 47, 0.04)',
+                      padding: '22px',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '8px',
+                      gap: '14px',
                     }}
                   >
                     <div
                       style={{
-                        fontFamily: 'var(--typography-title-medium-fontfamily)',
-                        fontSize: 'var(--typography-title-medium-fontsize)',
-                        fontWeight: 700,
-                        color: 'var(--color-roles-primary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
                       }}
                     >
-                      3. School Approval
+                      <span
+                        className="sp-feature-icon"
+                        style={{
+                          width: '48px',
+                          height: '48px',
+                          borderRadius: '12px',
+                          backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                        aria-hidden="true"
+                      >
+                        <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                          <defs>
+                            <linearGradient id="sp-3d-step3" x1="8" y1="6" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+                              <stop offset="0%" stopColor="#34d399" />
+                              <stop offset="100%" stopColor="#087e8b" />
+                            </linearGradient>
+                          </defs>
+                          <path d="M20 7.5 8.5 12v9c0 7.6 4.9 13.6 11.5 15.5 6.6-1.9 11.5-7.9 11.5-15.5v-9L20 7.5z" fill="#004f57" opacity="0.22" transform="translate(0, 2)" />
+                          <path d="M20 5.5 8.5 10v9c0 7.6 4.9 13.6 11.5 15.5 6.6-1.9 11.5-7.9 11.5-15.5v-9L20 5.5z" fill="url(#sp-3d-step3)" />
+                          <path d="M14.5 19.5 18.2 23.2 26 15.5" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
+                      <span
+                        className="sp-feature-pill"
+                        style={{
+                          padding: '3px 10px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: 'var(--color-roles-primary)',
+                          backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                        }}
+                      >
+                        Step 03
+                      </span>
                     </div>
-                    <p
-                      style={{
-                        fontFamily: 'var(--typography-body-medium-fontfamily)',
-                        fontSize: 'var(--typography-body-medium-fontsize)',
-                        lineHeight: 'var(--typography-body-medium-lineheight)',
-                        color: 'var(--color-roles-on-surface-variant)',
-                        margin: 0,
-                      }}
-                    >
-                      The school verifies your request and confirms your relationship with the student before granting access to your child&apos;s records.
-                    </p>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div
+                        style={{
+                          fontFamily: 'var(--typography-title-medium-fontfamily)',
+                          fontSize: '16.5px',
+                          fontWeight: 700,
+                          color: 'var(--color-roles-on-surface)',
+                        }}
+                      >
+                        3. School Approval
+                      </div>
+                      <p
+                        style={{
+                          fontFamily: 'var(--typography-body-medium-fontfamily)',
+                          fontSize: '13.5px',
+                          lineHeight: 1.55,
+                          color: 'var(--color-roles-on-surface-variant)',
+                          margin: 0,
+                        }}
+                      >
+                        The school verifies your request and confirms your relationship with the student before granting access to your child&apos;s records.
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                <div style={{ textAlign: 'center', marginTop: '12px' }}>
+                <div
+                  style={{
+                    position: 'relative',
+                    zIndex: 1,
+                    marginTop: '4px',
+                    display: 'flex',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Link
                     href="/auth?view=register"
-                    className="sp-btn-primary"
+                    className="sp-cta-interactive"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
+                      gap: '10px',
                       backgroundColor: 'var(--color-roles-primary)',
                       color: 'var(--color-roles-on-primary)',
                       fontFamily: 'var(--typography-label-large-fontfamily)',
                       fontSize: 'var(--typography-label-large-fontsize)',
                       fontWeight: 600,
-                      padding: '12px 24px',
-                      boxShadow: 'var(--effect-soft-shadow)',
+                      padding: '10px 10px 10px 22px',
+                      boxShadow: '0 6px 16px rgba(8, 126, 139, 0.18)',
                       textDecoration: 'none',
-                      borderRadius: '0.5rem',
+                      borderRadius: '999px',
                     }}
                   >
-                    Get Started &rarr;
+                    <span>Get Started</span>
+                    <span className="sp-cta-arrow" aria-hidden="true">
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                        <polyline points="12 5 19 12 12 19" />
+                      </svg>
+                    </span>
                   </Link>
                 </div>
               </div>
@@ -1707,98 +2498,7 @@ export default async function HomePage({
                   </p>
                 </div>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
-                    width: '100%',
-                  }}
-                >
-                  <details className="sp-faq-item">
-                    <summary className="sp-faq-summary">
-                      <span>Who can register on SchoolPass?</span>
-                      <svg
-                        className="sp-faq-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
-                    </summary>
-                    <p className="sp-faq-content">
-                      SchoolPass is designed for parents and legal guardians of students enrolled at the school. Any parent or guardian can create an account using their name and email address to request access to their child&apos;s records.
-                    </p>
-                  </details>
-
-                  <details className="sp-faq-item">
-                    <summary className="sp-faq-summary">
-                      <span>What is a Student Number?</span>
-                      <svg
-                        className="sp-faq-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
-                    </summary>
-                    <p className="sp-faq-content">
-                      A Student Number is your child&apos;s official school identification number (for example, SP-2026-0001). It is used to identify the correct student and link your parent account to their verified school records.
-                    </p>
-                  </details>
-
-                  <details className="sp-faq-item">
-                    <summary className="sp-faq-summary">
-                      <span>How long does school approval take?</span>
-                      <svg
-                        className="sp-faq-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
-                    </summary>
-                    <p className="sp-faq-content">
-                      After you submit your registration and verify your email, school staff review the linking request to confirm your relationship with the student before granting access. Approval is handled directly by school staff during regular school hours to protect student data.
-                    </p>
-                  </details>
-
-                  <details className="sp-faq-item">
-                    <summary className="sp-faq-summary">
-                      <span>What happens if I cannot find my Student Number?</span>
-                      <svg
-                        className="sp-faq-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
-                    </summary>
-                    <p className="sp-faq-content">
-                      If you cannot locate your child&apos;s Student Number, please contact the school Front Desk. School staff can look up and confirm the official Student Number for verified parents and guardians.
-                    </p>
-                  </details>
-                </div>
+                <LandingFaqAccordion />
               </div>
             </section>
           </>
@@ -1806,90 +2506,232 @@ export default async function HomePage({
       </main>
 
       {/* ========================================================
-          3. FOOTER (Strict Alignment to Header Margins)
+          3. FOOTER (Full-Bleed Band with Aligned Inner Container)
           ======================================================== */}
       <footer
         style={{
-          width: '100%',
-          borderTop: '1px solid var(--color-roles-outline-variant)',
-          padding: '32px 0',
+          width: '100vw',
+          marginLeft: 'calc(50% - 50vw)',
+          backgroundColor: 'rgba(8, 126, 139, 0.035)',
+          borderTop: '1px solid rgba(8, 126, 139, 0.06)',
+          padding: '44px 0 30px 0',
           boxSizing: 'border-box',
+          marginTop: '16px',
         }}
       >
         <div
           style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px',
+            maxWidth: '1040px',
+            margin: '0 auto',
+            padding: '0 20px',
             width: '100%',
+            boxSizing: 'border-box',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '28px',
           }}
         >
-          <div>
-            <Link
-              href="/"
-              className="sp-text-link"
-              style={{ textDecoration: 'none' }}
-              aria-label="SchoolPass home"
-            >
-              <span
-                style={{
-                  fontFamily: 'var(--typography-title-medium-fontfamily)',
-                  fontSize: 'var(--typography-title-medium-fontsize)',
-                  fontWeight: 700,
-                  color: 'var(--color-roles-primary)',
-                }}
-              >
-                SchoolPass
-              </span>
-            </Link>
-            <p
-              style={{
-                fontFamily: 'var(--typography-body-small-fontfamily)',
-                fontSize: 'var(--typography-body-small-fontsize)',
-                color: 'var(--color-roles-on-surface-variant)',
-                marginTop: '4px',
-                margin: 0,
-              }}
-            >
-              The school&apos;s answers. Your child&apos;s records. One place.
-            </p>
-          </div>
-
-          <nav
-            aria-label="Footer legal and policy navigation"
+          {/* Top Row: Brand & Link Groups */}
+          <div
             style={{
               display: 'flex',
-              gap: '20px',
-              fontFamily: 'var(--typography-label-large-fontfamily)',
-              fontSize: 'var(--typography-label-large-fontsize)',
-              fontWeight: 500,
+              flexWrap: 'wrap',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: '32px',
+              width: '100%',
             }}
           >
-            <Link
-              href="/?view=privacy"
-              className="sp-text-link"
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxWidth: '340px' }}>
+              <Link
+                href="/"
+                className="sp-text-link"
+                style={{
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  alignSelf: 'flex-start',
+                }}
+                aria-label="SchoolPass home"
+              >
+                <span
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '8px',
+                    backgroundColor: 'var(--color-roles-primary)',
+                    color: 'var(--color-roles-on-primary)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                  aria-hidden="true"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                  </svg>
+                </span>
+                <span
+                  style={{
+                    fontFamily: 'var(--typography-title-medium-fontfamily)',
+                    fontSize: '18px',
+                    fontWeight: 700,
+                    color: 'var(--color-roles-primary)',
+                    letterSpacing: '-0.01em',
+                  }}
+                >
+                  SchoolPass
+                </span>
+              </Link>
+              <p
+                style={{
+                  fontFamily: 'var(--typography-body-small-fontfamily)',
+                  fontSize: '13.5px',
+                  lineHeight: 1.5,
+                  color: 'var(--color-roles-on-surface-variant)',
+                  margin: 0,
+                }}
+              >
+                The school&apos;s answers. Your child&apos;s records. One place.
+              </p>
+            </div>
+
+            <div
               style={{
-                color: currentView === 'privacy' ? 'var(--color-roles-primary)' : 'var(--color-roles-on-surface-variant)',
-                textDecoration: 'none',
-                fontWeight: currentView === 'privacy' ? 700 : 500,
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '44px',
               }}
             >
-              Privacy Policy
-            </Link>
-            <Link
-              href="/?view=terms"
-              className="sp-text-link"
-              style={{
-                color: currentView === 'terms' ? 'var(--color-roles-primary)' : 'var(--color-roles-on-surface-variant)',
-                textDecoration: 'none',
-                fontWeight: currentView === 'terms' ? 700 : 500,
-              }}
-            >
-              Terms of Service
-            </Link>
-          </nav>
+              {/* Portal Links */}
+              <nav
+                aria-label="Footer portal navigation"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    color: 'var(--color-roles-on-surface)',
+                  }}
+                >
+                  Portal
+                </span>
+                <Link
+                  href="/auth?view=login"
+                  className="sp-text-link"
+                  style={{
+                    fontSize: '13.5px',
+                    fontWeight: 500,
+                    color: 'var(--color-roles-on-surface-variant)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/auth?view=register"
+                  className="sp-text-link"
+                  style={{
+                    fontSize: '13.5px',
+                    fontWeight: 500,
+                    color: 'var(--color-roles-on-surface-variant)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  Register
+                </Link>
+              </nav>
+
+              {/* Legal Links */}
+              <nav
+                aria-label="Footer legal and policy navigation"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    color: 'var(--color-roles-on-surface)',
+                  }}
+                >
+                  Legal
+                </span>
+                <Link
+                  href="/?view=privacy"
+                  className="sp-text-link"
+                  style={{
+                    fontSize: '13.5px',
+                    color:
+                      currentView === 'privacy'
+                        ? 'var(--color-roles-primary)'
+                        : 'var(--color-roles-on-surface-variant)',
+                    textDecoration: 'none',
+                    fontWeight: currentView === 'privacy' ? 700 : 500,
+                  }}
+                >
+                  Privacy Policy
+                </Link>
+                <Link
+                  href="/?view=terms"
+                  className="sp-text-link"
+                  style={{
+                    fontSize: '13.5px',
+                    color:
+                      currentView === 'terms'
+                        ? 'var(--color-roles-primary)'
+                        : 'var(--color-roles-on-surface-variant)',
+                    textDecoration: 'none',
+                    fontWeight: currentView === 'terms' ? 700 : 500,
+                  }}
+                >
+                  Terms of Service
+                </Link>
+              </nav>
+            </div>
+          </div>
+
+          {/* Bottom Bar */}
+          <div
+            style={{
+              borderTop: '1px solid rgba(8, 126, 139, 0.06)',
+              paddingTop: '20px',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              fontSize: '12.5px',
+              color: 'var(--color-roles-on-surface-variant)',
+            }}
+          >
+            <span>&copy; {new Date().getFullYear()} SchoolPass. All rights reserved.</span>
+            <span>Private school parent portal &middot; NDPA 2023 compliant</span>
+          </div>
         </div>
       </footer>
 

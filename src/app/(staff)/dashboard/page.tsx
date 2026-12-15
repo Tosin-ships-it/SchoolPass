@@ -4,17 +4,22 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession, assertFrontDeskAccess, getIntendingStudents } from '@/lib/auth';
 import { getAcademicCalendar } from '@/lib/attendance/calendar';
+import { getLagosTodayIso, loadAttendanceSheet } from '@/lib/attendance/records';
 import { getCalendarDateUtc, isSchoolDay } from '@/lib/arrival/checkinService';
 import { loadFeeDirectory } from '@/lib/payments/offline';
 import { prisma } from '@/lib/db';
 import { StaffNav } from './StaffNav';
 import {
   computeAdminOverviewMetrics,
+  computeFrontDeskOverviewMetrics,
   formatNgnAmount,
   type AdminOverviewMetrics,
+  type FrontDeskOverviewMetrics,
 } from './overviewMetrics';
 import {
   loadAdminRecentActivity,
+  loadFrontDeskRecentActivity,
+  loadTeachingStaffRecentActivity,
   type AdminRecentActivityItem,
 } from './recentActivity';
 import { DashboardArrivalCodePanel } from './DashboardArrivalCodePanel';
@@ -31,7 +36,7 @@ export default async function StaffDashboardPage() {
   const session = await getSession();
 
   if (!session || (session.role !== 'staff' && session.role !== 'admin')) {
-    redirect('/auth/staff-login?returnUrl=/dashboard');
+    redirect('/auth?view=login&returnUrl=/dashboard');
   }
 
   const frontDeskAccess = await assertFrontDeskAccess();
@@ -54,6 +59,19 @@ export default async function StaffDashboardPage() {
     feeCollectionsTotal: 0,
     outstandingFeesTotal: 0,
     studentsWithOutstandingCount: 0,
+  };
+  let frontDeskOverview: FrontDeskOverviewMetrics = {
+    prospectiveStudentsCount: 0,
+    pendingGuardianLinksCount: 0,
+    todaysGateArrivalsCount: 0,
+    todaysStudentIntakeCount: 0,
+  };
+  let teachingOverview = {
+    totalStudents: 0,
+    presentCount: 0,
+    absentCount: 0,
+    unresolvedCount: 0,
+    todayArrivedCount: 0,
   };
 
   try {
@@ -271,37 +289,65 @@ export default async function StaffDashboardPage() {
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
     } else if (isFrontDesk) {
-      const [allIntending, linksCount] = await Promise.all([
-        getIntendingStudents().catch(() => []),
+      const todayUtc = getCalendarDateUtc();
+      const [allIntending, linksCount, enrolledStudents, todayArrivals, fdActivity] =
+        await Promise.all([
+          getIntendingStudents().catch(() => []),
+          prisma.studentLinkRequest
+            .count({ where: { status: 'PENDING' } })
+            .catch(() => 0),
+          prisma.student
+            .findMany({ where: { leftAt: null }, select: { studentNumber: true } })
+            .catch(() => []),
+          prisma.arrivalConfirmation
+            .findMany({
+              where: { date: todayUtc, status: 'CONFIRMED' },
+              select: { studentId: true, status: true },
+            })
+            .catch(() => []),
+          loadFrontDeskRecentActivity(30).catch(() => []),
+        ]);
+
+      const enrolledNumbers = new Set(enrolledStudents.map((s) => s.studentNumber));
+      frontDeskOverview = computeFrontDeskOverviewMetrics({
+        intendingStudents: allIntending,
+        enrolledStudentNumbers: enrolledNumbers,
+        pendingLinksCount: linksCount,
+        todayArrivalConfirmations: todayArrivals,
+        todayDateUtcMs: todayUtc.getTime(),
+      });
+      intendingStudentsCount = frontDeskOverview.prospectiveStudentsCount;
+      pendingLinksCount = frontDeskOverview.pendingGuardianLinksCount;
+      recentActivity = fdActivity;
+    } else {
+      const todayUtc = getCalendarDateUtc();
+      const [linksCount, attendanceSheet, todayArrivals, teachingActivity] = await Promise.all([
         prisma.studentLinkRequest
           .count({ where: { status: 'PENDING' } })
           .catch(() => 0),
+        loadAttendanceSheet({ dateIso: getLagosTodayIso() }).catch(() => null),
+        prisma.arrivalConfirmation
+          .findMany({
+            where: { date: todayUtc, status: 'CONFIRMED' },
+            select: { studentId: true },
+          })
+          .catch(() => []),
+        loadTeachingStaffRecentActivity(30).catch(() => []),
       ]);
-      const enrolledNumbers = new Set(
-        (
-          await prisma.student
-            .findMany({ select: { studentNumber: true } })
-            .catch(() => [])
-        ).map((s) => s.studentNumber)
-      );
-      intendingStudentsCount = allIntending.filter(
-        (it) => !enrolledNumbers.has(it.studentNumber)
-      ).length;
       pendingLinksCount = linksCount;
-    } else {
-      pendingLinksCount = await prisma.studentLinkRequest
-        .count({ where: { status: 'PENDING' } })
-        .catch(() => 0);
+      const uniqueArrivedIds = new Set(todayArrivals.map((a) => a.studentId));
+      teachingOverview = {
+        totalStudents: attendanceSheet?.counts.total ?? 0,
+        presentCount: attendanceSheet?.counts.present ?? 0,
+        absentCount: attendanceSheet?.counts.absent ?? 0,
+        unresolvedCount: attendanceSheet?.counts.unresolved ?? 0,
+        todayArrivedCount: uniqueArrivedIds.size,
+      };
+      recentActivity = teachingActivity;
     }
   } catch {
     // Graceful fallback for database read issues
   }
-
-  const roleTitle = isAdmin
-    ? 'School Administrator'
-    : isFrontDesk
-      ? 'Front Desk Officer'
-      : 'Teaching Staff';
 
   const roleBadgeText = isAdmin
     ? 'Administrator'
@@ -312,8 +358,8 @@ export default async function StaffDashboardPage() {
   const roleDescription = isAdmin
     ? 'Executive school administration, fee ledger control, academic calendar, and staff access management.'
     : isFrontDesk
-      ? 'Front-desk operations, prospective student intake, student number generation, and student fee lookup.'
-      : 'Classroom attendance recording, gate arrival codes, and parent link verification.';
+      ? 'Manage student intake, guardian verification, gate arrivals, and front-desk enquiries.'
+      : 'Daily student attendance recording, gate arrival code display, and guardian verification.';
 
   const currentTermName =
     calendar?.terms.find((t) => t.termId === calendar.currentTermId)?.name ||
@@ -355,103 +401,39 @@ export default async function StaffDashboardPage() {
         {/* ========================================================
             2. WELCOME & ROLE CONTEXT BANNER
             ======================================================== */}
-        {isAdmin ? (
-          <section
-            aria-labelledby="staff-welcome-heading"
+        <section
+          aria-labelledby="staff-welcome-heading"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+          }}
+        >
+          <h1
+            id="staff-welcome-heading"
             style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '4px',
+              fontFamily: 'var(--typography-headline-small-fontfamily)',
+              fontSize: 'var(--typography-headline-small-fontsize)',
+              fontWeight: 700,
+              color: 'var(--color-roles-on-surface)',
+              margin: 0,
             }}
           >
-            <h1
-              id="staff-welcome-heading"
-              style={{
-                fontFamily: 'var(--typography-headline-small-fontfamily)',
-                fontSize: 'var(--typography-headline-small-fontsize)',
-                fontWeight: 700,
-                color: 'var(--color-roles-on-surface)',
-                margin: 0,
-              }}
-            >
-              Welcome, {session.user.name}
-            </h1>
-            <p
-              style={{
-                fontFamily: 'var(--typography-body-medium-fontfamily)',
-                fontSize: 'var(--typography-body-medium-fontsize)',
-                color: 'var(--color-roles-on-surface-variant)',
-                margin: '4px 0 0',
-              }}
-            >
-              Your school&apos;s operational overview, administration and management.
-            </p>
-          </section>
-        ) : (
-          <section
-            aria-labelledby="staff-welcome-heading"
+            Welcome, {session.user.name}
+          </h1>
+          <p
             style={{
-              backgroundColor: 'var(--color-roles-surface)',
-              border: '1px solid var(--color-roles-outline-color)',
-              boxShadow: 'var(--effect-soft-shadow)',
-              borderRadius: '8px',
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
+              fontFamily: 'var(--typography-body-medium-fontfamily)',
+              fontSize: 'var(--typography-body-medium-fontsize)',
+              color: 'var(--color-roles-on-surface-variant)',
+              margin: '4px 0 0',
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-start',
-                flexWrap: 'wrap',
-                gap: '10px',
-              }}
-            >
-              <div>
-                <h1
-                  id="staff-welcome-heading"
-                  style={{
-                    fontFamily: 'var(--typography-headline-small-fontfamily)',
-                    fontSize: 'var(--typography-headline-small-fontsize)',
-                    fontWeight: 700,
-                    color: 'var(--color-roles-on-surface)',
-                    margin: 0,
-                  }}
-                >
-                  {isFrontDesk ? 'Front Desk Dashboard' : 'Staff Dashboard'}
-                </h1>
-                <p
-                  style={{
-                    fontFamily: 'var(--typography-body-medium-fontfamily)',
-                    fontSize: 'var(--typography-body-medium-fontsize)',
-                    color: 'var(--color-roles-on-surface-variant)',
-                    margin: '4px 0 0',
-                  }}
-                >
-                  Signed in as <strong>{session.user.name}</strong> ({session.user.email}) &bull;{' '}
-                  <span style={{ fontWeight: 600, color: 'var(--color-roles-primary)' }}>
-                    {roleTitle}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            <p
-              style={{
-                fontFamily: 'var(--typography-body-small-fontfamily)',
-                fontSize: 'var(--typography-body-small-fontsize)',
-                color: 'var(--color-roles-on-surface-variant)',
-                margin: '4px 0 0',
-                lineHeight: 1.5,
-              }}
-            >
-              {roleDescription}
-            </p>
-          </section>
-        )}
+            {isAdmin
+              ? 'Your school\u2019s operational overview, administration and management.'
+              : roleDescription}
+          </p>
+        </section>
 
         {/* ========================================================
             3. OPERATIONAL OVERVIEW SUMMARY (VERIFIED DATA ONLY)
@@ -1120,48 +1102,99 @@ export default async function StaffDashboardPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
                 gap: '12px',
               }}
             >
-              {/* Student Intake */}
+              {/* 1. Prospective Students */}
               <div
                 style={{
                   padding: '16px',
                   backgroundColor: 'var(--color-roles-surface)',
                   border: '1px solid var(--color-roles-outline-color)',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   boxShadow: 'var(--effect-soft-shadow)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  gap: '8px',
+                  gap: '12px',
                 }}
               >
-                <div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div
                     style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Prospective Intake
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      Prospective Students
+                    </span>
+                    <span
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(2, 132, 199, 0.1)',
+                        color: '#0284c7',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="8.5" cy="7" r="4" />
+                        <line x1="20" y1="8" x2="20" y2="14" />
+                        <line x1="23" y1="11" x2="17" y2="11" />
+                      </svg>
+                    </span>
                   </div>
-                  <div style={{ fontSize: '18px', fontWeight: 700, marginTop: '2px' }}>
-                    {intendingStudentsCount} Registered
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      marginTop: '2px',
-                    }}
-                  >
-                    Pre-admission ID assignment
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {frontDeskOverview.prospectiveStudentsCount} Awaiting
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        marginTop: '3px',
+                      }}
+                    >
+                      Awaiting formal admission
+                    </div>
                   </div>
                 </div>
+
                 <Link
                   href="/students"
                   style={{
@@ -1171,100 +1204,105 @@ export default async function StaffDashboardPage() {
                     textDecoration: 'none',
                   }}
                 >
-                  Register Student &rarr;
+                  View Intake &rarr;
                 </Link>
               </div>
 
-              {/* Fee Balance Directory */}
+              {/* 2. Guardian Queue */}
               <div
                 style={{
                   padding: '16px',
                   backgroundColor: 'var(--color-roles-surface)',
                   border: '1px solid var(--color-roles-outline-color)',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   boxShadow: 'var(--effect-soft-shadow)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  gap: '8px',
+                  gap: '12px',
                 }}
               >
-                <div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div
                     style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Student Fee Directory
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      Guardian Queue
+                    </span>
+                    <span
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '8px',
+                        backgroundColor:
+                          frontDeskOverview.pendingGuardianLinksCount > 0
+                            ? 'rgba(230, 81, 0, 0.1)'
+                            : 'rgba(46, 125, 50, 0.1)',
+                        color:
+                          frontDeskOverview.pendingGuardianLinksCount > 0 ? '#e65100' : '#2e7d32',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                      </svg>
+                    </span>
                   </div>
-                  <div style={{ fontSize: '16px', fontWeight: 700, marginTop: '2px' }}>
-                    Directory Lookup
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      marginTop: '2px',
-                    }}
-                  >
-                    Read-only balance inquiries
-                  </div>
-                </div>
-                <Link
-                  href="/payments"
-                  style={{
-                    fontSize: '12px',
-                    color: 'var(--color-roles-primary)',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Lookup Balance &rarr;
-                </Link>
-              </div>
 
-              {/* Guardian Links Queue */}
-              <div
-                style={{
-                  padding: '16px',
-                  backgroundColor: 'var(--color-roles-surface)',
-                  border: '1px solid var(--color-roles-outline-color)',
-                  borderRadius: '8px',
-                  boxShadow: 'var(--effect-soft-shadow)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Guardian Verification
-                  </div>
-                  <div style={{ fontSize: '18px', fontWeight: 700, marginTop: '2px' }}>
-                    {pendingLinksCount} Pending
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: pendingLinksCount > 0 ? '#e65100' : '#2e7d32',
-                      fontWeight: 600,
-                      marginTop: '2px',
-                    }}
-                  >
-                    {pendingLinksCount > 0 ? 'Awaiting verification' : 'Queue clear'}
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {frontDeskOverview.pendingGuardianLinksCount} Pending
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color:
+                          frontDeskOverview.pendingGuardianLinksCount > 0 ? '#e65100' : '#2e7d32',
+                        fontWeight: 600,
+                        marginTop: '3px',
+                      }}
+                    >
+                      {frontDeskOverview.pendingGuardianLinksCount > 0
+                        ? 'Awaiting verification'
+                        : 'Queue clear'}
+                    </div>
                   </div>
                 </div>
+
                 <Link
                   href="/guardian-links"
                   style={{
@@ -1274,59 +1312,224 @@ export default async function StaffDashboardPage() {
                     textDecoration: 'none',
                   }}
                 >
-                  Verify Links &rarr;
+                  Review Guardian Links &rarr;
                 </Link>
               </div>
-            </div>
-          )}
 
-          {/* TEACHING STAFF OPERATIONAL OVERVIEW (2 Cards) */}
-          {isGeneralStaff && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '12px',
-              }}
-            >
-              {/* Daily Attendance */}
+              {/* 3. Today's Gate Arrivals */}
               <div
                 style={{
                   padding: '16px',
                   backgroundColor: 'var(--color-roles-surface)',
                   border: '1px solid var(--color-roles-outline-color)',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   boxShadow: 'var(--effect-soft-shadow)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  gap: '8px',
+                  gap: '12px',
                 }}
               >
-                <div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div
                     style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Classroom Operations
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      Today&apos;s Gate Arrivals
+                    </span>
+                    <span
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(13, 148, 136, 0.1)',
+                        color: '#0f766e',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M9 12l2 2 4-4" />
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      </svg>
+                    </span>
                   </div>
-                  <div style={{ fontSize: '16px', fontWeight: 700, marginTop: '2px' }}>
-                    Daily Attendance Entry
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      marginTop: '2px',
-                    }}
-                  >
-                    Mark morning student attendance
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {frontDeskOverview.todaysGateArrivalsCount} Confirmed
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: !isSchoolDayToday
+                          ? '#b45309'
+                          : 'var(--color-roles-on-surface-variant)',
+                        fontWeight: !isSchoolDayToday ? 600 : 400,
+                        marginTop: '3px',
+                      }}
+                    >
+                      {!isSchoolDayToday
+                        ? 'No school today (weekend)'
+                        : frontDeskOverview.todaysGateArrivalsCount === 0
+                          ? 'No gate arrivals confirmed yet'
+                          : 'Parent arrival confirmations today'}
+                    </div>
                   </div>
                 </div>
+
+                <Link
+                  href="/arrival-code"
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--color-roles-primary)',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  View Arrivals &rarr;
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* TEACHING STAFF OPERATIONAL OVERVIEW (3 Cards) */}
+          {isGeneralStaff && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gap: '12px',
+              }}
+            >
+              {/* 1. Today's Attendance */}
+              <div
+                style={{
+                  padding: '16px',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  borderRadius: '10px',
+                  boxShadow: 'var(--effect-soft-shadow)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      Today&apos;s Attendance
+                    </span>
+                    <span
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        color: '#4f46e5',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M9 11l3 3L22 4" />
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                      </svg>
+                    </span>
+                  </div>
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {teachingOverview.presentCount} / {teachingOverview.totalStudents}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: !isSchoolDayToday
+                          ? '#b45309'
+                          : 'var(--color-roles-on-surface-variant)',
+                        fontWeight: !isSchoolDayToday ? 600 : 400,
+                        marginTop: '3px',
+                      }}
+                    >
+                      {!isSchoolDayToday
+                        ? 'No school today (weekend)'
+                        : teachingOverview.totalStudents === 0
+                          ? 'No active students'
+                          : teachingOverview.unresolvedCount > 0
+                            ? `${teachingOverview.unresolvedCount} unresolved · ${teachingOverview.absentCount} absent`
+                            : `All students resolved · ${teachingOverview.absentCount} absent`}
+                    </div>
+                  </div>
+                </div>
+
                 <Link
                   href="/attendance"
                   style={{
@@ -1336,49 +1539,208 @@ export default async function StaffDashboardPage() {
                     textDecoration: 'none',
                   }}
                 >
-                  Open Attendance &rarr;
+                  Record Attendance &rarr;
                 </Link>
               </div>
 
-              {/* Guardian Verification Queue */}
+              {/* 2. Today's Gate Arrivals */}
               <div
                 style={{
                   padding: '16px',
                   backgroundColor: 'var(--color-roles-surface)',
                   border: '1px solid var(--color-roles-outline-color)',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   boxShadow: 'var(--effect-soft-shadow)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  gap: '8px',
+                  gap: '12px',
                 }}
               >
-                <div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div
                     style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                     }}
                   >
-                    Guardian Verification
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      Today&apos;s Gate Arrivals
+                    </span>
+                    <span
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(13, 148, 136, 0.1)',
+                        color: '#0f766e',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M9 12l2 2 4-4" />
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      </svg>
+                    </span>
                   </div>
-                  <div style={{ fontSize: '18px', fontWeight: 700, marginTop: '2px' }}>
-                    {pendingLinksCount} Pending
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      color: pendingLinksCount > 0 ? '#e65100' : '#2e7d32',
-                      fontWeight: 600,
-                      marginTop: '2px',
-                    }}
-                  >
-                    {pendingLinksCount > 0 ? 'Awaiting verification' : 'Queue clear'}
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {teachingOverview.todayArrivedCount} Confirmed
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: !isSchoolDayToday
+                          ? '#b45309'
+                          : 'var(--color-roles-on-surface-variant)',
+                        fontWeight: !isSchoolDayToday ? 600 : 400,
+                        marginTop: '3px',
+                      }}
+                    >
+                      {!isSchoolDayToday
+                        ? 'No school today (weekend)'
+                        : teachingOverview.todayArrivedCount === 0
+                          ? 'No gate arrivals confirmed yet'
+                          : 'Parent arrival confirmations today'}
+                    </div>
                   </div>
                 </div>
+
+                <Link
+                  href="/arrival-code"
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--color-roles-primary)',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Open Gate Display &rarr;
+                </Link>
+              </div>
+
+              {/* 3. Guardian Queue */}
+              <div
+                style={{
+                  padding: '16px',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  borderRadius: '10px',
+                  boxShadow: 'var(--effect-soft-shadow)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      Guardian Queue
+                    </span>
+                    <span
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '8px',
+                        backgroundColor:
+                          pendingLinksCount > 0
+                            ? 'rgba(230, 81, 0, 0.1)'
+                            : 'rgba(46, 125, 50, 0.1)',
+                        color: pendingLinksCount > 0 ? '#e65100' : '#2e7d32',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                      </svg>
+                    </span>
+                  </div>
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {pendingLinksCount} Pending
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: pendingLinksCount > 0 ? '#e65100' : '#2e7d32',
+                        fontWeight: 600,
+                        marginTop: '3px',
+                      }}
+                    >
+                      {pendingLinksCount > 0 ? 'Awaiting verification' : 'Queue clear'}
+                    </div>
+                  </div>
+                </div>
+
                 <Link
                   href="/guardian-links"
                   style={{
@@ -1388,7 +1750,7 @@ export default async function StaffDashboardPage() {
                     textDecoration: 'none',
                   }}
                 >
-                  Review Requests &rarr;
+                  Review Guardian Links &rarr;
                 </Link>
               </div>
             </div>
@@ -1396,7 +1758,7 @@ export default async function StaffDashboardPage() {
         </section>
 
         {/* ========================================================
-            4. AUTHORIZED CAPABILITIES & FUNCTIONS
+            4. ARRIVAL CODE GENERATION
             ======================================================== */}
         <section
           aria-labelledby="capabilities-heading"
@@ -1412,323 +1774,10 @@ export default async function StaffDashboardPage() {
               margin: 0,
             }}
           >
-            {isAdmin ? 'Arrival Code Generation' : 'Authorized Functions'}
+            {'Arrival Code Generation'}
           </h2>
 
-          {isAdmin ? (
-            <DashboardArrivalCodePanel />
-          ) : (
-            /* NON-ADMIN: FRONT DESK & TEACHING STAFF (UNCHANGED) */
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '14px',
-              }}
-            >
-              {/* Guardian Links (Available to Staff & Admin) */}
-              <Link
-                href="/guardian-links"
-                style={{
-                  padding: '18px',
-                  backgroundColor: 'var(--color-roles-surface)',
-                  border: '1px solid var(--color-roles-outline-color)',
-                  borderRadius: '8px',
-                  boxShadow: 'var(--effect-soft-shadow)',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                }}
-              >
-                <div>
-                  <h3
-                    style={{
-                      fontSize: '15px',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
-                      margin: '0 0 4px',
-                    }}
-                  >
-                    Guardian Links &rarr;
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: '12px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    Review parent linking requests and verify authorized adult-student relationships.
-                  </p>
-                </div>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    color: pendingLinksCount > 0 ? '#e65100' : 'var(--color-roles-primary)',
-                    fontWeight: 600,
-                  }}
-                >
-                  {pendingLinksCount} request{pendingLinksCount !== 1 ? 's' : ''} in queue
-                </span>
-              </Link>
-
-              {/* Fee Management (Admin) or Fee Directory (Front Desk) */}
-              {(isAdmin || isFrontDesk) && (
-                <Link
-                  href="/payments"
-                  style={{
-                    padding: '18px',
-                    backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    borderRadius: '8px',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    textDecoration: 'none',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                  }}
-                >
-                  <div>
-                    <h3
-                      style={{
-                        fontSize: '15px',
-                        fontWeight: 700,
-                        color: 'var(--color-roles-primary)',
-                        margin: '0 0 4px',
-                      }}
-                    >
-                      {isAdmin ? 'Fee Management' : 'Student Fee Directory'} &rarr;
-                    </h3>
-                    <p
-                      style={{
-                        fontSize: '12px',
-                        color: 'var(--color-roles-on-surface-variant)',
-                        margin: 0,
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      {isAdmin
-                        ? 'Record offline payments, adjust student balances, manage templates, and assign fees.'
-                        : 'Read-only student balance inquiries for parents visiting the front desk.'}
-                    </p>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-primary)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {isAdmin ? 'Admin ledger control' : 'Read-only lookup'}
-                  </span>
-                </Link>
-              )}
-
-              {/* Student Intake (Front Desk & Admin) */}
-              {(isAdmin || isFrontDesk) && (
-                <Link
-                  href="/students"
-                  style={{
-                    padding: '18px',
-                    backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    borderRadius: '8px',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    textDecoration: 'none',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                  }}
-                >
-                  <div>
-                    <h3
-                      style={{
-                        fontSize: '15px',
-                        fontWeight: 700,
-                        color: 'var(--color-roles-primary)',
-                        margin: '0 0 4px',
-                      }}
-                    >
-                      Student Intake &rarr;
-                    </h3>
-                    <p
-                      style={{
-                        fontSize: '12px',
-                        color: 'var(--color-roles-on-surface-variant)',
-                        margin: 0,
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      Front-desk intake and identifier generation for prospective students.
-                    </p>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-primary)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    SP-YYYY-NNNN generation
-                  </span>
-                </Link>
-              )}
-
-              {/* School Settings (Admin Only) */}
-              {isAdmin && (
-                <Link
-                  href="/settings"
-                  style={{
-                    padding: '18px',
-                    backgroundColor: 'var(--color-roles-surface)',
-                    border: '1px solid var(--color-roles-outline-color)',
-                    borderRadius: '8px',
-                    boxShadow: 'var(--effect-soft-shadow)',
-                    textDecoration: 'none',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                  }}
-                >
-                  <div>
-                    <h3
-                      style={{
-                        fontSize: '15px',
-                        fontWeight: 700,
-                        color: 'var(--color-roles-primary)',
-                        margin: '0 0 4px',
-                      }}
-                    >
-                      School Settings &rarr;
-                    </h3>
-                    <p
-                      style={{
-                        fontSize: '12px',
-                        color: 'var(--color-roles-on-surface-variant)',
-                        margin: 0,
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      Configure academic calendar, sessions, active terms, and operational settings.
-                    </p>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--color-roles-primary)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Admin configuration
-                  </span>
-                </Link>
-              )}
-
-              {/* Attendance Entry */}
-              <Link
-                href="/attendance"
-                style={{
-                  padding: '18px',
-                  backgroundColor: 'var(--color-roles-surface)',
-                  border: '1px solid var(--color-roles-outline-color)',
-                  borderRadius: '8px',
-                  boxShadow: 'var(--effect-soft-shadow)',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                }}
-              >
-                <div>
-                  <h3
-                    style={{
-                      fontSize: '15px',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
-                      margin: '0 0 4px',
-                    }}
-                  >
-                    Attendance Recording &rarr;
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: '12px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    Classroom staff-recorded attendance. Source of truth for student attendance figures.
-                  </p>
-                </div>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    color: 'var(--color-roles-primary)',
-                    fontWeight: 600,
-                  }}
-                >
-                  Classroom roll call
-                </span>
-              </Link>
-
-              {/* Arrival Codes */}
-              <Link
-                href="/arrival-code"
-                style={{
-                  padding: '18px',
-                  backgroundColor: 'var(--color-roles-surface)',
-                  border: '1px solid var(--color-roles-outline-color)',
-                  borderRadius: '8px',
-                  boxShadow: 'var(--effect-soft-shadow)',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                }}
-              >
-                <div>
-                  <h3
-                    style={{
-                      fontSize: '15px',
-                      fontWeight: 700,
-                      color: 'var(--color-roles-primary)',
-                      margin: '0 0 4px',
-                    }}
-                  >
-                    Gate Arrival Codes &rarr;
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: '12px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                      margin: 0,
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    Daily QR code and 6-digit manual fallback code for morning drop-offs.
-                  </p>
-                </div>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    color: 'var(--color-roles-primary)',
-                    fontWeight: 600,
-                  }}
-                >
-                  Morning gate drop-off
-                </span>
-              </Link>
-            </div>
-          )}
+          <DashboardArrivalCodePanel />
         </section>
 
         {/* ========================================================
@@ -1739,10 +1788,24 @@ export default async function StaffDashboardPage() {
         )}
 
         {/* ========================================================
-            6. RECENT ACTIVITY (ADMIN)
+            6. RECENT ACTIVITY (ADMIN & FRONT DESK SCOPED)
             ======================================================== */}
         {isAdmin && (
           <RecentActivitySection items={recentActivity} />
+        )}
+        {isFrontDesk && (
+          <RecentActivitySection
+            items={recentActivity}
+            title="Recent Activity"
+            subtitle="Latest student registrations, guardian-link activity, and confirmed gate arrivals."
+          />
+        )}
+        {isGeneralStaff && (
+          <RecentActivitySection
+            items={recentActivity}
+            title="Recent Activity"
+            subtitle="Latest attendance records, gate arrivals, and guardian-link activity."
+          />
         )}
       </div>
     </div>

@@ -33,6 +33,7 @@ export function GuardianLinksManager({
   const [activeTab, setActiveTab] = useState<'pending' | 'active' | 'history'>('pending');
   const [requests, setRequests] = useState<StudentLinkRequestRecord[]>(initialRequests);
   const [activeLinks, setActiveLinks] = useState<ActiveLinkItem[]>(initialActiveLinks);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [isPending, startTransition] = useTransition();
   const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -44,8 +45,25 @@ export function GuardianLinksManager({
   // Remove confirmation state
   const [removingLinkId, setRemovingLinkId] = useState<string | null>(null);
 
-  const pendingRequests = requests.filter(r => r.status === 'PENDING');
-  const historyRequests = requests.filter(r => r.status !== 'PENDING');
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const matchesSearch = (item: {
+    studentName?: string | null;
+    studentNumber?: string | null;
+    parentName?: string | null;
+    parentEmail?: string | null;
+  }) => {
+    if (!normalizedQuery) return true;
+    return (
+      (item.studentName ?? '').toLowerCase().includes(normalizedQuery) ||
+      (item.studentNumber ?? '').toLowerCase().includes(normalizedQuery) ||
+      (item.parentName ?? '').toLowerCase().includes(normalizedQuery) ||
+      (item.parentEmail ?? '').toLowerCase().includes(normalizedQuery)
+    );
+  };
+
+  const pendingRequests = requests.filter((r) => r.status === 'PENDING' && matchesSearch(r));
+  const filteredActiveLinks = activeLinks.filter((l) => matchesSearch(l));
+  const historyRequests = requests.filter((r) => r.status !== 'PENDING' && matchesSearch(r));
 
   const handleApprove = (requestId: string) => {
     setActionMessage(null);
@@ -165,11 +183,92 @@ export function GuardianLinksManager({
         </div>
       )}
 
+      {/* Search Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div
+          style={{
+            position: 'relative',
+            flex: '1 1 280px',
+            minWidth: 0,
+            display: 'flex',
+            alignItems: 'center',
+          }}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: '12px',
+              color: 'var(--color-roles-on-surface-variant)',
+              pointerEvents: 'none',
+            }}
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by student name, student number, guardian name, or email..."
+            aria-label="Search guardian links and requests"
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              padding: searchQuery ? '10px 72px 10px 38px' : '10px 14px 10px 38px',
+              borderRadius: '8px',
+              border: '1px solid var(--color-roles-outline-color)',
+              backgroundColor: 'var(--color-roles-surface)',
+              color: 'var(--color-roles-on-surface)',
+              fontSize: '14px',
+              boxShadow: 'var(--effect-soft-shadow)',
+            }}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              style={{
+                position: 'absolute',
+                right: '8px',
+                padding: '4px 10px',
+                borderRadius: '6px',
+                border: '1px solid var(--color-roles-outline-variant)',
+                backgroundColor: 'var(--color-roles-surface-variant)',
+                color: 'var(--color-roles-on-surface)',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Navigation Tabs */}
       <nav
         aria-label="Guardian links sections"
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           gap: '8px',
           borderBottom: '1px solid var(--color-roles-outline-variant)',
           paddingBottom: '8px',
@@ -239,7 +338,7 @@ export function GuardianLinksManager({
             cursor: 'pointer',
           }}
         >
-          Active Links ({activeLinks.length})
+          Active Links ({filteredActiveLinks.length})
         </button>
 
         <button
@@ -282,9 +381,15 @@ export function GuardianLinksManager({
                 color: 'var(--color-roles-on-surface-variant)',
               }}
             >
-              <p style={{ margin: 0, fontWeight: 500 }}>No pending student link requests.</p>
+              <p style={{ margin: 0, fontWeight: 500 }}>
+                {normalizedQuery
+                  ? 'No pending student link requests match your search.'
+                  : 'No pending student link requests.'}
+              </p>
               <span style={{ fontSize: '13px' }}>
-                When parents submit their child&apos;s Student Number, requests will appear here for verification.
+                {normalizedQuery
+                  ? 'Try a different student name, student number, guardian name, or email.'
+                  : "When parents submit their child's Student Number, requests will appear here for verification."}
               </span>
             </div>
           ) : (
@@ -409,7 +514,7 @@ export function GuardianLinksManager({
       {/* 2. Active Links Tab */}
       {activeTab === 'active' && (
         <section aria-labelledby="tab-active-links">
-          {activeLinks.length === 0 ? (
+          {filteredActiveLinks.length === 0 ? (
             <div
               style={{
                 backgroundColor: 'var(--color-roles-surface)',
@@ -420,11 +525,15 @@ export function GuardianLinksManager({
                 color: 'var(--color-roles-on-surface-variant)',
               }}
             >
-              <p style={{ margin: 0, fontWeight: 500 }}>No active guardian links found.</p>
+              <p style={{ margin: 0, fontWeight: 500 }}>
+                {normalizedQuery
+                  ? 'No active guardian links match your search.'
+                  : 'No active guardian links found.'}
+              </p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {activeLinks.map(link => (
+              {filteredActiveLinks.map(link => (
                 <div
                   key={link.id}
                   style={{
@@ -489,7 +598,11 @@ export function GuardianLinksManager({
                 color: 'var(--color-roles-on-surface-variant)',
               }}
             >
-              <p style={{ margin: 0, fontWeight: 500 }}>No review history recorded yet.</p>
+              <p style={{ margin: 0, fontWeight: 500 }}>
+                {normalizedQuery
+                  ? 'No review history matches your search.'
+                  : 'No review history recorded yet.'}
+              </p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>

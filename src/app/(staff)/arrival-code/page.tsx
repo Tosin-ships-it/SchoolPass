@@ -18,7 +18,7 @@ export default async function ArrivalCodePage({
   const session = await getSession();
 
   if (!session || (session.role !== 'staff' && session.role !== 'admin')) {
-    redirect('/auth/staff-login?returnUrl=/arrival-code');
+    redirect('/auth?view=login&returnUrl=/arrival-code');
   }
 
   const resolvedSearchParams = searchParams ? await searchParams : {};

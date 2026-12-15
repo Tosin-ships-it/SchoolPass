@@ -1,44 +1,26 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import {
+  PARENT_ROUTE_PREFIXES,
+  STAFF_ROUTE_PREFIXES,
+  buildUnifiedLoginUrl,
+  matchesRoutePrefix,
+} from '@/lib/auth/redirects';
 
 const SESSION_COOKIE_NAME = 'schoolpass_session';
-
-// Parent routes matching the defined PRD scope
-const PARENT_ROUTE_PREFIXES = ['/ask', '/records', '/arrival', '/pay', '/office'];
-
-// Staff routes matching the defined PRD scope
-const STAFF_ROUTE_PREFIXES = [
-  '/dashboard',
-  '/info',
-  '/attendance',
-  '/arrival-code',
-  '/payments',
-  '/reports',
-  '/settings',
-  '/staff-accounts',
-  '/guardian-links',
-  '/students',
-];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
-  const isParentRoute = PARENT_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-  const isStaffRoute = STAFF_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isProtectedRoute =
+    PARENT_ROUTE_PREFIXES.some((prefix) => matchesRoutePrefix(pathname, prefix)) ||
+    STAFF_ROUTE_PREFIXES.some((prefix) => matchesRoutePrefix(pathname, prefix));
 
-  // If visiting protected parent route without session cookie
-  if (isParentRoute && !sessionCookie) {
-    const loginUrl = new URL('/auth/login', request.url);
-    loginUrl.searchParams.set('returnUrl', pathname);
-    return NextResponse.redirect(loginUrl);
-  }
-
-  // If visiting protected staff route without session cookie
-  if (isStaffRoute && !sessionCookie) {
-    const staffLoginUrl = new URL('/auth/staff-login', request.url);
-    staffLoginUrl.searchParams.set('returnUrl', pathname);
-    return NextResponse.redirect(staffLoginUrl);
+  // Cookie presence is only a fast pre-check. Role enforcement happens server-side in
+  // layouts, pages, route handlers and server actions via getSession().
+  if (isProtectedRoute && !sessionCookie) {
+    return NextResponse.redirect(new URL(buildUnifiedLoginUrl(pathname), request.url));
   }
 
   return NextResponse.next();

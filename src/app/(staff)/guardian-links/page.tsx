@@ -13,7 +13,7 @@ export default async function GuardianLinksPage() {
   const session = await getSession();
 
   if (!session || (session.role !== 'staff' && session.role !== 'admin')) {
-    redirect('/auth/staff-login?returnUrl=/guardian-links');
+    redirect('/auth?view=login&returnUrl=/guardian-links');
   }
 
   const [frontDeskAccess, requests, activeLinks] = await Promise.all([

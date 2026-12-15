@@ -25,6 +25,7 @@ export interface SendPasswordResetEmailParams {
   name?: string;
   userId?: string;
   actorType?: 'parent' | 'staff' | 'admin';
+  accountType?: 'parent' | 'staff';
 }
 
 export interface SendEmailResult {
@@ -710,10 +711,21 @@ export function triggerVerificationEmail(params: SendVerificationEmailParams): v
   });
 }
 
+function describeResetAccount(accountType?: 'parent' | 'staff'): string {
+  if (accountType === 'parent') return 'SchoolPass parent account';
+  if (accountType === 'staff') return 'SchoolPass staff account';
+  return 'SchoolPass account';
+}
+
 /**
  * Builds responsive HTML email for password reset.
  */
-export function buildPasswordResetEmailHtml(token: string, name?: string): string {
+export function buildPasswordResetEmailHtml(
+  token: string,
+  name?: string,
+  accountType?: 'parent' | 'staff'
+): string {
+  const accountLabel = describeResetAccount(accountType);
   const greeting = name && name.trim() ? `Hello ${name.trim()},` : 'Hello,';
   const baseUrl = getAppBaseUrl();
   const resetUrl = `${baseUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
@@ -769,7 +781,7 @@ export function buildPasswordResetEmailHtml(token: string, name?: string): strin
               </p>
 
               <p class="email-paragraph" style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #334155;">
-                We received a request to reset the password for your SchoolPass account. Click the button below to choose a new password:
+                We received a request to reset the password for your ${accountLabel}. Click the button below to choose a new password:
               </p>
 
               <!-- CTA Button -->
@@ -831,7 +843,12 @@ export function buildPasswordResetEmailHtml(token: string, name?: string): strin
 /**
  * Builds plain-text fallback for password reset.
  */
-export function buildPasswordResetEmailText(token: string, name?: string): string {
+export function buildPasswordResetEmailText(
+  token: string,
+  name?: string,
+  accountType?: 'parent' | 'staff'
+): string {
+  const accountLabel = describeResetAccount(accountType);
   const greeting = name && name.trim() ? `Hello ${name.trim()},` : 'Hello,';
   const baseUrl = getAppBaseUrl();
   const resetUrl = `${baseUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
@@ -840,7 +857,7 @@ export function buildPasswordResetEmailText(token: string, name?: string): strin
 
 ${greeting}
 
-We received a request to reset the password for your SchoolPass account. Please visit the link below to choose a new password:
+We received a request to reset the password for your ${accountLabel}. Please visit the link below to choose a new password:
 
 ${resetUrl}
 
@@ -858,8 +875,8 @@ This is an automated notification from SchoolPass.`;
  */
 export async function sendPasswordResetEmail(params: SendPasswordResetEmailParams): Promise<SendEmailResult> {
   const normalizedTo = params.to.trim().toLowerCase();
-  const htmlContent = buildPasswordResetEmailHtml(params.token, params.name);
-  const textContent = buildPasswordResetEmailText(params.token, params.name);
+  const htmlContent = buildPasswordResetEmailHtml(params.token, params.name, params.accountType);
+  const textContent = buildPasswordResetEmailText(params.token, params.name, params.accountType);
 
   return dispatchEmail({
     to: normalizedTo,

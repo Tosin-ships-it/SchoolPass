@@ -7,13 +7,19 @@ import type {
   AdminRecentActivityItem,
 } from './recentActivity';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 6;
 
 interface Props {
   items: AdminRecentActivityItem[];
+  title?: string;
+  subtitle?: string;
 }
 
-export function RecentActivitySection({ items }: Props) {
+export function RecentActivitySection({
+  items,
+  title = 'Recent Activity',
+  subtitle = 'Latest student numbers, guardian links, payments, attendance, and gate code events.',
+}: Props) {
   const [page, setPage] = useState(1);
 
   const totalItems = items.length;
@@ -58,7 +64,7 @@ export function RecentActivitySection({ items }: Props) {
               margin: 0,
             }}
           >
-            Recent Activity
+            {title}
           </h2>
           <p
             style={{
@@ -67,7 +73,7 @@ export function RecentActivitySection({ items }: Props) {
               margin: '2px 0 0',
             }}
           >
-            Latest student numbers, guardian links, payments, attendance, and gate code events.
+            {subtitle}
           </p>
         </div>
       </div>
@@ -299,6 +305,12 @@ export function RecentActivitySection({ items }: Props) {
                   {/* Right side: Outcome status pill */}
                   <span
                     style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '88px',
+                      boxSizing: 'border-box',
+                      textAlign: 'center',
                       fontSize: '11.5px',
                       fontWeight: 600,
                       padding: '3px 8px',

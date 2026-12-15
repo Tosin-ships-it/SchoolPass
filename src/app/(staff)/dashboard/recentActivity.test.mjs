@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   ADMIN_ACTIVITY_PAGE_SIZE,
   buildAdminRecentActivity,
+  buildFrontDeskRecentActivity,
+  buildTeachingStaffRecentActivity,
   paginateAdminActivity,
 } from './recentActivity.ts';
 
@@ -171,5 +173,113 @@ describe('Admin Dashboard: Recent Activity Builder', () => {
     assert.equal(clampedHigh.currentPage, 3);
     const clampedLow = paginateAdminActivity(mockItems, 0);
     assert.equal(clampedLow.currentPage, 1);
+  });
+
+  it('builds Front Desk-scoped activity with registrations, link requests/approvals, and gate arrivals only', () => {
+    const items = buildFrontDeskRecentActivity({
+      intendingStudents: [
+        {
+          id: 'int_1',
+          studentNumber: 'SP-2026-0015',
+          name: 'Tunde Balogun',
+          intendedClass: 'Primary 2',
+          createdAt: '2026-12-14T08:00:00.000Z',
+          registeredBy: { name: 'Amaka Obi' },
+        },
+      ],
+      linkRequests: [
+        {
+          id: 'req_1',
+          status: 'PENDING',
+          createdAt: '2026-12-14T08:30:00.000Z',
+          parent: { name: 'Kemi Balogun' },
+          student: { name: 'Tunde Balogun', studentNumber: 'SP-2026-0015' },
+        },
+        {
+          id: 'req_2',
+          status: 'APPROVED',
+          reviewedAt: '2026-12-14T09:00:00.000Z',
+          createdAt: '2026-12-14T08:15:00.000Z',
+          parent: { name: 'Chidi Okafor' },
+          student: { name: 'Ada Okafor', studentNumber: 'SP-2026-0002' },
+          reviewedByStaff: { name: 'Amaka Obi' },
+        },
+      ],
+      arrivalConfirmations: [
+        {
+          id: 'arr_1',
+          date: '2026-12-14T00:00:00.000Z',
+          time: '2026-12-14T09:15:00.000Z',
+          method: 'QR',
+          status: 'CONFIRMED',
+          createdAt: '2026-12-14T09:15:00.000Z',
+          student: { name: 'Ada Okafor', studentNumber: 'SP-2026-0002' },
+          parent: { name: 'Chidi Okafor' },
+        },
+      ],
+    });
+
+    assert.equal(items.length, 4);
+    assert.equal(items[0].title, 'Gate Arrival Confirmed');
+    assert.equal(items[0].statusLabel, 'Confirmed');
+    assert.equal(items[1].title, 'Guardian Link Approved');
+    assert.equal(items[2].title, 'Guardian Link Requested');
+    assert.equal(items[2].statusLabel, 'Pending');
+    assert.equal(items[3].title, 'Student Registered');
+    assert.equal(items.some((item) => item.category === 'PAYMENT'), false);
+  });
+
+  it('builds Teaching Staff-scoped activity with attendance, gate arrivals/codes, and guardian links only', () => {
+    const items = buildTeachingStaffRecentActivity({
+      attendanceRecords: [
+        {
+          id: 'att_1',
+          date: '2026-12-15T00:00:00.000Z',
+          status: 'PRESENT',
+          source: 'STAFF',
+          createdAt: '2026-12-15T08:15:00.000Z',
+          student: { name: 'Ada Okafor' },
+          recordedByStaff: { name: 'Teacher Ngozi' },
+        },
+      ],
+      linkRequests: [
+        {
+          id: 'req_1',
+          status: 'PENDING',
+          createdAt: '2026-12-15T07:50:00.000Z',
+          parent: { name: 'Chidi Okafor' },
+          student: { name: 'Ada Okafor', studentNumber: 'SP-2026-0002' },
+        },
+      ],
+      arrivalConfirmations: [
+        {
+          id: 'arr_1',
+          date: '2026-12-15T00:00:00.000Z',
+          time: '2026-12-15T07:45:00.000Z',
+          method: 'QR',
+          status: 'CONFIRMED',
+          createdAt: '2026-12-15T07:45:00.000Z',
+          student: { name: 'Ada Okafor', studentNumber: 'SP-2026-0002' },
+          parent: { name: 'Chidi Okafor' },
+        },
+      ],
+      arrivalCodes: [
+        {
+          id: 'code_1',
+          date: '2026-12-15T00:00:00.000Z',
+          createdAt: '2026-12-15T06:30:00.000Z',
+        },
+      ],
+    });
+
+    assert.equal(items.length, 4);
+    assert.equal(items[0].category, 'ATTENDANCE');
+    assert.equal(items[0].title, 'Attendance Recorded');
+    assert.equal(items[1].category, 'GUARDIAN_LINK');
+    assert.equal(items[2].category, 'GATE_CODE');
+    assert.equal(items[2].title, 'Gate Arrival Confirmed');
+    assert.equal(items[3].category, 'GATE_CODE');
+    assert.equal(items[3].title, 'Gate Code Generated');
+    assert.equal(items.some((item) => item.category === 'PAYMENT' || item.category === 'STUDENT_NUMBER'), false);
   });
 });

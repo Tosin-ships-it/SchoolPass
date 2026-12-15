@@ -113,6 +113,7 @@ export function PaymentsManager({
   const [students, setStudents] = useState(initialStudents);
   const [selectedId, setSelectedId] = useState<string | null>(initialStudents[0]?.id ?? null);
   const [search, setSearch] = useState('');
+  const [classFilter, setClassFilter] = useState('');
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -127,7 +128,12 @@ export function PaymentsManager({
     });
   }, [initialStudents]);
 
+  const availableClasses = Array.from(
+    new Set(students.map((student) => student.className).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
+
   const filteredStudents = students.filter((student) => {
+    if (classFilter && student.className !== classFilter) return false;
     const query = search.trim().toLowerCase();
     if (!query) return true;
     return (
@@ -139,11 +145,6 @@ export function PaymentsManager({
 
   const selected = students.find((student) => student.id === selectedId) ?? null;
   const selectedDetail = selected && isDetailedStudent(selected) ? selected : null;
-  const selectedBalance = selected
-    ? isDetailedStudent(selected)
-      ? selected.summary?.amountDue ?? null
-      : selected.outstandingBalance
-    : null;
 
   function handleRecorded(text: string) {
     setPaymentStudent(null);
@@ -213,23 +214,6 @@ export function PaymentsManager({
         </div>
       )}
 
-      {mode === 'frontdesk' && (
-        <div
-          style={{
-            padding: '14px 16px',
-            border: '1px solid var(--color-roles-outline-color)',
-            backgroundColor: 'var(--color-roles-surface)',
-            borderRadius: '8px',
-            fontSize: '13px',
-            color: 'var(--color-roles-on-surface-variant)',
-            lineHeight: 1.5,
-          }}
-        >
-          Read-only student balance lookup. Offline payments and fee adjustments can only be
-          recorded by an Admin.
-        </div>
-      )}
-
       {isAdmin && (
         <div role="tablist" aria-label="Fee management sections" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button
@@ -286,6 +270,250 @@ export function PaymentsManager({
           storageError={storageError}
           dataError={dataError}
         />
+      ) : !isAdmin ? (
+        <section
+          aria-labelledby="fee-directory-title"
+          style={{
+            backgroundColor: 'var(--color-roles-surface)',
+            border: '1px solid var(--color-roles-outline-color)',
+            borderRadius: '10px',
+            boxShadow: 'var(--effect-soft-shadow)',
+            padding: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-end',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div>
+              <h2
+                id="fee-directory-title"
+                style={{
+                  margin: '0 0 4px 0',
+                  fontSize: '18px',
+                  fontWeight: 700,
+                  color: 'var(--color-roles-on-surface)',
+                }}
+              >
+                Student Directory
+              </h2>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '12.5px',
+                  color: 'var(--color-roles-on-surface-variant)',
+                  lineHeight: 1.5,
+                }}
+              >
+                Active students only. Search by name, student number, or class.
+              </p>
+            </div>
+            <div
+              style={{
+                fontSize: '12px',
+                fontWeight: 600,
+                color: 'var(--color-roles-on-surface-variant)',
+                backgroundColor: 'var(--color-roles-surface-container)',
+                padding: '5px 10px',
+                borderRadius: '999px',
+              }}
+            >
+              {filteredStudents.length} of {students.length} student
+              {students.length === 1 ? '' : 's'}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: '10px',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+            }}
+          >
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search student name, number, or class"
+              aria-label="Search students"
+              style={{
+                flex: '1 1 260px',
+                minWidth: 0,
+                boxSizing: 'border-box',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-surface)',
+                color: 'var(--color-roles-on-surface)',
+                fontSize: '14px',
+              }}
+            />
+            {availableClasses.length > 0 && (
+              <select
+                value={classFilter}
+                onChange={(event) => setClassFilter(event.target.value)}
+                aria-label="Filter by class"
+                style={{
+                  flex: '0 0 auto',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  color: 'var(--color-roles-on-surface)',
+                  fontSize: '13.5px',
+                  minWidth: '150px',
+                }}
+              >
+                <option value="">All classes</option>
+                {availableClasses.map((cls) => (
+                  <option key={cls} value={cls}>
+                    {cls}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {filteredStudents.length === 0 ? (
+            <div
+              style={{
+                padding: '28px',
+                borderRadius: '8px',
+                border: '1px dashed var(--color-roles-outline-color)',
+                color: 'var(--color-roles-on-surface-variant)',
+                fontSize: '13px',
+                textAlign: 'center',
+              }}
+            >
+              {students.length === 0
+                ? 'No active students are available.'
+                : 'No student matches this search.'}
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  fontSize: '13.5px',
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      textAlign: 'left',
+                      borderBottom: '1px solid var(--color-roles-outline-color)',
+                      color: 'var(--color-roles-on-surface-variant)',
+                      fontSize: '11.5px',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.03em',
+                    }}
+                  >
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Student</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Student Number</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700 }}>Class</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700, textAlign: 'right' }}>
+                      Outstanding Balance
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredStudents.map((student) => {
+                    const outstandingBalance = isDetailedStudent(student)
+                      ? student.summary?.amountDue ?? null
+                      : student.outstandingBalance;
+                    const balanceNum =
+                      outstandingBalance !== null ? Number(outstandingBalance) : null;
+                    const isCleared = balanceNum !== null && balanceNum <= 0;
+
+                    return (
+                      <tr
+                        key={student.id}
+                        style={{
+                          borderBottom: '1px solid var(--color-roles-outline-variant)',
+                        }}
+                      >
+                        <td
+                          style={{
+                            padding: '12px',
+                            fontWeight: 700,
+                            color: 'var(--color-roles-on-surface)',
+                          }}
+                        >
+                          {student.name}
+                        </td>
+                        <td
+                          style={{
+                            padding: '12px',
+                            color: 'var(--color-roles-on-surface-variant)',
+                            whiteSpace: 'nowrap',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        >
+                          {student.studentNumber}
+                        </td>
+                        <td
+                          style={{
+                            padding: '12px',
+                            color: 'var(--color-roles-on-surface-variant)',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {student.className}
+                        </td>
+                        <td
+                          style={{
+                            padding: '12px',
+                            textAlign: 'right',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {outstandingBalance !== null ? (
+                            <span
+                              style={{
+                                fontWeight: 700,
+                                fontVariantNumeric: 'tabular-nums',
+                                color: isCleared
+                                  ? '#15803d'
+                                  : 'var(--color-roles-primary)',
+                              }}
+                            >
+                              {formatMoney(outstandingBalance)}
+                            </span>
+                          ) : (
+                            <span
+                              title={
+                                !isDetailedStudent(student)
+                                  ? student.balanceError ?? undefined
+                                  : undefined
+                              }
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: 'var(--color-roles-error)',
+                              }}
+                            >
+                              Unavailable
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       ) : (
         <div
           style={{
@@ -523,7 +751,7 @@ export function PaymentsManager({
                 )}
               </div>
 
-              {selectedDetail ? (
+              {selectedDetail && (
                 <>
                   {selectedDetail.summary ? (
                 <>
@@ -700,40 +928,6 @@ export function PaymentsManager({
                   </div>
                 )}
               </div>
-                </>
-              ) : (
-                <>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                      gap: '10px',
-                    }}
-                  >
-                    <SummaryTile
-                      label="Outstanding balance"
-                      value={
-                        selectedBalance
-                          ? formatMoney(selectedBalance)
-                          : 'Unavailable'
-                      }
-                      emphasis
-                    />
-                  </div>
-                  {selectedBalance === null && (
-                    <div
-                      style={{
-                        padding: '16px',
-                        borderRadius: '6px',
-                        border: '1px solid var(--color-roles-error)',
-                        backgroundColor: 'rgba(179, 38, 30, 0.08)',
-                        color: 'var(--color-roles-error)',
-                        fontSize: '13px',
-                      }}
-                    >
-                      {selected.balanceError ?? 'The balance is unavailable for this student.'}
-                    </div>
-                  )}
                 </>
               )}
             </section>

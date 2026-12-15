@@ -76,7 +76,6 @@ src/
 │   │   │   ├── resend-verification/
 │   │   │   ├── reset-password/
 │   │   │   ├── session/
-│   │   │   ├── staff-login/
 │   │   │   └── verify-email/
 │   │   ├── chat/
 │   │   ├── payments/
@@ -96,7 +95,6 @@ src/
 │   │   ├── login/
 │   │   ├── register/
 │   │   ├── reset-password/
-│   │   ├── staff-login/
 │   │   └── verify-email/
 │   ├── privacy/
 │   ├── terms/
@@ -137,13 +135,13 @@ src/
 | `src/app/(staff)/guardian-links/` | Parent-to-student links. |
 | `src/app/(staff)/students/` | Intending student intake and registration UI. |
 | `src/app/api/ask/` | AI answer route. Thin re-export. |
-| `src/app/api/auth/` | Parent/staff login, logout, registration, email verification, password reset, and account deletion routes. |
+| `src/app/api/auth/` | Unified parent/staff/admin login (`login/`), logout, registration, email verification, password reset, and account deletion routes. |
 | `src/app/api/chat/` | AI chat route. Checks message intent, privacy boundary, and grounding before Gemini. |
 | `src/app/api/records/` | Private record dashboard summary and student link-request API routes. |
 | `src/app/api/arrival/` | Daily arrival code, confirm, and status routes (`code/`, `confirm/`, `status/`). Thin re-exports. |
 | `src/app/api/payments/` | Payment initiation, verification, webhook, portal, and receipt routes. Thin re-exports. |
 | `src/app/api/reports/` | Wrong answer reports route. |
-| `src/app/auth/` | Parent & staff login, registration, email verification, and password reset pages. |
+| `src/app/auth/` | Unified sign-in (`/auth?view=login`, served by `login/LoginForm.tsx`; `/auth/staff-login` is only a redirect alias), registration, email verification, and password reset pages. |
 | `src/app/privacy/` | Public privacy notice page. |
 | `src/app/terms/` | Public terms of use page. |
 | `src/lib/ai/` | Chunking (`chunker.ts`), embeddings, pgvector retrieval, and grounded answer generation. |
@@ -154,7 +152,7 @@ src/
 | `src/lib/arrival/api/` | Route logic for `src/app/api/arrival/`. |
 | `src/lib/attendance/` | Attendance records, term config, rollover. |
 | `src/lib/retention/` | Archive and delete routines. |
-| `src/lib/auth/` | Session, parent-to-student check, links. |
+| `src/lib/auth/` | Session, unified login, parent-to-student check, links. `redirects.ts` is intentionally a pure, dependency-free module (no `server-only`) so middleware and the sign-in UI can share the role-aware return-URL rules. |
 | `src/lib/logging/` | Structured log writer. |
 | `src/lib/db/` | Prisma client instance. |
 | `src/lib/errors/` | Error strings and safe-display helper. |

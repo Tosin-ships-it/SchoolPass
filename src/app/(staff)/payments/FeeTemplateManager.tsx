@@ -387,20 +387,55 @@ export function FeeTemplateManager({
 
             <label style={labelStyle}>
               Target class
-              <input
-                list="fee-template-classes"
-                value={form.targetClass}
-                onChange={(event) => updateForm('targetClass', event.target.value)}
-                placeholder="ALL or class name"
-                disabled={isPending || isReadOnly}
-                style={inputStyle}
-              />
-              <datalist id="fee-template-classes">
-                <option value="ALL" />
-                {classes.map((className) => (
-                  <option key={className} value={className} />
-                ))}
-              </datalist>
+              <div style={{ position: 'relative', width: '100%' }}>
+                <select
+                  value={form.targetClass}
+                  onChange={(event) => updateForm('targetClass', event.target.value)}
+                  disabled={isPending || isReadOnly}
+                  style={{
+                    ...inputStyle,
+                    appearance: 'none',
+                    WebkitAppearance: 'none',
+                    paddingRight: '38px',
+                    cursor: isPending || isReadOnly ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <option value="ALL">All Classes (ALL)</option>
+                  {form.targetClass &&
+                    form.targetClass !== 'ALL' &&
+                    !classes.includes(form.targetClass) && (
+                      <option value={form.targetClass}>{form.targetClass}</option>
+                    )}
+                  {classes
+                    .filter((className) => !/^jss\s*1[ab]$/i.test(className.trim()))
+                    .map((className) => (
+                      <option key={className} value={className}>
+                        {className}
+                      </option>
+                    ))}
+                </select>
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{
+                    position: 'absolute',
+                    right: '14px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    pointerEvents: 'none',
+                    color: 'var(--color-roles-on-surface-variant)',
+                  }}
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </div>
               {fieldErrors.targetClass && (
                 <span style={{ color: 'var(--color-roles-error)' }}>{fieldErrors.targetClass}</span>
               )}
@@ -408,19 +443,65 @@ export function FeeTemplateManager({
 
             <label style={labelStyle}>
               Session year
-              <input
-                list="fee-template-sessions"
-                value={form.sessionYear}
-                onChange={(event) => updateForm('sessionYear', event.target.value)}
-                placeholder="2026/2027"
-                disabled={isPending || isReadOnly}
-                style={inputStyle}
-              />
-              <datalist id="fee-template-sessions">
-                {availableSessions.map((session) => (
-                  <option key={session} value={session} />
-                ))}
-              </datalist>
+              {availableSessions.length > 1 ||
+              (form.sessionYear && !availableSessions.includes(form.sessionYear)) ? (
+                <div style={{ position: 'relative', width: '100%' }}>
+                  <select
+                    value={form.sessionYear}
+                    onChange={(event) => updateForm('sessionYear', event.target.value)}
+                    disabled={isPending || isReadOnly}
+                    style={{
+                      ...inputStyle,
+                      appearance: 'none',
+                      WebkitAppearance: 'none',
+                      paddingRight: '38px',
+                      cursor: isPending || isReadOnly ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {form.sessionYear && !availableSessions.includes(form.sessionYear) && (
+                      <option value={form.sessionYear}>{form.sessionYear}</option>
+                    )}
+                    {availableSessions.map((session) => (
+                      <option key={session} value={session}>
+                        {session}
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{
+                      position: 'absolute',
+                      right: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      pointerEvents: 'none',
+                      color: 'var(--color-roles-on-surface-variant)',
+                    }}
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  value={form.sessionYear}
+                  readOnly
+                  aria-readonly="true"
+                  disabled={isPending || isReadOnly}
+                  style={{
+                    ...inputStyle,
+                    cursor: 'default',
+                  }}
+                />
+              )}
               {fieldErrors.sessionYear && (
                 <span style={{ color: 'var(--color-roles-error)' }}>{fieldErrors.sessionYear}</span>
               )}

@@ -42,7 +42,6 @@ export function AuthCard({
           gap: '20px',
         }}
       >
-        {/* Navigation Back Link */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Link
             href={backHref}
@@ -60,18 +59,6 @@ export function AuthCard({
           >
             <span aria-hidden="true">&larr;</span> {backLabel}
           </Link>
-
-          <span
-            style={{
-              fontFamily: 'var(--typography-title-medium-fontfamily)',
-              fontSize: 'var(--typography-title-medium-fontsize)',
-              fontWeight: 700,
-              color: 'var(--color-roles-primary)',
-              letterSpacing: '-0.3px',
-            }}
-          >
-            SchoolPass
-          </span>
         </div>
 
         {/* Main Card */}

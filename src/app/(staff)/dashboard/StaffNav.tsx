@@ -138,7 +138,7 @@ export function getStaffNavDestinations(
 
   if (isAdmin || isFrontDesk) {
     destinations.push({
-      label: isAdmin ? 'Fee Management' : 'Fee Directory',
+      label: isAdmin ? 'Fee Management' : 'Fee Lookup',
       href: '/payments',
       exact: false,
       icon: ICONS.payments,
@@ -240,13 +240,12 @@ export function StaffNav({
         }}
       >
         {/* LEFT: Branding & Role Badge */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
           <Link
             href="/dashboard"
             style={{
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px',
               textDecoration: 'none',
             }}
             aria-label="SchoolPass Staff Portal Dashboard"
@@ -262,21 +261,30 @@ export function StaffNav({
             >
               SchoolPass
             </span>
-            <span
-              style={{
-                fontSize: '11px',
-                color: 'var(--color-roles-on-surface-variant)',
-                padding: '2px 8px',
-                backgroundColor: 'var(--color-roles-surface-variant)',
-                borderRadius: '4px',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-              }}
-            >
-              {roleBadgeText}
-            </span>
           </Link>
+          <span
+            aria-hidden="true"
+            style={{
+              width: '1px',
+              height: '16px',
+              backgroundColor: 'var(--color-roles-outline-color)',
+            }}
+          />
+          <span
+            style={{
+              fontSize: '11px',
+              color: 'var(--color-roles-on-surface-variant)',
+              padding: '2px 8px',
+              backgroundColor: 'var(--color-roles-surface-variant)',
+              borderRadius: '4px',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {roleBadgeText}
+          </span>
         </div>
 
         {/* CENTRE: Desktop Horizontal Navigation Links */}

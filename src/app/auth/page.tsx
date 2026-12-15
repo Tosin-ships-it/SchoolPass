@@ -2,9 +2,8 @@
 
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ParentLoginForm } from './login/ParentLoginForm';
+import { LoginForm } from './login/LoginForm';
 import { ParentRegisterForm } from './register/ParentRegisterForm';
-import { StaffLoginForm } from './staff-login/StaffLoginForm';
 import { ForgotPasswordForm } from './forgot-password/ForgotPasswordForm';
 import { ResetPasswordForm } from './reset-password/ResetPasswordForm';
 import { VerifyEmailForm } from './verify-email/VerifyEmailForm';
@@ -12,23 +11,22 @@ import { VerifyEmailForm } from './verify-email/VerifyEmailForm';
 export type AuthView =
   | 'login'
   | 'register'
-  | 'staff-login'
   | 'forgot-password'
   | 'reset-password'
   | 'verify-email';
 
+// 'staff-login' is retained only as a backward-compatible alias of the unified sign-in view.
+const AUTH_VIEWS = ['login', 'register', 'staff-login', 'forgot-password', 'reset-password', 'verify-email'];
+
 function AuthPageContainer() {
   const searchParams = useSearchParams();
-  const requestedView = searchParams.get('view') as AuthView | null;
+  const requestedView = searchParams.get('view');
   const tokenParam = searchParams.get('token');
 
   let activeView: AuthView = 'login';
 
-  if (
-    requestedView &&
-    ['login', 'register', 'staff-login', 'forgot-password', 'reset-password', 'verify-email'].includes(requestedView)
-  ) {
-    activeView = requestedView;
+  if (requestedView && AUTH_VIEWS.includes(requestedView)) {
+    activeView = requestedView === 'staff-login' ? 'login' : (requestedView as AuthView);
   } else if (tokenParam) {
     if (searchParams.get('mode') === 'reset' || searchParams.has('reset')) {
       activeView = 'reset-password';
@@ -39,9 +37,8 @@ function AuthPageContainer() {
 
   return (
     <>
-      {activeView === 'login' && <ParentLoginForm />}
+      {activeView === 'login' && <LoginForm />}
       {activeView === 'register' && <ParentRegisterForm />}
-      {activeView === 'staff-login' && <StaffLoginForm />}
       {activeView === 'forgot-password' && (
         <ForgotPasswordForm initialEmail={searchParams ? searchParams.get('email') || undefined : undefined} />
       )}

@@ -13,7 +13,7 @@ export default async function RecordsPage() {
   const session = await getSession();
 
   if (!session || session.role !== 'parent') {
-    redirect('/auth/login?returnUrl=/records');
+    redirect('/auth?view=login&returnUrl=/records');
   }
 
   const [requests, activeLinks] = await Promise.all([

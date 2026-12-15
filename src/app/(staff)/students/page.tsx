@@ -21,7 +21,7 @@ export default async function StudentsPage() {
   const session = await getSession();
 
   if (!session || (session.role !== 'staff' && session.role !== 'admin')) {
-    redirect('/auth/staff-login?returnUrl=/students');
+    redirect('/auth?view=login&returnUrl=/students');
   }
 
   const authCheck = await assertFrontDeskAccess();
@@ -154,7 +154,7 @@ export default async function StudentsPage() {
               margin: '0 0 6px 0',
             }}
           >
-            Front-Desk Student Number Generation
+            Student Number Generation
           </h1>
           <p
             style={{

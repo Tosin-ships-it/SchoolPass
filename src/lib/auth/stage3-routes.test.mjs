@@ -207,10 +207,10 @@ describe('SchoolPass Stage 3: Core Authentication Routes Validation', async () =
     });
   });
 
-  describe('Route Level Validation: Staff Sign-in (POST /api/auth/staff-login)', () => {
+  describe('Route Level Validation: Staff credentials via unified sign-in (POST /api/auth/login)', () => {
     it('rejects malformed JSON payload with status 400', async () => {
       if (isServerRunning) {
-        const res = await fetch(`${BASE_URL}/api/auth/staff-login`, {
+        const res = await fetch(`${BASE_URL}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: '{ not valid json',
@@ -219,7 +219,7 @@ describe('SchoolPass Stage 3: Core Authentication Routes Validation', async () =
         const data = await res.json();
         assert.equal(data.error, 'Malformed JSON payload. Please verify request format.');
       } else {
-        const req = new Request('http://localhost/api/auth/staff-login', {
+        const req = new Request('http://localhost/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: '{ not valid json',
@@ -232,7 +232,7 @@ describe('SchoolPass Stage 3: Core Authentication Routes Validation', async () =
     it('rejects non-string password with status 400', async () => {
       const payload = { email: 'staff@school.ng', password: 12345678 };
       if (isServerRunning) {
-        const res = await fetch(`${BASE_URL}/api/auth/staff-login`, {
+        const res = await fetch(`${BASE_URL}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -241,7 +241,7 @@ describe('SchoolPass Stage 3: Core Authentication Routes Validation', async () =
         const data = await res.json();
         assert.equal(data.error, 'Password must be a valid text string.');
       } else {
-        const req = new Request('http://localhost/api/auth/staff-login', {
+        const req = new Request('http://localhost/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -253,16 +253,16 @@ describe('SchoolPass Stage 3: Core Authentication Routes Validation', async () =
 
     it('valid requests pass validation and continue to staff auth logic returning safe error', async () => {
       if (isServerRunning) {
-        const res = await fetch(`${BASE_URL}/api/auth/staff-login`, {
+        const res = await fetch(`${BASE_URL}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: 'nonexistent.staff@school.ng', password: 'StaffPassword123!' }),
         });
         assert.equal(res.status, 401);
         const data = await res.json();
-        assert.equal(data.error, 'Invalid staff email or password.');
+        assert.equal(data.error, 'Invalid email or password.');
       } else {
-        const req = new Request('http://localhost/api/auth/staff-login', {
+        const req = new Request('http://localhost/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: 'Staff@School.ng', password: 'ExactPassword!' }),

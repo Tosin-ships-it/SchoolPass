@@ -156,6 +156,19 @@ export const staffLoginSchema = z.object({
 });
 export type StaffLoginInput = z.infer<typeof staffLoginSchema>;
 
+export const unifiedLoginSchema = z.object({
+  email: emailSchema,
+  password: loginPasswordSchema,
+  rememberMe: z.boolean().optional(),
+  portalChoice: z.enum(['parent', 'staff']).optional(),
+  returnUrl: z
+    .string({ invalid_type_error: 'Return URL must be a valid text string.' })
+    .max(500, 'Return URL is too long.')
+    .optional()
+    .nullable(),
+});
+export type UnifiedLoginInput = z.infer<typeof unifiedLoginSchema>;
+
 export const verifyEmailSchema = z.object({
   token: tokenSchema,
 });
