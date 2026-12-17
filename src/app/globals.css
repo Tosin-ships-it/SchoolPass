@@ -31,3 +31,11 @@ button {
   border: none;
   background: none;
 }
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: var(--color-roles-primary) !important;
+  box-shadow: none !important;
+}

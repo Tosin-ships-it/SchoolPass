@@ -16,11 +16,17 @@ export default async function AskPage() {
     redirect('/auth?view=login&returnUrl=/ask');
   }
 
+  const frontDeskWhatsapp =
+    process.env.FRONT_DESK_WHATSAPP ||
+    process.env.NEXT_PUBLIC_FRONT_DESK_WHATSAPP ||
+    null;
+
   return (
     <ParentDashboard
       parentName={session.user.name}
       parentEmail={session.user.email}
       isEmailVerified={session.isEmailVerified}
+      frontDeskWhatsapp={frontDeskWhatsapp}
     />
   );
 }

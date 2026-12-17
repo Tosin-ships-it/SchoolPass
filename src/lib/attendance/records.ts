@@ -389,3 +389,147 @@ export async function recordStaffAttendance(input: {
 function optionsOrDb(client?: typeof prisma) {
   return client ?? prisma;
 }
+
+export type ParentAttendanceStatus = 'PRESENT' | 'ABSENT' | 'UNRESOLVED';
+
+export interface ParentAttendanceHistoryRow {
+  id: string;
+  date: string;
+  status: ParentAttendanceStatus;
+  time: string | null;
+  source: AttendanceRecordSource | null;
+  sourceLabel: 'Staff' | 'Parent confirmation' | '—';
+  isCurrentTerm: boolean;
+}
+
+export interface BuildParentAttendanceHistoryInput {
+  records: ReadonlyArray<{
+    id: string;
+    date: Date | string;
+    time: Date | string | null;
+    status: AttendanceMarkStatus;
+    source: AttendanceRecordSource;
+  }>;
+  terms: ReadonlyArray<{
+    termId: string;
+    startDate: string | null;
+    endDate: string | null;
+  }>;
+  currentTermId: string | null;
+  now?: Date;
+}
+
+/**
+ * Builds parent-facing attendance history across started terms, filling eligible past
+ * weekdays (Mon-Fri up to today in Africa/Lagos) without a record as 'UNRESOLVED'
+ * ('Not recorded yet') and excluding weekends and future dates.
+ */
+export function buildParentAttendanceHistory(
+  input: BuildParentAttendanceHistoryInput
+): {
+  presentCount: number;
+  absentCount: number;
+  records: ParentAttendanceHistoryRow[];
+} {
+  const todayIso = getLagosTodayIso(input.now ?? new Date());
+  const recordByDate = new Map<
+    string,
+    BuildParentAttendanceHistoryInput['records'][number]
+  >();
+
+  for (const rec of input.records) {
+    const dt = new Date(rec.date);
+    if (Number.isNaN(dt.getTime())) continue;
+    const key = dt.toISOString().slice(0, 10);
+    if (!recordByDate.has(key)) {
+      recordByDate.set(key, rec);
+    }
+  }
+
+  const emittedDateKeys = new Set<string>();
+  const rows: ParentAttendanceHistoryRow[] = [];
+
+  for (const term of input.terms) {
+    if (!term.startDate || !term.endDate) continue;
+    const startIso = term.startDate.slice(0, 10);
+    const endIso = term.endDate.slice(0, 10);
+    if (startIso > todayIso || endIso < startIso) continue;
+
+    const effectiveEndIso = endIso < todayIso ? endIso : todayIso;
+    const [sy, sm, sd] = startIso.split('-').map(Number);
+    const [ey, em, ed] = effectiveEndIso.split('-').map(Number);
+    if (!sy || !sm || !sd || !ey || !em || !ed) continue;
+
+    const cursor = new Date(Date.UTC(sy, sm - 1, sd, 0, 0, 0, 0));
+    const endUtc = new Date(Date.UTC(ey, em - 1, ed, 0, 0, 0, 0));
+    const isCurrentTerm = input.currentTermId ? term.termId === input.currentTermId : false;
+
+    while (cursor.getTime() <= endUtc.getTime()) {
+      if (isWeekdayUtc(cursor)) {
+        const dateKey = cursor.toISOString().slice(0, 10);
+        if (!emittedDateKeys.has(dateKey)) {
+          emittedDateKeys.add(dateKey);
+          const rec = recordByDate.get(dateKey);
+          if (rec) {
+            rows.push({
+              id: rec.id,
+              date: cursor.toISOString(),
+              status: rec.status,
+              time: rec.time ? new Date(rec.time).toISOString() : null,
+              source: rec.source,
+              sourceLabel:
+                rec.source === 'PARENT_CONFIRMATION' ? 'Parent confirmation' : 'Staff',
+              isCurrentTerm,
+            });
+          } else {
+            rows.push({
+              id: `unresolved-${dateKey}`,
+              date: cursor.toISOString(),
+              status: 'UNRESOLVED',
+              time: null,
+              source: null,
+              sourceLabel: '—',
+              isCurrentTerm,
+            });
+          }
+        }
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+  }
+
+  const currentTermObj = input.currentTermId
+    ? input.terms.find((t) => t.termId === input.currentTermId) ?? null
+    : null;
+  const currentStartIso = currentTermObj?.startDate?.slice(0, 10) ?? null;
+  const currentEndIso = currentTermObj?.endDate?.slice(0, 10) ?? null;
+
+  for (const [dateKey, rec] of recordByDate.entries()) {
+    if (emittedDateKeys.has(dateKey)) continue;
+    const isCurrentTerm =
+      currentStartIso && currentEndIso
+        ? dateKey >= currentStartIso && dateKey <= currentEndIso
+        : !currentTermObj;
+    rows.push({
+      id: rec.id,
+      date: new Date(rec.date).toISOString(),
+      status: rec.status,
+      time: rec.time ? new Date(rec.time).toISOString() : null,
+      source: rec.source,
+      sourceLabel: rec.source === 'PARENT_CONFIRMATION' ? 'Parent confirmation' : 'Staff',
+      isCurrentTerm,
+    });
+  }
+
+  rows.sort((a, b) => b.date.localeCompare(a.date));
+
+  let presentCount = 0;
+  let absentCount = 0;
+  for (const row of rows) {
+    if (!row.isCurrentTerm) continue;
+    if (row.status === 'PRESENT') presentCount += 1;
+    else if (row.status === 'ABSENT') absentCount += 1;
+  }
+
+  return { presentCount, absentCount, records: rows };
+}

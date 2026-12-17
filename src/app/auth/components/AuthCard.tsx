@@ -73,13 +73,13 @@ export function AuthCard({
             gap: '20px',
           }}
         >
-          <header style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <header style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
             <h1
               style={{
                 fontFamily: 'var(--typography-headline-small-fontfamily)',
                 fontSize: 'var(--typography-headline-small-fontsize)',
                 fontWeight: 'var(--typography-headline-small-fontweight)',
-                lineHeight: 'var(--typography-headline-small-lineheight)',
+                lineHeight: 1.2,
                 color: 'var(--color-roles-on-surface)',
                 margin: 0,
               }}

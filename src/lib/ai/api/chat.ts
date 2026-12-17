@@ -8,7 +8,13 @@ import {
   generateGroundedAnswer,
   embedText,
   countWords,
+  type ConversationTurn,
 } from '../gemini';
+
+export const ConversationTurnSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().trim().min(1).max(1500),
+});
 
 /**
  * Zod validation schema for incoming chat requests.
@@ -17,6 +23,7 @@ export const ChatMessageInputSchema = z
   .object({
     message: z.string().optional(),
     question: z.string().optional(),
+    history: z.array(ConversationTurnSchema).max(12).optional(),
   })
   .refine(
     (data) => Boolean(data.message?.trim() || data.question?.trim()),
@@ -24,6 +31,7 @@ export const ChatMessageInputSchema = z
   )
   .transform((data) => ({
     message: (data.message ?? data.question ?? '').trim(),
+    history: data.history ?? [],
   }))
   .pipe(
     z.object({
@@ -31,6 +39,7 @@ export const ChatMessageInputSchema = z
         .string()
         .min(1, { message: 'Message cannot be empty.' })
         .max(1000, { message: 'Message cannot exceed 1000 characters.' }),
+      history: z.array(ConversationTurnSchema).max(12),
     })
   );
 
@@ -38,6 +47,8 @@ export type ChatMessageInput = z.infer<typeof ChatMessageInputSchema>;
 
 export interface ChatRequestContext {
   parentId?: string;
+  retrievePassages?: (query: string) => Promise<string[]>;
+  generateAnswer?: typeof generateGroundedAnswer;
 }
 
 export interface ChatResponsePayload {
@@ -378,13 +389,53 @@ export async function retrieveRelevantPassages(query: string): Promise<string[]>
 }
 
 /**
+ * Builds a retrieval query that incorporates recent user turns for follow-up context
+ * without introducing any private data or metadata.
+ */
+export function buildRetrievalQuery(
+  message: string,
+  history: readonly ConversationTurn[] = []
+): string {
+  const recentUserTurns = history
+    .filter((turn) => turn.role === 'user' && !isPrivateRecordInquiry(turn.content))
+    .slice(-2)
+    .map((turn) => turn.content.trim())
+    .filter(Boolean);
+
+  if (recentUserTurns.length === 0) {
+    return message;
+  }
+
+  return [...recentUserTurns, message].join(' ');
+}
+
+async function recordAiStat(
+  field: 'answered' | 'notFound' | 'unavailable' | 'limitReached'
+): Promise<void> {
+  try {
+    const now = new Date();
+    const todayUtc = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    );
+    await prisma.aiStatsDaily.upsert({
+      where: { date: todayUtc },
+      create: { date: todayUtc, [field]: 1 },
+      update: { [field]: { increment: 1 } },
+    });
+  } catch {
+    // Non-blocking stats tracking
+  }
+}
+
+/**
  * Handles incoming chat message from the dashboard.
  * Performs rigorous pre-call checks before deciding whether to invoke Gemini:
- * 1. Payload validation (non-empty, string, max 1000 chars)
+ * 1. Payload validation (non-empty, string, max 1000 chars, optional bounded history)
  * 2. Privacy Check: Rejects inquiries into private student records with standard records refusal.
  * 3. Daily Rate Limit Check: Enforces 20 questions/day limit for parents.
  * 4. Grounding & Relevance Check: Retrieves approved school passages and verifies threshold.
- * 5. Gemini Grounded Answer: Only invoked when relevant approved passages exist.
+ *    If no relevant passages are found, returns the Ask the Office fallback without calling Gemini.
+ * 5. Gemini Grounded Answer: Invoked only when relevant approved passages exist.
  */
 export async function handleChatRequest(
   req: Request,
@@ -422,7 +473,10 @@ export async function handleChatRequest(
     );
   }
 
-  const { message } = validationResult.data;
+  const { message, history } = validationResult.data;
+  const sanitizedHistory = history.filter(
+    (turn) => !isPrivateRecordInquiry(turn.content)
+  );
 
   // CHECK 1: Private Records Boundary Enforcement
   // RULES_PRIVACY.md: Never query or leak private student records to the AI.
@@ -460,30 +514,53 @@ export async function handleChatRequest(
         outcome: 'failure',
       });
 
+      await recordAiStat('limitReached');
+
       const payload: ChatResponsePayload = {
         success: true,
-        answer: ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK,
+        answer: ERROR_STRINGS.DAILY_LIMIT_REACHED,
         isRateLimited: true,
         isFallback: true,
         suggestedAction: 'office',
-        wordCount: countWords(ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK),
+        wordCount: countWords(ERROR_STRINGS.DAILY_LIMIT_REACHED),
       };
       return Response.json(payload);
     }
   }
 
   // CHECK 3: Retrieval of Approved School Information via pgvector
-  const relevantPassages = await retrieveRelevantPassages(message);
-  const allPassages = await getApprovedPassages();
-  // Ensure Gemini has approved school context even for conversational/general questions
-  const passagesForGemini =
-    relevantPassages.length > 0 ? relevantPassages : allPassages.slice(0, 5);
+  const retrievalQuery = buildRetrievalQuery(message, sanitizedHistory);
+  const retriever = context?.retrievePassages ?? retrieveRelevantPassages;
+  const relevantPassages = await retriever(retrievalQuery);
+
+  if (relevantPassages.length === 0) {
+    await recordAiStat('notFound');
+
+    logEvent({
+      level: 'info',
+      event: 'ai_no_relevant_passages',
+      actorType: 'parent',
+      actorId: context?.parentId,
+      outcome: 'success',
+    });
+
+    const payload: ChatResponsePayload = {
+      success: true,
+      answer: ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK,
+      isFallback: true,
+      suggestedAction: 'office',
+      wordCount: countWords(ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK),
+    };
+    return Response.json(payload);
+  }
 
   // CHECK 4: Invoke Gemini for Grounded Answer
   try {
-    const result = await generateGroundedAnswer({
+    const answerGenerator = context?.generateAnswer ?? generateGroundedAnswer;
+    const result = await answerGenerator({
       question: message,
-      passages: passagesForGemini,
+      passages: relevantPassages,
+      history: sanitizedHistory,
     });
 
     logEvent({
@@ -502,6 +579,8 @@ export async function handleChatRequest(
       "I couldn't find an approved answer to this"
     );
 
+    await recordAiStat(isOfficeFallback ? 'notFound' : 'answered');
+
     const payload: ChatResponsePayload = {
       success: true,
       answer: result.answer,
@@ -512,6 +591,7 @@ export async function handleChatRequest(
     };
     return Response.json(payload);
   } catch (error) {
+    await recordAiStat('unavailable');
     // RULES_AI.md Rule 11: If AI provider is unavailable, return Ask the Office fallback
     logEvent({
       level: 'error',

@@ -3,6 +3,7 @@ import React from 'react';
 import { redirect } from 'next/navigation';
 import { getSession, getParentRequests, getParentStudentLinks } from '@/lib/auth';
 import { StudentLinkSection } from './StudentLinkSection';
+import { StudentRecordsPanel } from './StudentRecordsPanel';
 import { ParentNav } from '../components/ParentNav';
 
 export const metadata: Metadata = {
@@ -76,6 +77,9 @@ export default async function RecordsPage() {
             Number for staff approval.
           </p>
         </div>
+
+        {/* Attendance, Fee Balance & Payment History for Linked Children */}
+        {activeLinks.length > 0 && <StudentRecordsPanel />}
 
         {/* Interactive Student Linking & Request Tracking */}
         <StudentLinkSection initialRequests={requests} initialActiveLinks={activeLinks} />

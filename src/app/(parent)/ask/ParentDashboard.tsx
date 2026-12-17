@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AskSchoolQuestions } from './AskSchoolQuestions';
 import { StudentCheckinCard } from '../components/StudentCheckinCard';
 import { ParentNav } from '../components/ParentNav';
+import { AskOfficeModal } from '../components/AskOfficeModal';
 import type {
   ParentDashboardData,
   RecentActivityItem,
@@ -14,13 +15,29 @@ interface Props {
   parentName: string;
   parentEmail: string;
   isEmailVerified?: boolean;
+  frontDeskWhatsapp?: string | null;
 }
 
-export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Props) {
+const RECENT_ACTIVITY_PAGE_SIZE = 6;
+
+export function ParentDashboard({
+  parentName,
+  parentEmail,
+  isEmailVerified,
+  frontDeskWhatsapp = null,
+}: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<ParentDashboardData | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+  const [activityPage, setActivityPage] = useState(1);
+  const [officeModalOpen, setOfficeModalOpen] = useState(false);
+  const [officeInitialQuestion, setOfficeInitialQuestion] = useState('');
+
+  const openOfficeModal = (question?: string) => {
+    setOfficeInitialQuestion(question ?? '');
+    setOfficeModalOpen(true);
+  };
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -35,6 +52,7 @@ export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Pr
         throw new Error(json.error || 'Unable to retrieve dashboard information.');
       }
       setData(json);
+      setActivityPage(1);
     } catch {
       setError('Unable to load dashboard information. Please check your connection.');
     } finally {
@@ -859,11 +877,11 @@ export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Pr
             backgroundColor: 'var(--color-roles-surface)',
             border: '1px solid var(--color-roles-outline-color)',
             boxShadow: 'var(--effect-soft-shadow)',
-            borderRadius: '8px',
-            padding: '20px 24px',
+            borderRadius: '12px',
+            padding: '24px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px',
+            gap: '16px',
           }}
         >
           <div
@@ -876,19 +894,6 @@ export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Pr
             }}
           >
             <div>
-              <div
-                style={{
-                  fontFamily: 'var(--typography-label-medium-fontfamily)',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: 'var(--color-roles-primary)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  marginBottom: '2px',
-                }}
-              >
-                School Information Service
-              </div>
               <h2
                 id="ask-school-heading"
                 style={{
@@ -913,25 +918,27 @@ export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Pr
             </div>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <Link
-                href="/office"
+              <button
+                type="button"
+                onClick={() => openOfficeModal('')}
                 style={{
                   padding: '8px 14px',
-                  backgroundColor: 'var(--color-roles-surface-variant)',
-                  color: 'var(--color-roles-on-surface-variant)',
-                  fontSize: '12px',
+                  backgroundColor: 'var(--color-roles-background)',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  color: 'var(--color-roles-primary)',
+                  fontSize: '12.5px',
                   fontWeight: 600,
-                  borderRadius: '4px',
-                  textDecoration: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
                 }}
               >
                 Ask the Office &rarr;
-              </Link>
+              </button>
             </div>
           </div>
 
           {/* Ask the School Questions (4 default, expand to 8, auto-close hidden answers) */}
-          <AskSchoolQuestions />
+          <AskSchoolQuestions onOpenOffice={openOfficeModal} />
         </section>
 
         {/* ========================================================
@@ -961,18 +968,29 @@ export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Pr
                 gap: '8px',
               }}
             >
-              <h2
-                id="recent-activity-heading"
-                style={{
-                  fontFamily: 'var(--typography-title-medium-fontfamily)',
-                  fontSize: '15px',
-                  fontWeight: 700,
-                  color: 'var(--color-roles-on-surface)',
-                  margin: 0,
-                }}
-              >
-                Recent Activity
-              </h2>
+              <div>
+                <h2
+                  id="recent-activity-heading"
+                  style={{
+                    fontFamily: 'var(--typography-title-medium-fontfamily)',
+                    fontSize: '15px',
+                    fontWeight: 700,
+                    color: 'var(--color-roles-on-surface)',
+                    margin: 0,
+                  }}
+                >
+                  Recent Activity
+                </h2>
+                <p
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--color-roles-on-surface-variant)',
+                    margin: '2px 0 0',
+                  }}
+                >
+                  Latest gate arrivals and fee payments.
+                </p>
+              </div>
 
               <Link
                 href="/records"
@@ -988,8 +1006,31 @@ export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Pr
             </div>
 
             {/* Activity List: Newest activity first */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {data.recentActivity.map((act: RecentActivityItem) => {
+            {(() => {
+              const allActivities = data.recentActivity;
+              const totalActivityItems = allActivities.length;
+              const totalActivityPages = Math.max(
+                1,
+                Math.ceil(totalActivityItems / RECENT_ACTIVITY_PAGE_SIZE)
+              );
+              const currentActivityPage = Math.min(
+                Math.max(1, activityPage),
+                totalActivityPages
+              );
+              const activityStartIndex =
+                (currentActivityPage - 1) * RECENT_ACTIVITY_PAGE_SIZE;
+              const pagedActivities = allActivities.slice(
+                activityStartIndex,
+                activityStartIndex + RECENT_ACTIVITY_PAGE_SIZE
+              );
+              const activityStartItem =
+                totalActivityItems === 0 ? 0 : activityStartIndex + 1;
+              const activityEndItem = activityStartIndex + pagedActivities.length;
+
+              return (
+                <>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {pagedActivities.map((act: RecentActivityItem) => {
                 const isArrival = act.type === 'ARRIVAL';
                 const isPayment = act.type === 'PAYMENT';
 
@@ -1172,6 +1213,12 @@ export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Pr
                     {/* Right side: Status indicator vertically aligned */}
                     <span
                       style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '88px',
+                        boxSizing: 'border-box',
+                        textAlign: 'center',
                         fontSize: '11.5px',
                         fontWeight: 600,
                         padding: '3px 8px',
@@ -1188,10 +1235,135 @@ export function ParentDashboard({ parentName, parentEmail, isEmailVerified }: Pr
                   </div>
                 );
               })}
-            </div>
+                  </div>
+
+                  {/* Pagination Controls */}
+                  {totalActivityItems > RECENT_ACTIVITY_PAGE_SIZE && (
+                    <nav
+                      aria-label="Recent activity pagination"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingTop: '12px',
+                        borderTop: '1px solid var(--color-roles-outline-variant)',
+                        flexWrap: 'wrap',
+                        gap: '10px',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--color-roles-on-surface-variant)',
+                          fontWeight: 500,
+                        }}
+                      >
+                        Showing {activityStartItem}&ndash;{activityEndItem} of {totalActivityItems}
+                      </span>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button
+                          type="button"
+                          aria-label="Previous activities page"
+                          title="Previous page"
+                          disabled={currentActivityPage <= 1}
+                          onClick={() => setActivityPage((p) => Math.max(1, p - 1))}
+                          style={{
+                            width: '34px',
+                            height: '34px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: '6px',
+                            border: '1px solid var(--color-roles-outline-color)',
+                            backgroundColor: 'var(--color-roles-surface)',
+                            color: 'var(--color-roles-on-surface)',
+                            cursor: currentActivityPage <= 1 ? 'not-allowed' : 'pointer',
+                            opacity: currentActivityPage <= 1 ? 0.45 : 1,
+                          }}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <polyline points="15 18 9 12 15 6" />
+                          </svg>
+                        </button>
+
+                        <span
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: 'var(--color-roles-on-surface)',
+                            minWidth: '84px',
+                            textAlign: 'center',
+                          }}
+                        >
+                          Page {currentActivityPage} of {totalActivityPages}
+                        </span>
+
+                        <button
+                          type="button"
+                          aria-label="Next activities page"
+                          title="Next page"
+                          disabled={currentActivityPage >= totalActivityPages}
+                          onClick={() =>
+                            setActivityPage((p) => Math.min(totalActivityPages, p + 1))
+                          }
+                          style={{
+                            width: '34px',
+                            height: '34px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: '6px',
+                            border: '1px solid var(--color-roles-outline-color)',
+                            backgroundColor: 'var(--color-roles-surface)',
+                            color: 'var(--color-roles-on-surface)',
+                            cursor:
+                              currentActivityPage >= totalActivityPages
+                                ? 'not-allowed'
+                                : 'pointer',
+                            opacity: currentActivityPage >= totalActivityPages ? 0.45 : 1,
+                          }}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <polyline points="9 18 15 12 9 6" />
+                          </svg>
+                        </button>
+                      </div>
+                    </nav>
+                  )}
+                </>
+              );
+            })()}
           </section>
         )}
       </div>
+
+      <AskOfficeModal
+        isOpen={officeModalOpen}
+        onClose={() => setOfficeModalOpen(false)}
+        whatsappNumber={frontDeskWhatsapp}
+        initialQuestion={officeInitialQuestion}
+      />
     </div>
   );
 }

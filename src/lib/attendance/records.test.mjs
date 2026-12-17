@@ -1,6 +1,7 @@
 import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildParentAttendanceHistory,
   parseAttendanceDateUtc,
   loadAttendanceSheet,
   recordStaffAttendance,
@@ -204,5 +205,70 @@ describe('Staff Attendance Recording (RULES_ATTENDANCE & PRD Addendum §2.1)', (
       now: NOW,
     });
     assert.equal(badStatusRes.success, false);
+  });
+
+  it('7. buildParentAttendanceHistory: fills unresolved past weekdays as UNRESOLVED without weekends, future dates, or counting them as ABSENT', () => {
+    // Reference: Wed 2026-09-09 12:00 UTC (1:00 PM Lagos)
+    const refNow = new Date('2026-09-09T12:00:00Z');
+    const result = buildParentAttendanceHistory({
+      now: refNow,
+      currentTermId: 'term_1',
+      terms: [
+        { termId: 'term_1', startDate: '2026-09-04', endDate: '2026-12-10' }, // Fri Sep 4 -> Wed Sep 9 (Fri, Mon, Tue, Wed = 4 weekdays; skips Sat Sep 5, Sun Sep 6, future days)
+        { termId: 'term_2', startDate: '2027-01-11', endDate: '2027-04-02' }, // Future term skipped
+      ],
+      records: [
+        {
+          id: 'att_1',
+          date: '2026-09-04T00:00:00.000Z',
+          time: '2026-09-04T06:45:00.000Z',
+          status: 'PRESENT',
+          source: 'PARENT_CONFIRMATION',
+        },
+        {
+          id: 'att_2',
+          date: '2026-09-08T00:00:00.000Z',
+          time: null,
+          status: 'ABSENT',
+          source: 'STAFF',
+        },
+      ],
+    });
+
+    assert.equal(result.presentCount, 1);
+    assert.equal(result.absentCount, 1);
+    // Expected weekdays: Sep 9 (UNRESOLVED), Sep 8 (ABSENT), Sep 7 (UNRESOLVED), Sep 4 (PRESENT)
+    assert.equal(result.records.length, 4);
+    assert.deepEqual(
+      result.records.map((r) => ({ date: r.date.slice(0, 10), status: r.status })),
+      [
+        { date: '2026-09-09', status: 'UNRESOLVED' },
+        { date: '2026-09-08', status: 'ABSENT' },
+        { date: '2026-09-07', status: 'UNRESOLVED' },
+        { date: '2026-09-04', status: 'PRESENT' },
+      ]
+    );
+  });
+
+  it('8. buildParentAttendanceHistory: returns recorded rows only when term calendar dates are unconfigured', () => {
+    const result = buildParentAttendanceHistory({
+      now: new Date('2026-09-09T12:00:00Z'),
+      currentTermId: null,
+      terms: [],
+      records: [
+        {
+          id: 'att_only',
+          date: '2026-09-08T00:00:00.000Z',
+          time: null,
+          status: 'PRESENT',
+          source: 'STAFF',
+        },
+      ],
+    });
+
+    assert.equal(result.presentCount, 1);
+    assert.equal(result.absentCount, 0);
+    assert.equal(result.records.length, 1);
+    assert.equal(result.records[0].status, 'PRESENT');
   });
 });

@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPrivateRecordInquiry } from '../../src/lib/ai/api/chat.ts';
+import {
+  buildRetrievalQuery,
+  handleChatRequest,
+  isPrivateRecordInquiry,
+} from '../../src/lib/ai/api/chat.ts';
+import { ERROR_STRINGS } from '../../src/lib/errors/strings.ts';
 import { formatPassageContext } from '../../src/lib/ai/chunker.ts';
 import { AI_CONFIG, cosineSimilarity } from '../../src/lib/ai/gemini.ts';
 
@@ -208,5 +213,87 @@ test('Synchronization Safety - Idempotent rerun skips already embedded passages 
   }
 
   assert.equal(embeddingsGenerated, 0, 'Rerunning sync with unchanged content must generate 0 new embeddings');
+});
+
+test('Fallback Enforcement - Returns Ask the Office fallback without calling Gemini when no passages clear threshold', async () => {
+  let geminiCalled = false;
+
+  const req = new Request('http://localhost/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: 'Do you offer spaceflight classes?' }),
+  });
+
+  const res = await handleChatRequest(req, {
+    retrievePassages: async () => [],
+    generateAnswer: async () => {
+      geminiCalled = true;
+      return {
+        answer: 'Should not be called',
+        wordCount: 4,
+        modelUsed: 'gemini-2.5-flash',
+        grounded: true,
+      };
+    },
+  });
+
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(geminiCalled, false);
+  assert.equal(body.success, true);
+  assert.equal(body.answer, ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK);
+  assert.equal(body.isFallback, true);
+  assert.equal(body.suggestedAction, 'office');
+});
+
+test('Multi-Turn Context - Passes sanitized active-thread history to retrieval and Gemini while filtering private inquiries', async () => {
+  let capturedQuery = '';
+  let capturedHistory = [];
+
+  const history = [
+    { role: 'user', content: 'What time does school close?' },
+    { role: 'assistant', content: 'Regular school hours end at 2:00 PM Monday through Thursday.' },
+    { role: 'user', content: 'What is my outstanding fee balance?' },
+  ];
+
+  const retrievalQuery = buildRetrievalQuery('What about on Fridays?', history);
+  assert.equal(retrievalQuery.includes('What time does school close?'), true);
+  assert.equal(retrievalQuery.includes('fee balance'), false);
+
+  const req = new Request('http://localhost/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message: 'What about on Fridays?',
+      history,
+    }),
+  });
+
+  const res = await handleChatRequest(req, {
+    retrievePassages: async (q) => {
+      capturedQuery = q;
+      return ['[School Hours]\nSchool closes at 1:00 PM on Friday.'];
+    },
+    generateAnswer: async (params) => {
+      capturedHistory = params.history ?? [];
+      return {
+        answer: 'On Fridays, school closes at 1:00 PM.',
+        wordCount: 7,
+        modelUsed: 'gemini-2.5-flash',
+        grounded: true,
+      };
+    },
+  });
+
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.success, true);
+  assert.equal(body.answer, 'On Fridays, school closes at 1:00 PM.');
+  assert.equal(capturedQuery.includes('What time does school close?'), true);
+  assert.equal(capturedHistory.length, 2);
+  assert.equal(
+    capturedHistory.some((turn) => turn.content.includes('fee balance')),
+    false
+  );
 });
 

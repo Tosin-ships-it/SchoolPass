@@ -19,7 +19,9 @@ import {
   type FeeDirectoryResult,
 } from '@/lib/payments/offline';
 import { StaffNav } from '../dashboard/StaffNav';
+import { prisma } from '@/lib/db';
 import { PaymentsManager } from './PaymentsManager';
+import type { RefundPaymentItem } from './RefundsManager';
 
 export const metadata: Metadata = {
   title: 'Fee Management | SchoolPass Admin',
@@ -123,6 +125,7 @@ export default async function PaymentsPage() {
   let templates: FeeTemplate[] = [];
   let classes: string[] = [];
   let sessions: string[] = [];
+  let onlinePayments: RefundPaymentItem[] = [];
   let storageError: string | undefined;
   let dataError: string | undefined;
 
@@ -135,10 +138,39 @@ export default async function PaymentsPage() {
     }
 
     try {
-      [classes, sessions] = await Promise.all([
+      const [cfgClasses, cfgSessions, paymentRows] = await Promise.all([
         getConfiguredClasses(),
         getConfiguredSessions(),
+        prisma.payment
+          .findMany({
+            where: { status: { in: ['SUCCESSFUL', 'REFUNDED'] } },
+            orderBy: { createdAt: 'desc' },
+            take: 100,
+            include: {
+              student: { select: { name: true, studentNumber: true } },
+              refunds: { orderBy: { createdAt: 'desc' } },
+            },
+          })
+          .catch(() => []),
       ]);
+      classes = cfgClasses;
+      sessions = cfgSessions;
+      onlinePayments = paymentRows.map((p) => ({
+        id: p.id,
+        internalReference: p.internalReference,
+        flutterwaveReference: p.flutterwaveReference,
+        studentName: p.student.name,
+        studentNumber: p.student.studentNumber,
+        amount: p.amount.toString(),
+        status: p.status,
+        createdAt: p.createdAt.toISOString(),
+        refunds: p.refunds.map((r) => ({
+          id: r.id,
+          amount: r.amount.toString(),
+          status: r.status,
+          createdAt: r.createdAt.toISOString(),
+        })),
+      }));
     } catch {
       dataError =
         'Class or session data could not be loaded. Refresh the page before assigning fees.';
@@ -216,6 +248,7 @@ export default async function PaymentsPage() {
           initialStudents={directoryStudents}
           directoryError={directoryError}
           initialTemplates={templates}
+          initialOnlinePayments={onlinePayments}
           assignmentStudents={assignmentStudents}
           classes={classes}
           sessions={sessions}

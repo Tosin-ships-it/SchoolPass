@@ -3,6 +3,7 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getSession } from '@/lib/auth';
+import { getOperationalSettings } from './(staff)/settings/actions';
 import { LandingHelpModal } from './LandingHelpModal';
 import { LandingFaqAccordion } from './LandingFaqAccordion';
 
@@ -2737,7 +2738,11 @@ export default async function HomePage({
 
       {/* Floating Help Button & Support Modal */}
       <LandingHelpModal
-        whatsappNumber={process.env.NEXT_PUBLIC_FRONT_DESK_WHATSAPP || process.env.FRONT_DESK_WHATSAPP}
+        whatsappNumber={
+          (await getOperationalSettings().catch(() => null))?.frontDeskWhatsapp ||
+          process.env.NEXT_PUBLIC_FRONT_DESK_WHATSAPP ||
+          process.env.FRONT_DESK_WHATSAPP
+        }
         schoolEmail={process.env.NEXT_PUBLIC_SCHOOL_EMAIL || process.env.SCHOOL_EMAIL}
       />
     </div>

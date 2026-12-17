@@ -2,18 +2,46 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ASK_THE_SCHOOL_COPY, type ApprovedQuestionItem } from '@/lib/errors/strings';
+import {
+  ASK_THE_SCHOOL_COPY,
+  ERROR_STRINGS,
+  type ApprovedQuestionItem,
+} from '@/lib/errors/strings';
 
-export function AskSchoolQuestions() {
+type ReportReasonCode = 'WRONG' | 'OUTDATED' | 'NO_ANSWER' | 'OTHER';
+
+const REPORT_REASON_OPTIONS: ReadonlyArray<{ value: ReportReasonCode; label: string }> = [
+  { value: 'WRONG', label: 'Wrong information' },
+  { value: 'OUTDATED', label: 'Outdated information' },
+  { value: 'NO_ANSWER', label: "Didn't answer my question" },
+  { value: 'OTHER', label: 'Other' },
+];
+
+interface ChatTurn {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  questionText?: string;
+  isPrivateRefusal?: boolean;
+  isFallback?: boolean;
+}
+
+interface AskSchoolQuestionsProps {
+  onOpenOffice?: (question?: string) => void;
+}
+
+export function AskSchoolQuestions({ onOpenOffice }: AskSchoolQuestionsProps = {}) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const [typedInput, setTypedInput] = useState('');
-  const [submittedTypedQuestion, setSubmittedTypedQuestion] = useState<string | null>(null);
-  const [typedAnswer, setTypedAnswer] = useState<string | null>(null);
-  const [isPrivateRefusal, setIsPrivateRefusal] = useState(false);
-  const [isFallback, setIsFallback] = useState(false);
+  const [conversationTurns, setConversationTurns] = useState<ChatTurn[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reportedMap, setReportedMap] = useState<Record<string, boolean>>({});
+  const [reportingTargetId, setReportingTargetId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState<ReportReasonCode>('WRONG');
+  const [reportNote, setReportNote] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   const allQuestions = ASK_THE_SCHOOL_COPY.QUESTIONS;
   const initialQuestions = allQuestions.slice(0, 4);
@@ -42,48 +70,266 @@ export function AskSchoolQuestions() {
     });
   };
 
-  const handleReport = (id: string) => {
-    setReportedMap((prev) => ({ ...prev, [id]: true }));
+  const openReportPicker = (id: string) => {
+    setReportingTargetId(id);
+    setReportReason('WRONG');
+    setReportNote('');
+    setReportError(null);
   };
 
-  // Submit typed question: sends message to /api/chat route
+  const handleReportSubmit = async (
+    id: string,
+    questionText: string,
+    answerText: string
+  ) => {
+    if (reportSubmitting) return;
+    setReportSubmitting(true);
+    setReportError(null);
+    try {
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: questionText,
+          answer: answerText,
+          reason: reportReason,
+          note: reportNote.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setReportError(json.error || ERROR_STRINGS.GENERIC_RETRY);
+        return;
+      }
+      setReportedMap((prev) => ({ ...prev, [id]: true }));
+      setReportingTargetId(null);
+      setReportNote('');
+    } catch {
+      setReportError(ERROR_STRINGS.GENERIC_RETRY);
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
+
+  const renderReportPanel = (id: string, questionText: string, answerText: string) => {
+    const isReported = Boolean(reportedMap[id]);
+    const isPicking = reportingTargetId === id;
+
+    if (isReported) {
+      return (
+        <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#047857' }}>
+          ✓ Report submitted for staff review
+        </span>
+      );
+    }
+
+    if (!isPicking) {
+      return (
+        <button
+          type="button"
+          onClick={() => openReportPicker(id)}
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            fontSize: '11.5px',
+            fontWeight: 500,
+            color: 'var(--color-roles-on-surface-variant)',
+            cursor: 'pointer',
+            textDecoration: 'underline',
+            textUnderlineOffset: '3px',
+          }}
+        >
+          Report an incorrect answer
+        </button>
+      );
+    }
+
+    return (
+      <div
+        style={{
+          width: '100%',
+          marginTop: '4px',
+          padding: '10px 12px',
+          borderRadius: '8px',
+          backgroundColor: 'var(--color-roles-background)',
+          border: '1px solid var(--color-roles-outline-color)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
+        }}
+      >
+        <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-roles-on-surface)' }}>
+          Why are you reporting this answer?
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+          {REPORT_REASON_OPTIONS.map((opt) => {
+            const active = reportReason === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setReportReason(opt.value)}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  border: active
+                    ? '1.5px solid var(--color-roles-primary)'
+                    : '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: active
+                    ? 'rgba(8, 126, 139, 0.1)'
+                    : 'var(--color-roles-surface)',
+                  color: active
+                    ? 'var(--color-roles-primary)'
+                    : 'var(--color-roles-on-surface-variant)',
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+        <input
+          type="text"
+          value={reportNote}
+          onChange={(e) => setReportNote(e.target.value)}
+          maxLength={500}
+          placeholder="Optional note for school staff..."
+          aria-label="Optional note for school staff"
+          style={{
+            width: '100%',
+            padding: '7px 10px',
+            fontSize: '12px',
+            borderRadius: '6px',
+            border: '1px solid var(--color-roles-outline-color)',
+            backgroundColor: 'var(--color-roles-surface)',
+            color: 'var(--color-roles-on-surface)',
+            boxSizing: 'border-box',
+          }}
+        />
+        {reportError && (
+          <div style={{ fontSize: '11.5px', color: 'var(--color-roles-error)' }}>
+            {reportError}
+          </div>
+        )}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => setReportingTargetId(null)}
+            style={{
+              padding: '5px 12px',
+              borderRadius: '6px',
+              border: '1px solid var(--color-roles-outline-color)',
+              backgroundColor: 'var(--color-roles-surface)',
+              color: 'var(--color-roles-on-surface-variant)',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={reportSubmitting}
+            onClick={() => handleReportSubmit(id, questionText, answerText)}
+            style={{
+              padding: '5px 12px',
+              borderRadius: '6px',
+              border: 'none',
+              backgroundColor: 'var(--color-roles-primary)',
+              color: '#ffffff',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: reportSubmitting ? 'wait' : 'pointer',
+              opacity: reportSubmitting ? 0.65 : 1,
+            }}
+          >
+            {reportSubmitting ? 'Submitting...' : 'Submit report'}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const handleClearConversation = () => {
+    setConversationTurns([]);
+    setActiveQuestionId((prev) => (prev === 'typed' ? null : prev));
+  };
+
+  // Submit typed question: sends message + active conversation history to /api/chat
   const handleAskSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = typedInput.trim();
     if (!trimmed || isSubmitting) return;
 
-    setSubmittedTypedQuestion(trimmed);
+    const historyPayload = conversationTurns
+      .filter((t) => !t.isPrivateRefusal && !t.isFallback)
+      .slice(-10)
+      .map((t) => ({ role: t.role, content: t.content }));
+
+    const userTurnId = `user-${Date.now()}`;
+    const assistantTurnId = `assistant-${Date.now()}`;
+
+    setConversationTurns((prev) => [
+      ...prev,
+      { id: userTurnId, role: 'user', content: trimmed },
+    ]);
     setActiveQuestionId('typed');
     setTypedInput('');
     setIsSubmitting(true);
-    setReportedMap((prev) => ({ ...prev, typed: false }));
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: trimmed }),
+        body: JSON.stringify({ message: trimmed, history: historyPayload }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setTypedAnswer(
-          data.error ||
-          "I couldn't find an approved answer to this. You can ask the school office."
-        );
-        setIsFallback(true);
-        setIsPrivateRefusal(false);
+        setConversationTurns((prev) => [
+          ...prev,
+          {
+            id: assistantTurnId,
+            role: 'assistant',
+            content:
+              data.error ||
+              "I couldn't find an approved answer to this. You can ask the school office.",
+            questionText: trimmed,
+            isFallback: true,
+            isPrivateRefusal: false,
+          },
+        ]);
       } else {
-        setTypedAnswer(data.answer);
-        setIsPrivateRefusal(Boolean(data.isPrivateRecordsRefusal));
-        setIsFallback(Boolean(data.isFallback));
+        setConversationTurns((prev) => [
+          ...prev,
+          {
+            id: assistantTurnId,
+            role: 'assistant',
+            content: data.answer,
+            questionText: trimmed,
+            isPrivateRefusal: Boolean(data.isPrivateRecordsRefusal),
+            isFallback: Boolean(data.isFallback),
+          },
+        ]);
       }
     } catch {
-      setTypedAnswer(
-        "I couldn't find an approved answer to this. You can ask the school office."
-      );
-      setIsFallback(true);
-      setIsPrivateRefusal(false);
+      setConversationTurns((prev) => [
+        ...prev,
+        {
+          id: assistantTurnId,
+          role: 'assistant',
+          content:
+            "I couldn't find an approved answer to this. You can ask the school office.",
+          questionText: trimmed,
+          isFallback: true,
+          isPrivateRefusal: false,
+        },
+      ]);
     } finally {
       setIsSubmitting(false);
     }
@@ -91,14 +337,23 @@ export function AskSchoolQuestions() {
 
   const isAskDisabled = !typedInput.trim() || isSubmitting;
 
+  const activePresetItem =
+    activeQuestionId && activeQuestionId !== 'typed'
+      ? allQuestions.find((q) => q.id === activeQuestionId) || null
+      : null;
+
+  const hasConversation = conversationTurns.length > 0;
+  const latestUserQuestion =
+    [...conversationTurns].reverse().find((t) => t.role === 'user')?.content || null;
+  const isTypedActive = activeQuestionId === 'typed' && hasConversation;
+
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '14px',
         width: '100%',
-        marginTop: '8px',
       }}
     >
       {/* Inline Keyframes for reliable loading spinner rendering */}
@@ -109,168 +364,136 @@ export function AskSchoolQuestions() {
         }
       `}</style>
 
-      {/* Suggested Questions List */}
+      {/* 1. Suggested Questions: 2-Column Interactive Prompt Grid */}
       <div
         role="region"
         aria-label="Approved school questions"
         style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '10px',
         }}
       >
-        {visibleQuestions.map((item: ApprovedQuestionItem, index: number) => {
+        {visibleQuestions.map((item: ApprovedQuestionItem) => {
           const isOpen = activeQuestionId === item.id;
-          const answerId = `ask-school-answer-${item.id}`;
           const questionBtnId = `ask-school-question-${item.id}`;
-          const isReported = Boolean(reportedMap[item.id]);
 
           return (
-            <div
+            <button
               key={item.id}
+              id={questionBtnId}
+              type="button"
+              onClick={() => handleToggleTappedQuestion(item.id)}
+              aria-expanded={isOpen}
+              aria-controls={isOpen ? 'ask-school-active-answer' : undefined}
               style={{
-                borderRadius: '6px',
+                width: '100%',
+                padding: '13px 15px',
+                borderRadius: '10px',
                 border: isOpen
-                  ? '1px solid var(--color-roles-primary, #0284c7)'
-                  : '1px solid var(--color-roles-outline-color, #e2e8f0)',
+                  ? '1.5px solid var(--color-roles-primary)'
+                  : '1px solid var(--color-roles-outline-color)',
                 backgroundColor: isOpen
-                  ? 'var(--color-roles-surface, #ffffff)'
-                  : 'var(--color-roles-surface-variant, #f8fafc)',
-                overflow: 'hidden',
+                  ? 'rgba(8, 126, 139, 0.08)'
+                  : 'var(--color-roles-background)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                textAlign: 'left',
+                cursor: 'pointer',
+                color: isOpen
+                  ? 'var(--color-roles-primary)'
+                  : 'var(--color-roles-on-surface)',
+                fontFamily: 'inherit',
+                fontSize: '13px',
+                fontWeight: 600,
+                lineHeight: 1.4,
                 transition: 'border-color 0.15s ease, background-color 0.15s ease',
               }}
             >
-              <button
-                id={questionBtnId}
-                type="button"
-                onClick={() => handleToggleTappedQuestion(item.id)}
-                aria-expanded={isOpen}
-                aria-controls={answerId}
-                style={{
-                  width: '100%',
-                  padding: '12px 14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                  background: 'none',
-                  border: 'none',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  color: 'var(--color-roles-on-surface, #0f172a)',
-                  fontFamily: 'inherit',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  outline: 'none',
-                }}
-              >
-                <span>
-                  <span
-                    style={{
-                      color: 'var(--color-roles-on-surface-variant, #64748b)',
-                      marginRight: '6px',
-                      fontWeight: 500,
-                    }}
-                  >
-                    {index + 1}.
-                  </span>
-                  {item.question}
-                </span>
-
+              <span style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                 <span
                   aria-hidden="true"
                   style={{
-                    fontSize: '16px',
-                    fontWeight: 600,
-                    color: 'var(--color-roles-primary, #0284c7)',
-                    transform: isOpen ? 'rotate(45deg)' : 'none',
-                    transition: 'transform 0.15s ease',
-                    userSelect: 'none',
-                    lineHeight: 1,
-                    display: 'flex',
+                    width: '26px',
+                    height: '26px',
+                    borderRadius: '7px',
+                    backgroundColor: isOpen
+                      ? 'var(--color-roles-primary)'
+                      : 'rgba(8, 126, 139, 0.1)',
+                    color: isOpen ? '#ffffff' : 'var(--color-roles-primary)',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: '18px',
-                    height: '18px',
                     flexShrink: 0,
                   }}
                 >
-                  +
-                </span>
-              </button>
-
-              {isOpen && (
-                <div
-                  id={answerId}
-                  role="region"
-                  aria-labelledby={questionBtnId}
-                  style={{
-                    padding: '12px 14px 14px 28px',
-                    fontSize: '13px',
-                    lineHeight: 1.6,
-                    color: 'var(--color-roles-on-surface-variant, #475569)',
-                    borderTop: '1px solid var(--color-roles-outline-variant, #f1f5f9)',
-                    backgroundColor: 'var(--color-roles-surface, #ffffff)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
-                  }}
-                >
-                  <p style={{ margin: 0, color: 'var(--color-roles-on-surface, #1e293b)' }}>
-                    {item.answer}
-                  </p>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'flex-end',
-                      paddingTop: '6px',
-                      borderTop: '1px dashed var(--color-roles-outline-variant, #f1f5f9)',
-                    }}
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   >
-                    <button
-                      type="button"
-                      disabled={isReported}
-                      onClick={() => handleReport(item.id)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        padding: 0,
-                        fontSize: '11px',
-                        color: isReported ? '#16a34a' : 'var(--color-roles-on-surface-variant, #64748b)',
-                        cursor: isReported ? 'default' : 'pointer',
-                        textDecoration: isReported ? 'none' : 'underline',
-                      }}
-                    >
-                      {isReported ? '✓ Report submitted for staff review' : 'Report an incorrect answer'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </span>
+                <span>{item.question}</span>
+              </span>
+
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{
+                  flexShrink: 0,
+                  opacity: isOpen ? 1 : 0.45,
+                  color: 'var(--color-roles-primary)',
+                }}
+              >
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
           );
         })}
       </div>
 
-      {/* Toggle Link: "more questions" / "fewer questions" */}
-      <div>
+      {/* Toggle Row + Reopen Last Typed Question Pill */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '8px',
+        }}
+      >
         <button
           type="button"
           onClick={handleToggleExpanded}
           aria-expanded={isExpanded}
           style={{
-            background: 'none',
-            border: 'none',
-            padding: '4px 0',
-            color: 'var(--color-roles-primary, #0284c7)',
-            fontSize: '13px',
+            backgroundColor: 'transparent',
+            border: '1px solid var(--color-roles-outline-color)',
+            borderRadius: '999px',
+            padding: '5px 12px',
+            color: 'var(--color-roles-on-surface-variant)',
+            fontSize: '12px',
             fontWeight: 600,
             cursor: 'pointer',
-            textDecoration: 'underline',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '4px',
+            gap: '5px',
           }}
         >
           <span>
@@ -278,116 +501,422 @@ export function AskSchoolQuestions() {
               ? ASK_THE_SCHOOL_COPY.FEWER_QUESTIONS
               : ASK_THE_SCHOOL_COPY.MORE_QUESTIONS}
           </span>
-          <span aria-hidden="true" style={{ fontSize: '12px' }}>
-            {isExpanded ? '↑' : '↓'}
-          </span>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            style={{
+              transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s ease',
+            }}
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
         </button>
-      </div>
 
-      {/* Typed Question Card (Only one answer open between tapped and typed) */}
-      {submittedTypedQuestion && (
-        <div
-          style={{
-            marginTop: '6px',
-            borderRadius: '6px',
-            border: activeQuestionId === 'typed'
-              ? '1px solid var(--color-roles-primary, #0284c7)'
-              : '1px solid var(--color-roles-outline-color, #e2e8f0)',
-            backgroundColor: 'var(--color-roles-surface-variant, #f8fafc)',
-            overflow: 'hidden',
-            transition: 'border-color 0.15s ease',
-          }}
-        >
+        {hasConversation && !isTypedActive && latestUserQuestion && (
           <button
             type="button"
             onClick={handleToggleTypedQuestion}
-            aria-expanded={activeQuestionId === 'typed'}
-            aria-controls="typed-question-answer"
             style={{
-              width: '100%',
-              padding: '12px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
-              background: 'none',
-              border: 'none',
-              textAlign: 'left',
-              cursor: 'pointer',
-              color: 'var(--color-roles-on-surface, #0f172a)',
-              fontFamily: 'inherit',
-              fontSize: '13px',
+              backgroundColor: 'rgba(8, 126, 139, 0.08)',
+              border: '1px solid rgba(8, 126, 139, 0.18)',
+              borderRadius: '999px',
+              padding: '5px 12px',
+              color: 'var(--color-roles-primary)',
+              fontSize: '12px',
               fontWeight: 600,
-              outline: 'none',
+              cursor: 'pointer',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
             }}
           >
-            <span>
+            Return to conversation: &ldquo;{latestUserQuestion}&rdquo;
+          </button>
+        )}
+      </div>
+
+      {/* 2. Dedicated Answer Spotlight Card (Only one answer/thread open at a time) */}
+      {(activePresetItem || isTypedActive) && (
+        <div
+          id="ask-school-active-answer"
+          role="region"
+          aria-live="polite"
+          style={{
+            borderRadius: '12px',
+            border: '1.5px solid rgba(8, 126, 139, 0.28)',
+            backgroundColor: 'rgba(8, 126, 139, 0.04)',
+            padding: '16px 18px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+          }}
+        >
+          {/* Answer Header */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
               <span
                 style={{
-                  fontSize: '11px',
+                  alignSelf: 'flex-start',
+                  fontSize: '10.5px',
                   fontWeight: 700,
                   textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  color: 'var(--color-roles-primary, #0284c7)',
-                  backgroundColor: 'rgba(2, 132, 199, 0.1)',
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                  marginRight: '8px',
+                  letterSpacing: '0.05em',
+                  color: 'var(--color-roles-primary)',
+                  backgroundColor: 'rgba(8, 126, 139, 0.12)',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
                 }}
               >
-                Your Question
+                {isTypedActive ? 'Conversation' : 'Approved School Answer'}
               </span>
-              &ldquo;{submittedTypedQuestion}&rdquo;
-            </span>
+              <div
+                style={{
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  color: 'var(--color-roles-on-surface)',
+                  lineHeight: 1.35,
+                }}
+              >
+                {isTypedActive
+                  ? 'Ask follow-up questions below using the context of this thread.'
+                  : activePresetItem?.question}
+              </div>
+            </div>
 
-            <span
-              aria-hidden="true"
-              style={{
-                fontSize: '16px',
-                fontWeight: 600,
-                color: 'var(--color-roles-primary, #0284c7)',
-                transform: activeQuestionId === 'typed' ? 'rotate(45deg)' : 'none',
-                transition: 'transform 0.15s ease',
-                userSelect: 'none',
-                lineHeight: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '18px',
-                height: '18px',
-                flexShrink: 0,
-              }}
-            >
-              +
-            </span>
-          </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              {isTypedActive && (
+                <button
+                  type="button"
+                  onClick={handleClearConversation}
+                  style={{
+                    height: '28px',
+                    padding: '0 10px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--color-roles-outline-color)',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    color: 'var(--color-roles-on-surface-variant)',
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Clear chat
+                </button>
+              )}
 
-          {activeQuestionId === 'typed' && (
+              <button
+                type="button"
+                onClick={() => setActiveQuestionId(null)}
+                aria-label="Close answer"
+                title="Close answer"
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  color: 'var(--color-roles-on-surface-variant)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          {/* Answer Body */}
+          {activePresetItem ? (
             <div
-              id="typed-question-answer"
-              role="region"
-              aria-label="Response for typed question"
               style={{
-                padding: '12px 14px 16px',
-                fontSize: '13px',
-                lineHeight: 1.5,
-                color: 'var(--color-roles-on-surface, #334155)',
-                borderTop: '1px solid var(--color-roles-outline-variant, #e2e8f0)',
-                backgroundColor: 'var(--color-roles-surface, #ffffff)',
+                backgroundColor: 'var(--color-roles-surface)',
+                border: '1px solid var(--color-roles-outline-variant)',
+                borderRadius: '8px',
+                padding: '14px 16px',
+                fontSize: '13.5px',
+                lineHeight: 1.65,
+                color: 'var(--color-roles-on-surface)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '12px',
               }}
             >
-              {isSubmitting ? (
+              <p style={{ margin: 0 }}>{activePresetItem.answer}</p>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  paddingTop: '8px',
+                  borderTop: '1px dashed var(--color-roles-outline-variant)',
+                }}
+              >
+                {renderReportPanel(
+                  activePresetItem.id,
+                  activePresetItem.question,
+                  activePresetItem.answer
+                )}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {conversationTurns.map((turn) => {
+                if (turn.role === 'user') {
+                  return (
+                    <div
+                      key={turn.id}
+                      style={{
+                        alignSelf: 'flex-end',
+                        maxWidth: '85%',
+                        backgroundColor: 'var(--color-roles-primary)',
+                        color: '#ffffff',
+                        padding: '10px 14px',
+                        borderRadius: '12px 12px 3px 12px',
+                        fontSize: '13.5px',
+                        lineHeight: 1.5,
+                        fontWeight: 500,
+                      }}
+                    >
+                      {turn.content}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={turn.id}
+                    style={{
+                      alignSelf: 'flex-start',
+                      width: '100%',
+                      backgroundColor: 'var(--color-roles-surface)',
+                      border: '1px solid var(--color-roles-outline-variant)',
+                      borderRadius: '10px',
+                      padding: '13px 15px',
+                      fontSize: '13.5px',
+                      lineHeight: 1.65,
+                      color: 'var(--color-roles-on-surface)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {turn.isPrivateRefusal ? (
+                      <>
+                        <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                          <span
+                            style={{
+                              width: '22px',
+                              height: '22px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(217, 119, 6, 0.12)',
+                              color: '#b45309',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                              marginTop: '1px',
+                            }}
+                            aria-hidden="true"
+                          >
+                            <svg
+                              width="13"
+                              height="13"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <circle cx="12" cy="12" r="10" />
+                              <line x1="12" y1="16" x2="12" y2="12" />
+                              <line x1="12" y1="8" x2="12.01" y2="8" />
+                            </svg>
+                          </span>
+                          <p style={{ margin: 0 }}>{turn.content}</p>
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            flexWrap: 'wrap',
+                            paddingTop: '8px',
+                            borderTop: '1px dashed var(--color-roles-outline-variant)',
+                          }}
+                        >
+                          <Link
+                            href="/records"
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: 'var(--color-roles-primary)',
+                              backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                              border: '1px solid rgba(8, 126, 139, 0.18)',
+                              padding: '5px 11px',
+                              borderRadius: '6px',
+                              textDecoration: 'none',
+                            }}
+                          >
+                            {ASK_THE_SCHOOL_COPY.RECORDS_LINK_LABEL} &rarr;
+                          </Link>
+
+                          {onOpenOffice ? (
+                            <button
+                              type="button"
+                              onClick={() => onOpenOffice(turn.questionText)}
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: 'var(--color-roles-on-surface-variant)',
+                                backgroundColor: 'var(--color-roles-background)',
+                                border: '1px solid var(--color-roles-outline-color)',
+                                padding: '5px 11px',
+                                borderRadius: '6px',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {ASK_THE_SCHOOL_COPY.OFFICE_LINK_LABEL} &rarr;
+                            </button>
+                          ) : (
+                            <Link
+                              href={
+                                turn.questionText
+                                  ? `/office?q=${encodeURIComponent(turn.questionText)}`
+                                  : '/office'
+                              }
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: 'var(--color-roles-on-surface-variant)',
+                                backgroundColor: 'var(--color-roles-background)',
+                                border: '1px solid var(--color-roles-outline-color)',
+                                padding: '5px 11px',
+                                borderRadius: '6px',
+                                textDecoration: 'none',
+                              }}
+                            >
+                              {ASK_THE_SCHOOL_COPY.OFFICE_LINK_LABEL} &rarr;
+                            </Link>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{turn.content}</p>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '12px',
+                            flexWrap: 'wrap',
+                            paddingTop: '8px',
+                            borderTop: '1px dashed var(--color-roles-outline-variant)',
+                          }}
+                        >
+                          {turn.isFallback ? (
+                            onOpenOffice ? (
+                              <button
+                                type="button"
+                                onClick={() => onOpenOffice(turn.questionText)}
+                                style={{
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  color: 'var(--color-roles-primary)',
+                                  backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                                  border: '1px solid rgba(8, 126, 139, 0.18)',
+                                  padding: '5px 11px',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {ASK_THE_SCHOOL_COPY.OFFICE_LINK_LABEL} &rarr;
+                              </button>
+                            ) : (
+                              <Link
+                                href={
+                                  turn.questionText
+                                    ? `/office?q=${encodeURIComponent(turn.questionText)}`
+                                    : '/office'
+                                }
+                                style={{
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  color: 'var(--color-roles-primary)',
+                                  backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                                  border: '1px solid rgba(8, 126, 139, 0.18)',
+                                  padding: '5px 11px',
+                                  borderRadius: '6px',
+                                  textDecoration: 'none',
+                                }}
+                              >
+                                {ASK_THE_SCHOOL_COPY.OFFICE_LINK_LABEL} &rarr;
+                              </Link>
+                            )
+                          ) : (
+                            <span />
+                          )}
+
+                          {renderReportPanel(
+                            turn.id,
+                            turn.questionText || latestUserQuestion || 'Parent question',
+                            turn.content
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+
+              {isSubmitting && (
                 <div
                   style={{
+                    backgroundColor: 'var(--color-roles-surface)',
+                    border: '1px solid var(--color-roles-outline-variant)',
+                    borderRadius: '10px',
+                    padding: '12px 15px',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
-                    color: 'var(--color-roles-primary, #0284c7)',
-                    padding: '8px 0',
+                    color: 'var(--color-roles-primary)',
                     fontSize: '13px',
+                    fontWeight: 500,
                   }}
                 >
                   <svg
@@ -408,118 +937,25 @@ export function AskSchoolQuestions() {
                   </svg>
                   <span>Checking official school information...</span>
                 </div>
-              ) : isPrivateRefusal ? (
-                <>
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
-                    <span style={{ fontSize: '15px', color: '#e65100', lineHeight: 1.2 }}>ℹ</span>
-                    <p style={{ margin: 0, color: 'var(--color-roles-on-surface, #1e293b)' }}>
-                      {typedAnswer || ASK_THE_SCHOOL_COPY.STANDARD_RECORDS_REFUSAL}
-                    </p>
-                  </div>
-
-                  {/* Navigation Action Links */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '16px',
-                      flexWrap: 'wrap',
-                      paddingTop: '8px',
-                      borderTop: '1px dashed var(--color-roles-outline-variant, #e2e8f0)',
-                    }}
-                  >
-                    <Link
-                      href="/records"
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: 'var(--color-roles-primary, #0284c7)',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      {ASK_THE_SCHOOL_COPY.RECORDS_LINK_LABEL} &rarr;
-                    </Link>
-
-                    <Link
-                      href="/office"
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: 'var(--color-roles-secondary, #475569)',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      {ASK_THE_SCHOOL_COPY.OFFICE_LINK_LABEL} &rarr;
-                    </Link>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
-                    <p style={{ margin: 0, whiteSpace: 'pre-wrap', color: 'var(--color-roles-on-surface, #1e293b)' }}>
-                      {typedAnswer || ASK_THE_SCHOOL_COPY.STANDARD_RECORDS_REFUSAL}
-                    </p>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      flexWrap: 'wrap',
-                      paddingTop: '8px',
-                      borderTop: '1px dashed var(--color-roles-outline-variant, #e2e8f0)',
-                    }}
-                  >
-                    {isFallback && (
-                      <Link
-                        href="/office"
-                        style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: 'var(--color-roles-primary, #0284c7)',
-                          textDecoration: 'none',
-                        }}
-                      >
-                        {ASK_THE_SCHOOL_COPY.OFFICE_LINK_LABEL} &rarr;
-                      </Link>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={Boolean(reportedMap.typed)}
-                      onClick={() => handleReport('typed')}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        padding: 0,
-                        fontSize: '11px',
-                        color: reportedMap.typed ? '#16a34a' : 'var(--color-roles-on-surface-variant, #64748b)',
-                        cursor: reportedMap.typed ? 'default' : 'pointer',
-                        textDecoration: reportedMap.typed ? 'none' : 'underline',
-                      }}
-                    >
-                      {reportedMap.typed ? '✓ Report submitted for staff review' : 'Report an incorrect answer'}
-                    </button>
-                  </div>
-                </>
               )}
             </div>
           )}
         </div>
       )}
 
-      {/* Typed Question Input Box */}
+      {/* 3. Typed Question Composer Bar */}
       <form
         onSubmit={handleAskSubmit}
         style={{
           display: 'flex',
-          gap: '8px',
+          gap: '10px',
           alignItems: 'center',
-          marginTop: '12px',
-          paddingTop: '12px',
-          borderTop: '1px solid var(--color-roles-outline-variant, #e2e8f0)',
+          marginTop: '2px',
+          padding: '7px 7px 7px 16px',
+          borderRadius: '14px',
+          border: '1.5px solid var(--color-roles-outline-color)',
+          backgroundColor: 'var(--color-roles-surface)',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
           flexWrap: 'wrap',
         }}
       >
@@ -530,13 +966,12 @@ export function AskSchoolQuestions() {
           placeholder={ASK_THE_SCHOOL_COPY.INPUT_PLACEHOLDER}
           aria-label={ASK_THE_SCHOOL_COPY.INPUT_LABEL}
           style={{
-            flex: '1 1 240px',
-            padding: '10px 14px',
-            fontSize: '13px',
-            borderRadius: '6px',
-            border: '1px solid var(--color-roles-outline-color, #cbd5e1)',
-            backgroundColor: 'var(--color-roles-surface, #ffffff)',
-            color: 'var(--color-roles-on-surface, #0f172a)',
+            flex: '1 1 200px',
+            padding: '8px 0',
+            fontSize: '13.5px',
+            border: 'none',
+            backgroundColor: 'transparent',
+            color: 'var(--color-roles-on-surface)',
             outline: 'none',
             boxSizing: 'border-box',
           }}
@@ -546,21 +981,25 @@ export function AskSchoolQuestions() {
           type="submit"
           disabled={isAskDisabled}
           style={{
-            padding: '10px 20px',
+            height: '38px',
+            padding: '0 18px',
             fontSize: '13px',
-            fontWeight: 600,
-            borderRadius: '6px',
+            fontWeight: 700,
+            borderRadius: '999px',
             border: 'none',
-            backgroundColor: 'var(--color-roles-primary, #0284c7)',
-            color: 'var(--color-roles-on-primary, #ffffff)',
+            backgroundColor: isAskDisabled
+              ? 'var(--color-roles-outline-variant)'
+              : 'var(--color-roles-primary)',
+            color: isAskDisabled
+              ? 'var(--color-roles-on-surface-variant)'
+              : '#ffffff',
             cursor: isAskDisabled ? 'not-allowed' : 'pointer',
-            opacity: isAskDisabled ? 0.45 : 1,
-            transition: 'opacity 0.15s ease, background-color 0.15s ease',
+            boxShadow: isAskDisabled ? 'none' : '0 2px 6px rgba(8, 126, 139, 0.22)',
+            transition: 'background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
             whiteSpace: 'nowrap',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
-            minHeight: '39px',
+            gap: '7px',
           }}
         >
           {isSubmitting ? (
@@ -578,13 +1017,40 @@ export function AskSchoolQuestions() {
               >
                 <path d="M21 12a9 9 0 1 1-6.219-8.56" />
               </svg>
-              <span>Checking...</span>
+              <span>Sending...</span>
             </>
           ) : (
-            ASK_THE_SCHOOL_COPY.ASK_BUTTON
+            <>
+              <span>{ASK_THE_SCHOOL_COPY.ASK_BUTTON}</span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </>
           )}
         </button>
       </form>
+
+      <p
+        style={{
+          margin: 0,
+          fontSize: '11.5px',
+          color: 'var(--color-roles-on-surface-variant)',
+          lineHeight: 1.45,
+        }}
+      >
+        {ERROR_STRINGS.SENSITIVE_INFO_NOTICE}
+      </p>
     </div>
   );
 }

@@ -6,6 +6,8 @@
 export const ERROR_STRINGS = {
   ASK_THE_OFFICE_FALLBACK: "I couldn't find an approved answer to this. You can ask the school office.",
   ASK_THE_OFFICE_BUTTON: "Ask the Office",
+  DAILY_LIMIT_REACHED: "You've reached today's limit for Ask the School questions. Please try again tomorrow, or use Ask the Office.",
+  SENSITIVE_INFO_NOTICE: "Do not enter sensitive personal or medical information. For private student records, check My Child's Records.",
   GENERIC_RETRY: "Something went wrong. Please try again.",
   NOT_A_SCHOOL_DAY: "There is no school today.",
 } as const;

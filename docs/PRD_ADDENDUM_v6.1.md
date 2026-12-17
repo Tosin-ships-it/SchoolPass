@@ -840,7 +840,6 @@ The implementation agent must not introduce:
 - AI academic advice;
 - medical or disciplinary records;
 - biometrics;
-- multi-turn AI conversations;
 - additional attendance statuses beyond PRESENT/ABSENT;
 - additional enrollment statuses beyond the existing v1 requirement.
 

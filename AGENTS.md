@@ -61,7 +61,7 @@ Read `RULES_PRIVACY.md`. It is the core promise of the product. The boundary bet
 
 **F-1 Ask the School**
 Answer parent questions using only `ApprovedSchoolInfo`.
-Single question and answer. No memory of earlier questions in the same session.
+Supports multi-turn conversations within the parent's active session, using prior messages in the thread for follow-up context.
 Answer only when the top retrieved passage clears the configured relevance threshold.
 Below the threshold, return the not-found response and offer Ask the Office.
 Every answer supports Report an incorrect answer.
@@ -127,7 +127,6 @@ Medical records.
 Discipline records.
 Biometric identification.
 Parent-to-staff enquiry threads outside the Front Desk Officer WhatsApp flow.
-Multi-turn AI conversation.
 Attendance status other than PRESENT or ABSENT.
 Enrollment status other than Active.
 

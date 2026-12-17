@@ -240,11 +240,11 @@ export function StudentCheckinCard({
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '6px',
-          padding: '12px 14px',
-          borderRadius: '8px',
-          backgroundColor: '#f0fdf4',
-          border: '1px solid #bbf7d0',
+          gap: '8px',
+          padding: '16px 18px',
+          borderRadius: '10px',
+          backgroundColor: 'rgba(5, 150, 105, 0.06)',
+          border: '1px solid rgba(5, 150, 105, 0.22)',
         }}
       >
         <div
@@ -259,33 +259,53 @@ export function StudentCheckinCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                backgroundColor: '#16a34a',
+                width: '22px',
+                height: '22px',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                color: '#047857',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 flexShrink: 0,
               }}
-            />
-            <span style={{ fontSize: '13px', fontWeight: 700, color: '#166534' }}>
+              aria-hidden="true"
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </span>
+            <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#065f46' }}>
               Morning Arrival Confirmed
             </span>
           </div>
 
           <span
             style={{
-              fontSize: '12px',
+              fontSize: '11.5px',
               fontWeight: 600,
-              color: '#15803d',
-              backgroundColor: '#dcfce7',
-              padding: '2px 8px',
-              borderRadius: '4px',
+              color: '#047857',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              border: '1px solid rgba(5, 150, 105, 0.2)',
+              padding: '3px 10px',
+              borderRadius: '999px',
+              whiteSpace: 'nowrap',
             }}
           >
             {status.arrival.timeFormatted} · {methodLabel}
           </span>
         </div>
 
-        <div style={{ fontSize: '12px', color: '#166534', paddingLeft: '16px' }}>
+        <div style={{ fontSize: '12.5px', color: '#047857', paddingLeft: '30px' }}>
           Official attendance recorded as Present for today.
         </div>
       </div>
@@ -300,11 +320,11 @@ export function StudentCheckinCard({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        padding: '14px 16px',
-        borderRadius: '8px',
-        backgroundColor: 'var(--color-roles-surface-variant, #f8fafc)',
-        border: '1px solid var(--color-roles-outline-variant, #e2e8f0)',
-        gap: '12px',
+        padding: '18px 20px',
+        borderRadius: '10px',
+        backgroundColor: 'var(--color-roles-background)',
+        border: '1px solid var(--color-roles-outline-variant)',
+        gap: '16px',
       }}
     >
       {/* Header Row: Title & Status Badge */}
@@ -312,32 +332,44 @@ export function StudentCheckinCard({
         style={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           flexWrap: 'wrap',
-          gap: '8px',
+          gap: '10px',
         }}
       >
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
           <span
             style={{
-              fontSize: '14px',
+              fontSize: '14.5px',
               fontWeight: 700,
-              color: 'var(--color-roles-on-surface, #0f172a)',
-              lineHeight: 1.2,
+              color: 'var(--color-roles-on-surface)',
+              lineHeight: 1.25,
             }}
           >
             Confirm Gate Arrival
+          </span>
+          <span
+            style={{
+              fontSize: '12px',
+              color: 'var(--color-roles-on-surface-variant)',
+              lineHeight: 1.35,
+            }}
+          >
+            Scan the entrance QR code or enter the daily 6-digit pass.
           </span>
         </div>
 
         {loading ? (
           <span
             style={{
-              fontSize: '11px',
-              color: '#64748b',
-              backgroundColor: '#f1f5f9',
-              padding: '2px 8px',
-              borderRadius: '12px',
+              fontSize: '11.5px',
+              fontWeight: 500,
+              color: 'var(--color-roles-on-surface-variant)',
+              backgroundColor: 'var(--color-roles-surface)',
+              border: '1px solid var(--color-roles-outline-variant)',
+              padding: '3px 10px',
+              borderRadius: '999px',
+              whiteSpace: 'nowrap',
             }}
           >
             Checking status...
@@ -345,16 +377,17 @@ export function StudentCheckinCard({
         ) : (
           <span
             style={{
-              fontSize: '11px',
+              fontSize: '11.5px',
               fontWeight: 600,
-              color: '#475569',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              padding: '2px 8px',
-              borderRadius: '12px',
+              color: 'var(--color-roles-on-surface-variant)',
+              backgroundColor: 'var(--color-roles-surface)',
+              border: '1px solid var(--color-roles-outline-variant)',
+              padding: '3px 10px',
+              borderRadius: '999px',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '5px',
+              gap: '6px',
+              whiteSpace: 'nowrap',
             }}
           >
             <span
@@ -375,12 +408,12 @@ export function StudentCheckinCard({
         <div
           style={{
             width: '100%',
-            padding: '8px 12px',
-            borderRadius: '6px',
-            backgroundColor: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#991b1b',
-            fontSize: '12px',
+            padding: '9px 12px',
+            borderRadius: '8px',
+            backgroundColor: 'rgba(220, 38, 38, 0.08)',
+            border: '1px solid rgba(220, 38, 38, 0.22)',
+            color: '#b91c1c',
+            fontSize: '12.5px',
             fontWeight: 600,
             textAlign: 'left',
             boxSizing: 'border-box',
@@ -398,42 +431,31 @@ export function StudentCheckinCard({
             flexDirection: 'column',
             alignItems: 'center',
             textAlign: 'center',
-            gap: '10px',
-            paddingTop: '2px',
+            gap: '12px',
+            padding: '16px 12px',
+            borderRadius: '8px',
+            backgroundColor: 'var(--color-roles-surface)',
+            border: '1px solid var(--color-roles-outline-variant)',
           }}
         >
-          <div
-            style={{
-              paddingTop: '12px',
-              fontSize: '13px',
-              color: '#475569',
-              lineHeight: 1.4,
-              maxWidth: '380px',
-            }}
-          >
-            Scan the QR code displayed at the school entrance to confirm your child&apos;s arrival.
-          </div>
-
           {/* QR Icon Badge */}
           <div
             style={{
-              width: '52px',
-              height: '52px',
+              width: '50px',
+              height: '50px',
               borderRadius: '12px',
-              backgroundColor: '#f0f9ff',
-              border: '1px solid #bae6fd',
+              backgroundColor: 'rgba(8, 126, 139, 0.08)',
+              border: '1px solid rgba(8, 126, 139, 0.18)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--color-roles-primary, #0284c7)',
-              boxShadow: '0 2px 6px rgba(2, 132, 199, 0.08)',
-              margin: '2px 0 2px',
+              color: 'var(--color-roles-primary)',
             }}
             aria-hidden="true"
           >
             <svg
-              width="28"
-              height="28"
+              width="25"
+              height="25"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -456,6 +478,17 @@ export function StudentCheckinCard({
             </svg>
           </div>
 
+          <div
+            style={{
+              fontSize: '13px',
+              color: 'var(--color-roles-on-surface-variant)',
+              lineHeight: 1.45,
+              maxWidth: '360px',
+            }}
+          >
+            Scan the QR code displayed at the school entrance to confirm your child&apos;s arrival.
+          </div>
+
           <button
             type="button"
             disabled={loading}
@@ -466,26 +499,26 @@ export function StudentCheckinCard({
             }}
             style={{
               width: '100%',
-              maxWidth: '280px',
+              maxWidth: '260px',
               padding: '10px 20px',
-              fontSize: '14px',
+              fontSize: '13.5px',
               fontWeight: 700,
-              backgroundColor: 'var(--color-roles-primary, #0284c7)',
+              backgroundColor: 'var(--color-roles-primary)',
               color: '#ffffff',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '8px',
               cursor: loading ? 'default' : 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
-              boxShadow: '0 1px 3px rgba(2, 132, 199, 0.2)',
+              boxShadow: '0 2px 6px rgba(8, 126, 139, 0.18)',
               opacity: loading ? 0.7 : 1,
             }}
           >
             <svg
-              width="18"
-              height="18"
+              width="17"
+              height="17"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -512,8 +545,8 @@ export function StudentCheckinCard({
             style={{
               background: 'none',
               border: 'none',
-              padding: '4px 8px',
-              color: '#64748b',
+              padding: '2px 8px',
+              color: 'var(--color-roles-on-surface-variant)',
               fontSize: '12px',
               cursor: 'pointer',
             }}
@@ -524,7 +557,7 @@ export function StudentCheckinCard({
                 textDecoration: 'underline',
                 textUnderlineOffset: '3px',
                 fontWeight: 600,
-                color: 'var(--color-roles-primary, #0284c7)',
+                color: 'var(--color-roles-primary)',
               }}
             >
               Enter code instead
@@ -543,9 +576,13 @@ export function StudentCheckinCard({
             alignItems: 'center',
             textAlign: 'center',
             gap: '12px',
+            padding: '16px 12px',
+            borderRadius: '8px',
+            backgroundColor: 'var(--color-roles-surface)',
+            border: '1px solid var(--color-roles-outline-variant)',
           }}
         >
-          <div style={{ fontSize: '12px', color: '#475569', fontWeight: 500 }}>
+          <div style={{ fontSize: '12.5px', color: 'var(--color-roles-on-surface-variant)', fontWeight: 500 }}>
             Point camera at the QR code displayed at the school gate
           </div>
 
@@ -555,14 +592,15 @@ export function StudentCheckinCard({
               width: '100%',
               maxWidth: '280px',
               height: '240px',
-              borderRadius: '8px',
+              borderRadius: '10px',
               backgroundColor: '#0f172a',
+              border: '1px solid rgba(8, 126, 139, 0.25)',
               overflow: 'hidden',
               position: 'relative',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.14)',
             }}
           >
             <video
@@ -582,8 +620,8 @@ export function StudentCheckinCard({
                 position: 'absolute',
                 width: '160px',
                 height: '160px',
-                border: '2px solid #38bdf8',
-                borderRadius: '8px',
+                border: '2px solid #2dd4bf',
+                borderRadius: '10px',
                 pointerEvents: 'none',
                 boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.45)',
               }}
@@ -594,11 +632,11 @@ export function StudentCheckinCard({
             <div
               style={{
                 fontSize: '12px',
-                color: '#991b1b',
-                backgroundColor: '#fef2f2',
+                color: '#b91c1c',
+                backgroundColor: 'rgba(220, 38, 38, 0.08)',
                 padding: '8px 12px',
-                borderRadius: '6px',
-                border: '1px solid #fecaca',
+                borderRadius: '8px',
+                border: '1px solid rgba(220, 38, 38, 0.22)',
                 maxWidth: '280px',
                 lineHeight: 1.4,
               }}
@@ -608,7 +646,7 @@ export function StudentCheckinCard({
           )}
 
           {submitting && (
-            <div style={{ fontSize: '13px', color: 'var(--color-roles-primary, #0284c7)', fontWeight: 600 }}>
+            <div style={{ fontSize: '13px', color: 'var(--color-roles-primary)', fontWeight: 600 }}>
               Verifying gate QR code...
             </div>
           )}
@@ -622,12 +660,12 @@ export function StudentCheckinCard({
                 setError(null);
               }}
               style={{
-                padding: '6px 16px',
-                borderRadius: '6px',
-                backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                color: '#475569',
-                fontSize: '12px',
+                padding: '7px 16px',
+                borderRadius: '8px',
+                backgroundColor: 'var(--color-roles-background)',
+                border: '1px solid var(--color-roles-outline-color)',
+                color: 'var(--color-roles-on-surface)',
+                fontSize: '12.5px',
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
@@ -646,7 +684,7 @@ export function StudentCheckinCard({
                 background: 'none',
                 border: 'none',
                 padding: '2px 6px',
-                color: '#64748b',
+                color: 'var(--color-roles-on-surface-variant)',
                 fontSize: '12px',
                 cursor: 'pointer',
               }}
@@ -657,7 +695,7 @@ export function StudentCheckinCard({
                   textDecoration: 'underline',
                   textUnderlineOffset: '3px',
                   fontWeight: 600,
-                  color: 'var(--color-roles-primary, #0284c7)',
+                  color: 'var(--color-roles-primary)',
                 }}
               >
                 Enter code instead
@@ -677,6 +715,10 @@ export function StudentCheckinCard({
             alignItems: 'center',
             textAlign: 'center',
             gap: '12px',
+            padding: '16px 12px',
+            borderRadius: '8px',
+            backgroundColor: 'var(--color-roles-surface)',
+            border: '1px solid var(--color-roles-outline-variant)',
           }}
         >
           {/* Way to return to the QR scanner option */}
@@ -691,7 +733,7 @@ export function StudentCheckinCard({
               background: 'none',
               border: 'none',
               padding: '2px 6px',
-              color: 'var(--color-roles-primary, #0284c7)',
+              color: 'var(--color-roles-primary)',
               fontSize: '12px',
               fontWeight: 600,
               cursor: 'pointer',
@@ -713,15 +755,15 @@ export function StudentCheckinCard({
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '10px',
+              gap: '12px',
             }}
           >
             <label
               htmlFor={`gateCodeInput-${studentId}`}
               style={{
-                fontSize: '12px',
+                fontSize: '12.5px',
                 fontWeight: 600,
-                color: '#475569',
+                color: 'var(--color-roles-on-surface-variant)',
               }}
             >
               Enter 6-digit gate code displayed at entrance:
@@ -742,17 +784,17 @@ export function StudentCheckinCard({
               placeholder="000000"
               autoFocus
               style={{
-                width: '180px',
-                height: '42px',
+                width: '200px',
+                height: '46px',
                 textAlign: 'center',
                 fontSize: '22px',
                 fontWeight: 700,
-                letterSpacing: '0.25em',
+                letterSpacing: '0.28em',
                 fontFamily: 'monospace',
-                borderRadius: '6px',
-                border: '2px solid var(--color-roles-outline-variant, #cbd5e1)',
-                backgroundColor: '#ffffff',
-                color: '#0f172a',
+                borderRadius: '8px',
+                border: '1.5px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-background)',
+                color: 'var(--color-roles-on-surface)',
                 outline: 'none',
                 boxSizing: 'border-box',
               }}
@@ -763,16 +805,20 @@ export function StudentCheckinCard({
               disabled={submitting || manualCode.length !== 6}
               style={{
                 width: '100%',
-                maxWidth: '200px',
-                padding: '9px 16px',
-                fontSize: '13px',
+                maxWidth: '220px',
+                padding: '10px 18px',
+                fontSize: '13.5px',
                 fontWeight: 700,
-                backgroundColor: 'var(--color-roles-primary, #0284c7)',
+                backgroundColor: 'var(--color-roles-primary)',
                 color: '#ffffff',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: '8px',
                 cursor: submitting || manualCode.length !== 6 ? 'not-allowed' : 'pointer',
-                opacity: submitting || manualCode.length !== 6 ? 0.6 : 1,
+                opacity: submitting || manualCode.length !== 6 ? 0.55 : 1,
+                boxShadow:
+                  submitting || manualCode.length !== 6
+                    ? 'none'
+                    : '0 2px 6px rgba(8, 126, 139, 0.18)',
               }}
             >
               {submitting ? 'Verifying Code...' : 'Confirm Arrival'}
@@ -784,18 +830,33 @@ export function StudentCheckinCard({
       {/* Subtle Supporting Info */}
       <div
         style={{
-          borderTop: '1px solid #e2e8f0',
-          paddingTop: '8px',
-          fontSize: '11px',
-          color: '#64748b',
+          borderTop: '1px solid var(--color-roles-outline-variant)',
+          paddingTop: '10px',
+          fontSize: '11.5px',
+          color: 'var(--color-roles-on-surface-variant)',
           display: 'flex',
           alignItems: 'center',
-          gap: '5px',
+          gap: '6px',
           justifyContent: 'center',
           textAlign: 'center',
         }}
       >
-        <span>ℹ</span>
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ flexShrink: 0, color: 'var(--color-roles-primary)' }}
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="16" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12.01" y2="8" />
+        </svg>
         <span>
           Arrival window: <strong>6:30 AM–10:00 AM on school mornings</strong>. Active on official school days.
         </span>

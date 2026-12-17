@@ -96,7 +96,6 @@ SchoolPass v1 will not include:
 - Discipline records
 - Biometric identification
 - Parent-to-staff enquiry threads outside the Front Desk Officer WhatsApp flow
-- Multi-turn AI conversation
 - Attendance status other than PRESENT or ABSENT
 - Enrollment status other than Active
 
@@ -248,7 +247,7 @@ Only content in `ApprovedSchoolInfo` may be used. Examples:
 - Approved FAQs
 
 ### 9.3 Conversation Scope
-Ask the School is single-question-and-answer in v1. Each question is answered independently, using only the current question text. There is no memory of earlier questions in the same session. Multi-turn conversation is a Non-Goal (Section 4).
+Ask the School supports multi-turn conversations scoped to the authenticated parent's active session. Relevant prior messages in the parent's active thread are supplied as context for follow-up questions while every answer remains strictly grounded in `ApprovedSchoolInfo` and subject to all privacy and refusal rules.
 
 ### 9.4 Answer Rules
 1. Search `ApprovedSchoolInfo` only.

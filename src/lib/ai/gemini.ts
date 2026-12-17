@@ -396,9 +396,15 @@ export async function embedPassage(
   return embedText(textToEmbed, { outputDimensionality: 768 });
 }
 
+export interface ConversationTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface GroundedAnswerParams {
   question: string;
   passages: string[];
+  history?: ConversationTurn[];
   options?: {
     model?: string;
     temperature?: number;
@@ -415,23 +421,25 @@ export interface GroundedAnswerResult {
 const SYSTEM_INSTRUCTION_GROUNDED = `You are the official SchoolPass assistant for the school.
 Your job is to answer parent questions using ONLY the approved school information passages provided.
 RULES:
-1. Ground your answer strictly and exclusively in the provided passages.
-2. Never invent, extrapolate, or assume facts not present in the passages.
-3. If the passages do not contain the answer, reply with: "${ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK}"
-4. Keep your answer concise, courteous, and under 120 words.
-5. Do not refer to "passage 1" or "the text provided"; speak directly on behalf of the school's approved guidelines.`;
+1. Ground your answer strictly and exclusively in the provided passages. You may use the conversation history to understand follow-up questions, but every factual claim must come from the provided passages.
+2. Never invent, extrapolate, or assume facts not present in the passages, and never promise actions or claim to have contacted school staff.
+3. Never disclose or guess private student, guardian, fee balance, payment, or attendance records. If asked about personal records, direct the parent to My Child's Records or Ask the Office.
+4. If the passages do not contain the answer, reply with: "${ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK}"
+5. Keep your answer warm, concise, courteous, and under 120 words.
+6. Do not refer to "passage 1" or "the text provided"; speak directly on behalf of the school's approved guidelines.`;
 
 /**
  * Generates an answer strictly grounded on ApprovedSchoolInfo passages using verified models.
  * Adheres to RULES_AI.md:
- * - Rule 1 & 2: Prompt contains only question text and approved passages. No student/private data.
+ * - Rule 1 & 2: Prompt contains only question text, active-thread context, and approved passages. No student/private data.
  * - Rule 3: Grounded in source passages only.
- * - Rule 6: Single-turn; no conversational memory.
+ * - Rule 6: Supports multi-turn follow-ups within the parent's active conversation thread.
  * - Rule 7: Truncated at sentence boundary if exceeding 120 words.
  */
 export async function generateGroundedAnswer({
   question,
   passages,
+  history,
   options,
 }: GroundedAnswerParams): Promise<GroundedAnswerResult> {
   const candidateModels = await resolveVerifiedGenerativeModels(options?.model);
@@ -451,10 +459,21 @@ export async function generateGroundedAnswer({
     .map((p, index) => `[Passage ${index + 1}]\n${p.trim()}`)
     .join('\n\n');
 
+  const recentHistory = (history ?? [])
+    .filter((turn) => turn.content.trim().length > 0)
+    .slice(-8);
+
+  const historyBlock =
+    recentHistory.length > 0
+      ? `Conversation History:\n${recentHistory
+          .map((turn) => `${turn.role === 'user' ? 'Parent' : 'Assistant'}: ${turn.content.trim()}`)
+          .join('\n')}\n\n`
+      : '';
+
   const prompt = `Approved School Information Passages:
 ${formattedPassages}
 
-Parent Question:
+${historyBlock}Parent Question:
 ${question.trim()}
 
 Answer:`;

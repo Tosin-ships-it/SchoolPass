@@ -2,14 +2,28 @@
 
 import React, { useState, useTransition } from 'react';
 import type { AcademicCalendarSetting, AcademicTermConfig } from '@/lib/attendance/calendar';
-import { saveAcademicCalendarAction } from './actions';
+import {
+  saveAcademicCalendarAction,
+  saveOperationalSettingsAction,
+  type OperationalSettingsConfig,
+} from './actions';
 
 interface SettingsManagerProps {
   initialCalendar: AcademicCalendarSetting;
+  initialOperationalSettings: OperationalSettingsConfig;
 }
 
-export function SettingsManager({ initialCalendar }: SettingsManagerProps) {
+export function SettingsManager({
+  initialCalendar,
+  initialOperationalSettings,
+}: SettingsManagerProps) {
   const [calendar, setCalendar] = useState<AcademicCalendarSetting>(initialCalendar);
+  const [operational, setOperational] = useState<OperationalSettingsConfig>(
+    initialOperationalSettings
+  );
+  const [operationalErrors, setOperationalErrors] = useState<string[]>([]);
+  const [operationalSuccess, setOperationalSuccess] = useState<string | null>(null);
+  const [isSavingOperational, startOperationalTransition] = useTransition();
   const [errors, setErrors] = useState<string[]>([]);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -499,6 +513,216 @@ export function SettingsManager({ initialCalendar }: SettingsManagerProps) {
             }}
           >
             {isPending ? 'Saving Calendar...' : 'Save Calendar Configuration'}
+          </button>
+        </div>
+      </div>
+
+      {/* ================================================================
+          SECTION 3: FRONT DESK WHATSAPP & OPERATIONAL SETTINGS
+          ================================================================ */}
+      <div
+        style={{
+          backgroundColor: 'var(--color-roles-surface)',
+          border: '1px solid var(--color-roles-outline-color)',
+          boxShadow: 'var(--effect-soft-shadow)',
+          borderRadius: '10px',
+          padding: '24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '20px',
+        }}
+      >
+        <div>
+          <h2
+            style={{
+              fontFamily: 'var(--typography-title-large-fontfamily)',
+              fontSize: '18px',
+              fontWeight: 700,
+              color: 'var(--color-roles-on-surface)',
+              margin: '0 0 6px 0',
+            }}
+          >
+            Front Desk Contact &amp; Operational Settings
+          </h2>
+          <p
+            style={{
+              fontSize: '13.5px',
+              color: 'var(--color-roles-on-surface-variant)',
+              margin: 0,
+            }}
+          >
+            Configure the Front Desk Officer WhatsApp number for Ask the Office escalations, daily gate arrival window, and parent AI question limits.
+          </p>
+        </div>
+
+        {operationalErrors.length > 0 && (
+          <div
+            role="alert"
+            style={{
+              padding: '12px 16px',
+              borderRadius: '8px',
+              backgroundColor: 'var(--color-roles-error-container)',
+              color: 'var(--color-roles-on-error-container)',
+              fontSize: '13px',
+              fontWeight: 600,
+            }}
+          >
+            {operationalErrors.map((err, i) => (
+              <div key={i}>{err}</div>
+            ))}
+          </div>
+        )}
+
+        {operationalSuccess && (
+          <div
+            role="status"
+            style={{
+              padding: '12px 16px',
+              borderRadius: '8px',
+              backgroundColor: 'rgba(5, 150, 105, 0.1)',
+              color: '#047857',
+              border: '1px solid rgba(5, 150, 105, 0.25)',
+              fontSize: '13px',
+              fontWeight: 600,
+            }}
+          >
+            {operationalSuccess}
+          </div>
+        )}
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '16px',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label htmlFor="front-desk-whatsapp" style={{ fontSize: '13px', fontWeight: 600 }}>
+              Front Desk Officer WhatsApp Number
+            </label>
+            <input
+              id="front-desk-whatsapp"
+              type="tel"
+              value={operational.frontDeskWhatsapp}
+              onChange={(e) =>
+                setOperational((prev) => ({ ...prev, frontDeskWhatsapp: e.target.value }))
+              }
+              placeholder="+2348012345678"
+              style={{
+                height: '40px',
+                padding: '0 12px',
+                borderRadius: '6px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-background)',
+                fontSize: '13.5px',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label htmlFor="arrival-window-start" style={{ fontSize: '13px', fontWeight: 600 }}>
+              Gate Arrival Window Start
+            </label>
+            <input
+              id="arrival-window-start"
+              type="time"
+              value={operational.arrivalWindowStart}
+              onChange={(e) =>
+                setOperational((prev) => ({ ...prev, arrivalWindowStart: e.target.value }))
+              }
+              style={{
+                height: '40px',
+                padding: '0 12px',
+                borderRadius: '6px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-background)',
+                fontSize: '13.5px',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label htmlFor="arrival-window-end" style={{ fontSize: '13px', fontWeight: 600 }}>
+              Gate Arrival Window End
+            </label>
+            <input
+              id="arrival-window-end"
+              type="time"
+              value={operational.arrivalWindowEnd}
+              onChange={(e) =>
+                setOperational((prev) => ({ ...prev, arrivalWindowEnd: e.target.value }))
+              }
+              style={{
+                height: '40px',
+                padding: '0 12px',
+                borderRadius: '6px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-background)',
+                fontSize: '13.5px',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label htmlFor="daily-ai-limit" style={{ fontSize: '13px', fontWeight: 600 }}>
+              Daily AI Questions per Parent
+            </label>
+            <input
+              id="daily-ai-limit"
+              type="number"
+              min={1}
+              max={200}
+              value={operational.dailyAiQuestionLimit}
+              onChange={(e) =>
+                setOperational((prev) => ({
+                  ...prev,
+                  dailyAiQuestionLimit: Number(e.target.value) || 20,
+                }))
+              }
+              style={{
+                height: '40px',
+                padding: '0 12px',
+                borderRadius: '6px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-background)',
+                fontSize: '13.5px',
+              }}
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            disabled={isSavingOperational}
+            onClick={() => {
+              setOperationalErrors([]);
+              setOperationalSuccess(null);
+              startOperationalTransition(async () => {
+                const res = await saveOperationalSettingsAction(operational);
+                if (!res.success) {
+                  setOperationalErrors(res.errors || ['Unable to save operational settings.']);
+                  return;
+                }
+                if (res.data) setOperational(res.data);
+                setOperationalSuccess('Operational settings saved.');
+              });
+            }}
+            style={{
+              padding: '12px 24px',
+              borderRadius: '6px',
+              border: 'none',
+              backgroundColor: isSavingOperational
+                ? 'var(--color-roles-outline-color)'
+                : 'var(--color-roles-primary)',
+              color: 'var(--color-roles-on-primary)',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: isSavingOperational ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {isSavingOperational ? 'Saving Settings...' : 'Save Operational Settings'}
           </button>
         </div>
       </div>

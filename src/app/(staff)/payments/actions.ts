@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { prisma } from '@/lib/db';
 import {
   assertAdminSession,
   getConfiguredClasses,
@@ -702,5 +703,189 @@ export async function recordAdjustmentAction(
     };
   } catch (error) {
     return failureForError(error, 'fee_adjustment_record', guard.userId);
+  }
+}
+
+export interface RefundActionResult {
+  success: boolean;
+  error?: string;
+  refund?: {
+    id: string;
+    paymentId: string;
+    amount: string;
+    status: 'PENDING' | 'CONFIRMED';
+    createdAt: string;
+  };
+}
+
+export async function recordRefundAction(input: {
+  paymentId: string;
+  amount: string;
+}): Promise<RefundActionResult> {
+  const guard = await getAdminForAction('refund_manage');
+  if (!guard.authorized) {
+    return { success: false, error: guard.result.error };
+  }
+
+  const parsedAmount = Number(input.amount);
+  if (!input.paymentId.trim() || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    return { success: false, error: 'Enter a valid positive refund amount.' };
+  }
+
+  const roundedAmount = Math.round(parsedAmount * 100) / 100;
+
+  try {
+    const created = await prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.findUnique({
+        where: { id: input.paymentId },
+        include: { refunds: true },
+      });
+
+      if (!payment) {
+        throw new Error('PAYMENT_NOT_FOUND');
+      }
+
+      if (payment.status !== 'SUCCESSFUL' && payment.status !== 'REFUNDED') {
+        throw new Error('PAYMENT_NOT_REFUNDABLE');
+      }
+
+      const alreadyRefunded = payment.refunds.reduce(
+        (sum, r) => sum + Number(r.amount),
+        0
+      );
+      const originalAmount = Number(payment.amount);
+
+      if (alreadyRefunded + roundedAmount > originalAmount + 0.001) {
+        throw new Error('EXCEEDS_PAYMENT_AMOUNT');
+      }
+
+      return tx.refund.create({
+        data: {
+          paymentId: payment.id,
+          amount: roundedAmount,
+          status: 'PENDING',
+        },
+      });
+    });
+
+    logEvent({
+      level: 'info',
+      event: 'admin_refund_recorded',
+      actorType: 'admin',
+      actorId: guard.userId,
+      entityType: 'Refund',
+      entityId: created.id,
+      outcome: 'success',
+    });
+
+    revalidatePath('/payments');
+    revalidatePath('/dashboard');
+    return {
+      success: true,
+      refund: {
+        id: created.id,
+        paymentId: created.paymentId,
+        amount: created.amount.toString(),
+        status: created.status,
+        createdAt: created.createdAt.toISOString(),
+      },
+    };
+  } catch (err) {
+    const code = err instanceof Error ? err.message : '';
+    if (code === 'PAYMENT_NOT_FOUND') {
+      return { success: false, error: 'Payment record not found.' };
+    }
+    if (code === 'PAYMENT_NOT_REFUNDABLE') {
+      return { success: false, error: 'Only successful payments can be refunded.' };
+    }
+    if (code === 'EXCEEDS_PAYMENT_AMOUNT') {
+      return {
+        success: false,
+        error: 'Total refunds cannot exceed the original payment amount.',
+      };
+    }
+    return { success: false, error: 'Unable to record refund.' };
+  }
+}
+
+export async function confirmRefundAction(refundId: string): Promise<RefundActionResult> {
+  const guard = await getAdminForAction('refund_manage');
+  if (!guard.authorized) {
+    return { success: false, error: guard.result.error };
+  }
+
+  if (!refundId.trim()) {
+    return { success: false, error: 'Invalid refund ID.' };
+  }
+
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      const existing = await tx.refund.findUnique({
+        where: { id: refundId },
+        include: {
+          payment: {
+            include: { refunds: true },
+          },
+        },
+      });
+
+      if (!existing) {
+        throw new Error('REFUND_NOT_FOUND');
+      }
+
+      if (existing.status === 'CONFIRMED') {
+        return existing;
+      }
+
+      const confirmed = await tx.refund.update({
+        where: { id: refundId },
+        data: { status: 'CONFIRMED' },
+      });
+
+      const confirmedTotal = existing.payment.refunds.reduce(
+        (sum, r) =>
+          sum + (r.id === refundId || r.status === 'CONFIRMED' ? Number(r.amount) : 0),
+        0
+      );
+
+      if (confirmedTotal + 0.001 >= Number(existing.payment.amount)) {
+        await tx.payment.update({
+          where: { id: existing.paymentId },
+          data: { status: 'REFUNDED' },
+        });
+      }
+
+      return confirmed;
+    });
+
+    logEvent({
+      level: 'info',
+      event: 'admin_refund_confirmed',
+      actorType: 'admin',
+      actorId: guard.userId,
+      entityType: 'Refund',
+      entityId: updated.id,
+      outcome: 'success',
+    });
+
+    revalidatePath('/payments');
+    revalidatePath('/dashboard');
+    revalidatePath('/records');
+    return {
+      success: true,
+      refund: {
+        id: updated.id,
+        paymentId: updated.paymentId,
+        amount: updated.amount.toString(),
+        status: updated.status,
+        createdAt: updated.createdAt.toISOString(),
+      },
+    };
+  } catch (err) {
+    const code = err instanceof Error ? err.message : '';
+    if (code === 'REFUND_NOT_FOUND') {
+      return { success: false, error: 'Refund record not found.' };
+    }
+    return { success: false, error: 'Unable to confirm refund.' };
   }
 }

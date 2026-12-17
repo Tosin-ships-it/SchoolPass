@@ -66,12 +66,19 @@ export default async function StaffDashboardPage() {
     todaysGateArrivalsCount: 0,
     todaysStudentIntakeCount: 0,
   };
+  let frontDeskExtras = {
+    totalStudents: 0,
+    presentCount: 0,
+    absentCount: 0,
+    unresolvedCount: 0,
+  };
   let teachingOverview = {
     totalStudents: 0,
     presentCount: 0,
     absentCount: 0,
     unresolvedCount: 0,
     todayArrivedCount: 0,
+    openReportsCount: 0,
   };
 
   try {
@@ -290,23 +297,30 @@ export default async function StaffDashboardPage() {
       );
     } else if (isFrontDesk) {
       const todayUtc = getCalendarDateUtc();
-      const [allIntending, linksCount, enrolledStudents, todayArrivals, fdActivity] =
-        await Promise.all([
-          getIntendingStudents().catch(() => []),
-          prisma.studentLinkRequest
-            .count({ where: { status: 'PENDING' } })
-            .catch(() => 0),
-          prisma.student
-            .findMany({ where: { leftAt: null }, select: { studentNumber: true } })
-            .catch(() => []),
-          prisma.arrivalConfirmation
-            .findMany({
-              where: { date: todayUtc, status: 'CONFIRMED' },
-              select: { studentId: true, status: true },
-            })
-            .catch(() => []),
-          loadFrontDeskRecentActivity(30).catch(() => []),
-        ]);
+      const [
+        allIntending,
+        linksCount,
+        enrolledStudents,
+        todayArrivals,
+        fdActivity,
+        attendanceSheet,
+      ] = await Promise.all([
+        getIntendingStudents().catch(() => []),
+        prisma.studentLinkRequest
+          .count({ where: { status: 'PENDING' } })
+          .catch(() => 0),
+        prisma.student
+          .findMany({ where: { leftAt: null }, select: { studentNumber: true } })
+          .catch(() => []),
+        prisma.arrivalConfirmation
+          .findMany({
+            where: { date: todayUtc, status: 'CONFIRMED' },
+            select: { studentId: true, status: true },
+          })
+          .catch(() => []),
+        loadFrontDeskRecentActivity(30).catch(() => []),
+        loadAttendanceSheet({ dateIso: getLagosTodayIso() }).catch(() => null),
+      ]);
 
       const enrolledNumbers = new Set(enrolledStudents.map((s) => s.studentNumber));
       frontDeskOverview = computeFrontDeskOverviewMetrics({
@@ -316,12 +330,24 @@ export default async function StaffDashboardPage() {
         todayArrivalConfirmations: todayArrivals,
         todayDateUtcMs: todayUtc.getTime(),
       });
+      frontDeskExtras = {
+        totalStudents: attendanceSheet?.counts.total ?? 0,
+        presentCount: attendanceSheet?.counts.present ?? 0,
+        absentCount: attendanceSheet?.counts.absent ?? 0,
+        unresolvedCount: attendanceSheet?.counts.unresolved ?? 0,
+      };
       intendingStudentsCount = frontDeskOverview.prospectiveStudentsCount;
       pendingLinksCount = frontDeskOverview.pendingGuardianLinksCount;
       recentActivity = fdActivity;
     } else {
       const todayUtc = getCalendarDateUtc();
-      const [linksCount, attendanceSheet, todayArrivals, teachingActivity] = await Promise.all([
+      const [
+        linksCount,
+        attendanceSheet,
+        todayArrivals,
+        teachingActivity,
+        openReportsCount,
+      ] = await Promise.all([
         prisma.studentLinkRequest
           .count({ where: { status: 'PENDING' } })
           .catch(() => 0),
@@ -333,6 +359,9 @@ export default async function StaffDashboardPage() {
           })
           .catch(() => []),
         loadTeachingStaffRecentActivity(30).catch(() => []),
+        prisma.answerReport
+          .count({ where: { status: 'OPEN' } })
+          .catch(() => 0),
       ]);
       pendingLinksCount = linksCount;
       const uniqueArrivedIds = new Set(todayArrivals.map((a) => a.studentId));
@@ -342,6 +371,7 @@ export default async function StaffDashboardPage() {
         absentCount: attendanceSheet?.counts.absent ?? 0,
         unresolvedCount: attendanceSheet?.counts.unresolved ?? 0,
         todayArrivedCount: uniqueArrivedIds.size,
+        openReportsCount,
       };
       recentActivity = teachingActivity;
     }
@@ -1097,7 +1127,7 @@ export default async function StaffDashboardPage() {
             </div>
           )}
 
-          {/* FRONT DESK OPERATIONAL OVERVIEW (3 Cards) */}
+          {/* FRONT DESK OPERATIONAL OVERVIEW (4 Cards) */}
           {isFrontDesk && (
             <div
               style={{
@@ -1190,7 +1220,9 @@ export default async function StaffDashboardPage() {
                         marginTop: '3px',
                       }}
                     >
-                      Awaiting formal admission
+                      {frontDeskOverview.todaysStudentIntakeCount > 0
+                        ? `${frontDeskOverview.todaysStudentIntakeCount} registered today · awaiting admission`
+                        : '0 registered today · awaiting admission'}
                     </div>
                   </div>
                 </div>
@@ -1420,6 +1452,115 @@ export default async function StaffDashboardPage() {
                   }}
                 >
                   View Arrivals &rarr;
+                </Link>
+              </div>
+
+              {/* 4. Today's Attendance */}
+              <div
+                style={{
+                  padding: '16px',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  borderRadius: '10px',
+                  boxShadow: 'var(--effect-soft-shadow)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      Today&apos;s Attendance
+                    </span>
+                    <span
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        color: '#4f46e5',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M9 11l3 3L22 4" />
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                      </svg>
+                    </span>
+                  </div>
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {frontDeskExtras.presentCount} / {frontDeskExtras.totalStudents}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: !isSchoolDayToday
+                          ? '#b45309'
+                          : 'var(--color-roles-on-surface-variant)',
+                        fontWeight: !isSchoolDayToday ? 600 : 400,
+                        marginTop: '3px',
+                      }}
+                    >
+                      {!isSchoolDayToday
+                        ? 'No school today (weekend)'
+                        : frontDeskExtras.totalStudents === 0
+                          ? 'No active students'
+                          : frontDeskExtras.unresolvedCount > 0
+                            ? `${frontDeskExtras.unresolvedCount} unresolved · ${frontDeskExtras.absentCount} absent`
+                            : `All students resolved · ${frontDeskExtras.absentCount} absent`}
+                    </div>
+                  </div>
+                </div>
+
+                <Link
+                  href="/attendance"
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--color-roles-primary)',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Open Attendance &rarr;
                 </Link>
               </div>
             </div>
@@ -1751,6 +1892,114 @@ export default async function StaffDashboardPage() {
                   }}
                 >
                   Review Guardian Links &rarr;
+                </Link>
+              </div>
+
+              {/* 4. Reported AI Answers */}
+              <div
+                style={{
+                  padding: '16px',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  borderRadius: '10px',
+                  boxShadow: 'var(--effect-soft-shadow)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      Answer Reports
+                    </span>
+                    <span
+                      style={{
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '8px',
+                        backgroundColor:
+                          teachingOverview.openReportsCount > 0
+                            ? 'rgba(217, 119, 6, 0.12)'
+                            : 'rgba(5, 150, 105, 0.1)',
+                        color:
+                          teachingOverview.openReportsCount > 0 ? '#b45309' : '#047857',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                        <line x1="4" y1="22" x2="4" y2="15" />
+                      </svg>
+                    </span>
+                  </div>
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '20px',
+                        fontWeight: 700,
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {teachingOverview.openReportsCount} Open
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color:
+                          teachingOverview.openReportsCount > 0 ? '#b45309' : '#047857',
+                        fontWeight: 600,
+                        marginTop: '3px',
+                      }}
+                    >
+                      {teachingOverview.openReportsCount > 0
+                        ? 'Awaiting staff review'
+                        : 'All reports reviewed'}
+                    </div>
+                  </div>
+                </div>
+
+                <Link
+                  href="/info?tab=reports"
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--color-roles-primary)',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Review Reports &rarr;
                 </Link>
               </div>
             </div>

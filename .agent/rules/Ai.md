@@ -16,7 +16,7 @@ Reason: private records must never reach the AI.
 
 ## Rule 2. No private data in the prompt
 Fee balances, payment records, arrival records, and any student-linked data are never included in the model context.
-A retrieval query is the parent's question text only. No history and no metadata is added.
+A retrieval query uses only the parent's question text (and active-thread question context per Rule 6 when resolving follow-ups). No private student data or metadata is added.
 Reason: the prompt is sent to a third party. Anything in it is out of your control.
 
 ## Rule 3. Answer rules

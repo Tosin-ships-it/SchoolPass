@@ -87,6 +87,7 @@ src/
 │   │   │   └── webhook/
 │   │   ├── records/
 │   │   │   ├── dashboard/
+│   │   │   ├── details/
 │   │   │   └── link-requests/
 │   │   └── reports/
 │   ├── auth/
@@ -145,7 +146,7 @@ src/
 | `src/app/privacy/` | Public privacy notice page. |
 | `src/app/terms/` | Public terms of use page. |
 | `src/lib/ai/` | Chunking (`chunker.ts`), embeddings, pgvector retrieval, and grounded answer generation. |
-| `src/lib/ai/api/` | Route logic for `src/app/api/ask/` and `src/app/api/chat/`. |
+| `src/lib/ai/api/` | Route logic for `src/app/api/ask/`, `src/app/api/chat/`, and `src/app/api/reports/`. |
 | `src/lib/payments/` | Flutterwave client, payment state, webhook, refunds. |
 | `src/lib/payments/api/` | Route logic for `src/app/api/payments/`. |
 | `src/lib/arrival/` | Daily gate code generation and arrival confirmation validation. |

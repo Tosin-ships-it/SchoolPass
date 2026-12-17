@@ -267,19 +267,33 @@ export function ParentPayPortal() {
       >
         <div
           style={{
-            width: '56px',
-            height: '56px',
-            borderRadius: '50%',
-            backgroundColor: 'var(--color-roles-primary-container)',
+            width: '52px',
+            height: '52px',
+            borderRadius: '12px',
+            backgroundColor: 'rgba(8, 126, 139, 0.08)',
+            border: '1px solid rgba(8, 126, 139, 0.18)',
             color: 'var(--color-roles-primary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '24px',
             margin: '0 auto 16px auto',
           }}
+          aria-hidden="true"
         >
-          ℹ
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
         </div>
         <h2
           style={{
@@ -348,18 +362,18 @@ export function ParentPayPortal() {
                   alignItems: 'center',
                   gap: '8px',
                   padding: '8px 16px',
-                  borderRadius: '24px',
+                  borderRadius: '999px',
                   border: isSelected
-                    ? '2px solid var(--color-roles-primary)'
+                    ? '1.5px solid var(--color-roles-primary)'
                     : '1px solid var(--color-roles-outline-color)',
                   backgroundColor: isSelected
-                    ? 'var(--color-roles-primary-container)'
+                    ? 'rgba(8, 126, 139, 0.08)'
                     : 'var(--color-roles-surface)',
                   color: isSelected
-                    ? 'var(--color-roles-on-primary-container)'
+                    ? 'var(--color-roles-primary)'
                     : 'var(--color-roles-on-surface)',
                   fontWeight: isSelected ? 700 : 500,
-                  fontSize: '14px',
+                  fontSize: '13.5px',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                 }}
@@ -367,11 +381,16 @@ export function ParentPayPortal() {
                 <span>{child.studentName}</span>
                 <span
                   style={{
-                    fontSize: '12px',
-                    opacity: 0.8,
-                    padding: '2px 6px',
-                    borderRadius: '10px',
-                    backgroundColor: 'rgba(0,0,0,0.06)',
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    backgroundColor: isSelected
+                      ? 'rgba(8, 126, 139, 0.14)'
+                      : 'var(--color-roles-background)',
+                    color: isSelected
+                      ? 'var(--color-roles-primary)'
+                      : 'var(--color-roles-on-surface-variant)',
                   }}
                 >
                   {child.className}
@@ -389,17 +408,46 @@ export function ParentPayPortal() {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            backgroundColor: 'var(--color-roles-surface-variant)',
-            padding: '12px 18px',
+            flexWrap: 'wrap',
+            gap: '10px',
+            backgroundColor: 'var(--color-roles-surface)',
+            border: '1px solid var(--color-roles-outline-color)',
+            boxShadow: 'var(--effect-soft-shadow)',
+            padding: '14px 20px',
             borderRadius: '10px',
             fontSize: '14px',
           }}
         >
-          <div>
-            <strong>{selectedStudent.studentName}</strong> &bull; Class: {selectedStudent.className}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <strong style={{ color: 'var(--color-roles-on-surface)' }}>
+              {selectedStudent.studentName}
+            </strong>
+            <span
+              style={{
+                fontSize: '12px',
+                fontWeight: 600,
+                color: 'var(--color-roles-on-surface-variant)',
+                backgroundColor: 'var(--color-roles-background)',
+                border: '1px solid var(--color-roles-outline-variant)',
+                padding: '2px 10px',
+                borderRadius: '999px',
+              }}
+            >
+              {selectedStudent.className}
+            </span>
           </div>
-          <div style={{ color: 'var(--color-roles-on-surface-variant)' }}>
-            Student No: <code>{selectedStudent.studentNumber}</code>
+          <div
+            style={{
+              fontSize: '12.5px',
+              fontWeight: 600,
+              color: 'var(--color-roles-primary)',
+              backgroundColor: 'rgba(8, 126, 139, 0.08)',
+              border: '1px solid rgba(8, 126, 139, 0.18)',
+              padding: '4px 10px',
+              borderRadius: '999px',
+            }}
+          >
+            Student No: <code style={{ fontWeight: 700 }}>{selectedStudent.studentNumber}</code>
           </div>
         </div>
       )}
@@ -410,7 +458,7 @@ export function ParentPayPortal() {
           style={{
             backgroundColor: 'var(--color-roles-surface)',
             border: '1px solid var(--color-roles-outline-color)',
-            borderRadius: '16px',
+            borderRadius: '12px',
             padding: '24px',
             boxShadow: 'var(--effect-soft-shadow)',
           }}
@@ -420,17 +468,19 @@ export function ParentPayPortal() {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'flex-start',
-              marginBottom: '12px',
+              flexWrap: 'wrap',
+              gap: '12px',
+              marginBottom: '16px',
             }}
           >
             <div>
               <span
                 style={{
-                  fontSize: '13px',
-                  fontWeight: 600,
+                  fontSize: '12px',
+                  fontWeight: 700,
                   color: 'var(--color-roles-on-surface-variant)',
                   textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
+                  letterSpacing: '0.06em',
                 }}
               >
                 Outstanding Balance Due
@@ -438,14 +488,17 @@ export function ParentPayPortal() {
               <div
                 style={{
                   fontFamily: 'var(--typography-display-small-fontfamily)',
-                  fontSize: '36px',
+                  fontSize: '34px',
                   fontWeight: 700,
+                  fontVariantNumeric: 'tabular-nums',
+                  letterSpacing: '-0.02em',
                   color: isPaidInFull
                     ? 'var(--color-roles-primary)'
                     : arrearsNum > 0
                       ? 'var(--color-roles-error)'
                       : 'var(--color-roles-on-surface)',
-                  marginTop: '4px',
+                  marginTop: '6px',
+                  lineHeight: 1.15,
                 }}
               >
                 ₦{parseFloat(balance.amountDue).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
@@ -456,20 +509,26 @@ export function ParentPayPortal() {
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                padding: '6px 14px',
-                borderRadius: '16px',
+                gap: '6px',
+                padding: '5px 12px',
+                borderRadius: '999px',
                 fontSize: '12px',
                 fontWeight: 700,
                 backgroundColor: isPaidInFull
-                  ? 'var(--color-roles-primary-container)'
+                  ? 'rgba(5, 150, 105, 0.1)'
                   : arrearsNum > 0
                     ? 'var(--color-roles-error-container)'
-                    : 'var(--color-roles-secondary-container)',
+                    : 'rgba(217, 119, 6, 0.1)',
                 color: isPaidInFull
-                  ? 'var(--color-roles-on-primary-container)'
+                  ? '#047857'
                   : arrearsNum > 0
                     ? 'var(--color-roles-on-error-container)'
-                    : 'var(--color-roles-on-secondarycontainer)',
+                    : '#b45309',
+                border: isPaidInFull
+                  ? '1px solid rgba(5, 150, 105, 0.2)'
+                  : arrearsNum > 0
+                    ? '1px solid rgba(220, 38, 38, 0.2)'
+                    : '1px solid rgba(217, 119, 6, 0.2)',
               }}
             >
               {isPaidInFull
@@ -485,7 +544,7 @@ export function ParentPayPortal() {
             style={{
               display: 'flex',
               flexWrap: 'wrap',
-              gap: '12px',
+              gap: '10px',
               paddingTop: '16px',
               borderTop: '1px solid var(--color-roles-outline-variant)',
               fontSize: '13px',
@@ -497,7 +556,8 @@ export function ParentPayPortal() {
                   backgroundColor: 'var(--color-roles-error-container)',
                   color: 'var(--color-roles-on-error-container)',
                   padding: '6px 12px',
-                  borderRadius: '6px',
+                  borderRadius: '8px',
+                  fontVariantNumeric: 'tabular-nums',
                 }}
               >
                 <strong>Earlier Terms Arrears:</strong> ₦
@@ -506,9 +566,11 @@ export function ParentPayPortal() {
             )}
             <div
               style={{
-                backgroundColor: 'var(--color-roles-surface-variant)',
+                backgroundColor: 'var(--color-roles-background)',
+                border: '1px solid var(--color-roles-outline-variant)',
                 padding: '6px 12px',
-                borderRadius: '6px',
+                borderRadius: '8px',
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
               <strong>Current Term Balance:</strong> ₦
@@ -519,10 +581,12 @@ export function ParentPayPortal() {
             {parseFloat(balance.creditBalance) > 0 && (
               <div
                 style={{
-                  backgroundColor: 'var(--color-roles-tertiary-container)',
-                  color: 'var(--color-roles-on-tertiary-container)',
+                  backgroundColor: 'rgba(5, 150, 105, 0.08)',
+                  border: '1px solid rgba(5, 150, 105, 0.2)',
+                  color: '#047857',
                   padding: '6px 12px',
-                  borderRadius: '6px',
+                  borderRadius: '8px',
+                  fontVariantNumeric: 'tabular-nums',
                 }}
               >
                 <strong>Credit Overpayment:</strong> ₦
@@ -541,7 +605,7 @@ export function ParentPayPortal() {
           style={{
             backgroundColor: 'var(--color-roles-surface)',
             border: '1px solid var(--color-roles-outline-color)',
-            borderRadius: '16px',
+            borderRadius: '12px',
             padding: '24px',
             boxShadow: 'var(--effect-soft-shadow)',
           }}
@@ -549,7 +613,7 @@ export function ParentPayPortal() {
           <h3
             style={{
               fontFamily: 'var(--typography-title-large-fontfamily)',
-              fontSize: '18px',
+              fontSize: '17px',
               fontWeight: 700,
               margin: '0 0 16px 0',
               color: 'var(--color-roles-on-surface)',
@@ -559,15 +623,27 @@ export function ParentPayPortal() {
           </h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               <label
                 style={{
+                  flex: '1 1 220px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '8px',
+                  gap: '10px',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  border:
+                    paymentMode === 'full'
+                      ? '1.5px solid var(--color-roles-primary)'
+                      : '1px solid var(--color-roles-outline-color)',
+                  backgroundColor:
+                    paymentMode === 'full'
+                      ? 'rgba(8, 126, 139, 0.06)'
+                      : 'var(--color-roles-background)',
                   fontSize: '14px',
                   cursor: 'pointer',
-                  fontWeight: paymentMode === 'full' ? 600 : 400,
+                  fontWeight: paymentMode === 'full' ? 600 : 500,
+                  fontVariantNumeric: 'tabular-nums',
                 }}
               >
                 <input
@@ -576,6 +652,7 @@ export function ParentPayPortal() {
                   value="full"
                   checked={paymentMode === 'full'}
                   onChange={() => setPaymentMode('full')}
+                  style={{ accentColor: 'var(--color-roles-primary)' }}
                 />
                 Pay Full Balance (₦
                 {amountDueNum.toLocaleString('en-NG', { minimumFractionDigits: 2 })})
@@ -583,12 +660,23 @@ export function ParentPayPortal() {
 
               <label
                 style={{
+                  flex: '1 1 220px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '8px',
+                  gap: '10px',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  border:
+                    paymentMode === 'custom'
+                      ? '1.5px solid var(--color-roles-primary)'
+                      : '1px solid var(--color-roles-outline-color)',
+                  backgroundColor:
+                    paymentMode === 'custom'
+                      ? 'rgba(8, 126, 139, 0.06)'
+                      : 'var(--color-roles-background)',
                   fontSize: '14px',
                   cursor: 'pointer',
-                  fontWeight: paymentMode === 'custom' ? 600 : 400,
+                  fontWeight: paymentMode === 'custom' ? 600 : 500,
                 }}
               >
                 <input
@@ -597,6 +685,7 @@ export function ParentPayPortal() {
                   value="custom"
                   checked={paymentMode === 'custom'}
                   onChange={() => setPaymentMode('custom')}
+                  style={{ accentColor: 'var(--color-roles-primary)' }}
                 />
                 Pay Custom Amount
               </label>
@@ -610,7 +699,7 @@ export function ParentPayPortal() {
                     display: 'block',
                     fontSize: '12px',
                     fontWeight: 600,
-                    marginBottom: '4px',
+                    marginBottom: '6px',
                     color: 'var(--color-roles-on-surface-variant)',
                   }}
                 >
@@ -638,10 +727,13 @@ export function ParentPayPortal() {
                     onChange={(e) => setCustomAmount(e.target.value)}
                     style={{
                       width: '100%',
+                      height: '44px',
                       padding: '10px 12px 10px 32px',
                       borderRadius: '8px',
-                      border: '1px solid var(--color-roles-outline-color)',
+                      border: '1.5px solid var(--color-roles-outline-color)',
+                      backgroundColor: 'var(--color-roles-background)',
                       fontSize: '15px',
+                      boxSizing: 'border-box',
                     }}
                   />
                 </div>
@@ -665,17 +757,42 @@ export function ParentPayPortal() {
             {checkoutFallbackUrl && (
               <div
                 style={{
-                  backgroundColor: 'var(--color-roles-surface-container-high)',
-                  border: '1px solid var(--color-roles-primary)',
-                  borderRadius: '8px',
+                  backgroundColor: 'rgba(8, 126, 139, 0.06)',
+                  border: '1px solid rgba(8, 126, 139, 0.25)',
+                  borderRadius: '10px',
                   padding: '16px',
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '12px',
                 }}
               >
-                <span style={{ fontSize: '20px' }} aria-hidden="true">
-                  ↗️
+                <span
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '8px',
+                    backgroundColor: 'rgba(8, 126, 139, 0.12)',
+                    color: 'var(--color-roles-primary)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                  aria-hidden="true"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="7" y1="17" x2="17" y2="7" />
+                    <polyline points="7 7 17 7 17 17" />
+                  </svg>
                 </span>
                 <div style={{ flex: 1 }}>
                   <h4
@@ -712,7 +829,7 @@ export function ParentPayPortal() {
                         backgroundColor: 'var(--color-roles-primary)',
                         color: 'var(--color-roles-on-primary)',
                         padding: '10px 20px',
-                        borderRadius: '6px',
+                        borderRadius: '8px',
                         fontWeight: 700,
                         fontSize: '14px',
                         textDecoration: 'none',
@@ -731,11 +848,11 @@ export function ParentPayPortal() {
                         setInitiating(false);
                       }}
                       style={{
-                        background: 'none',
-                        border: '1px solid var(--color-roles-outline-variant)',
+                        background: 'var(--color-roles-surface)',
+                        border: '1px solid var(--color-roles-outline-color)',
                         color: 'var(--color-roles-on-surface-variant)',
                         padding: '9px 16px',
-                        borderRadius: '6px',
+                        borderRadius: '8px',
                         fontSize: '13px',
                         cursor: 'pointer',
                         fontWeight: 600,
@@ -756,16 +873,17 @@ export function ParentPayPortal() {
                 style={{
                   backgroundColor: 'var(--color-roles-primary)',
                   color: 'var(--color-roles-on-primary)',
-                  padding: '12px 28px',
+                  padding: '11px 24px',
                   borderRadius: '8px',
                   fontWeight: 700,
-                  fontSize: '15px',
+                  fontSize: '14.5px',
                   border: 'none',
                   cursor: initiating ? 'not-allowed' : 'pointer',
                   opacity: initiating ? 0.7 : 1,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
+                  boxShadow: '0 2px 6px rgba(8, 126, 139, 0.2)',
                 }}
               >
                 {initiating ? (
@@ -782,10 +900,26 @@ export function ParentPayPortal() {
                     />
                     Connecting to Flutterwave...
                   </>
-                ) : checkoutFallbackUrl && redirectStatus === 'delayed' ? (
-                  <>🔒 Reopen Flutterwave Checkout</>
                 ) : (
-                  <>🔒 Pay with Flutterwave</>
+                  <>
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    {checkoutFallbackUrl && redirectStatus === 'delayed'
+                      ? 'Reopen Flutterwave Checkout'
+                      : 'Pay with Flutterwave'}
+                  </>
                 )}
               </button>
 
@@ -806,28 +940,31 @@ export function ParentPayPortal() {
       <div>
         <div
           style={{
-            display: 'flex',
-            borderBottom: '1px solid var(--color-roles-outline-variant)',
+            display: 'inline-flex',
+            backgroundColor: 'var(--color-roles-surface)',
+            border: '1px solid var(--color-roles-outline-color)',
+            borderRadius: '10px',
+            padding: '4px',
+            gap: '4px',
             marginBottom: '16px',
+            flexWrap: 'wrap',
           }}
         >
           <button
             onClick={() => setActiveTab('breakdown')}
             style={{
-              padding: '10px 20px',
+              padding: '8px 16px',
               border: 'none',
-              backgroundColor: 'transparent',
-              borderBottom:
-                activeTab === 'breakdown'
-                  ? '3px solid var(--color-roles-primary)'
-                  : '3px solid transparent',
+              borderRadius: '7px',
+              backgroundColor:
+                activeTab === 'breakdown' ? 'var(--color-roles-primary)' : 'transparent',
               color:
                 activeTab === 'breakdown'
-                  ? 'var(--color-roles-primary)'
+                  ? '#ffffff'
                   : 'var(--color-roles-on-surface-variant)',
               fontWeight: activeTab === 'breakdown' ? 700 : 500,
               cursor: 'pointer',
-              fontSize: '14px',
+              fontSize: '13.5px',
             }}
           >
             Fee Schedule & Breakdown ({charges.length})
@@ -835,20 +972,18 @@ export function ParentPayPortal() {
           <button
             onClick={() => setActiveTab('history')}
             style={{
-              padding: '10px 20px',
+              padding: '8px 16px',
               border: 'none',
-              backgroundColor: 'transparent',
-              borderBottom:
-                activeTab === 'history'
-                  ? '3px solid var(--color-roles-primary)'
-                  : '3px solid transparent',
+              borderRadius: '7px',
+              backgroundColor:
+                activeTab === 'history' ? 'var(--color-roles-primary)' : 'transparent',
               color:
                 activeTab === 'history'
-                  ? 'var(--color-roles-primary)'
+                  ? '#ffffff'
                   : 'var(--color-roles-on-surface-variant)',
               fontWeight: activeTab === 'history' ? 700 : 500,
               cursor: 'pointer',
-              fontSize: '14px',
+              fontSize: '13.5px',
             }}
           >
             Payment History ({payments.length})
@@ -872,6 +1007,7 @@ export function ParentPayPortal() {
                     style={{
                       backgroundColor: 'var(--color-roles-surface)',
                       border: '1px solid var(--color-roles-outline-color)',
+                      boxShadow: 'var(--effect-soft-shadow)',
                       borderRadius: '10px',
                       padding: '16px',
                     }}
@@ -881,7 +1017,7 @@ export function ParentPayPortal() {
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        marginBottom: '8px',
+                        marginBottom: '10px',
                       }}
                     >
                       <strong style={{ fontSize: '14px' }}>{term.termName}</strong>
@@ -889,10 +1025,11 @@ export function ParentPayPortal() {
                         <span
                           style={{
                             fontSize: '11px',
-                            backgroundColor: 'var(--color-roles-primary-container)',
+                            backgroundColor: 'rgba(8, 126, 139, 0.1)',
                             color: 'var(--color-roles-primary)',
-                            padding: '2px 6px',
-                            borderRadius: '4px',
+                            border: '1px solid rgba(8, 126, 139, 0.2)',
+                            padding: '2px 8px',
+                            borderRadius: '999px',
                             fontWeight: 600,
                           }}
                         >
@@ -900,23 +1037,46 @@ export function ParentPayPortal() {
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: '13px', lineHeight: 1.6 }}>
-                      <div>Charges: ₦{parseFloat(term.grossCharges).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</div>
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        lineHeight: 1.65,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '2px',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: 'var(--color-roles-on-surface-variant)' }}>Charges</span>
+                        <span>₦{parseFloat(term.grossCharges).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
+                      </div>
                       {parseFloat(term.adjustments) !== 0 && (
-                        <div>Adjustments: ₦{parseFloat(term.adjustments).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span style={{ color: 'var(--color-roles-on-surface-variant)' }}>Adjustments</span>
+                          <span>₦{parseFloat(term.adjustments).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
+                        </div>
                       )}
-                      <div>Paid: ₦{parseFloat(term.paid).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: 'var(--color-roles-on-surface-variant)' }}>Paid</span>
+                        <span>₦{parseFloat(term.paid).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
+                      </div>
                       <div
                         style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
                           fontWeight: 700,
-                          marginTop: '4px',
+                          marginTop: '6px',
+                          paddingTop: '6px',
+                          borderTop: '1px solid var(--color-roles-outline-variant)',
                           color:
                             parseFloat(term.outstanding) > 0
                               ? 'var(--color-roles-error)'
                               : 'var(--color-roles-primary)',
                         }}
                       >
-                        Outstanding: ₦{parseFloat(term.outstanding).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                        <span>Outstanding</span>
+                        <span>₦{parseFloat(term.outstanding).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
                       </div>
                     </div>
                   </div>
@@ -929,6 +1089,7 @@ export function ParentPayPortal() {
               style={{
                 backgroundColor: 'var(--color-roles-surface)',
                 border: '1px solid var(--color-roles-outline-color)',
+                boxShadow: 'var(--effect-soft-shadow)',
                 borderRadius: '12px',
                 overflow: 'hidden',
               }}
@@ -954,16 +1115,20 @@ export function ParentPayPortal() {
                     <thead>
                       <tr
                         style={{
-                          backgroundColor: 'var(--color-roles-surface-variant)',
+                          backgroundColor: 'var(--color-roles-background)',
+                          borderBottom: '1px solid var(--color-roles-outline-variant)',
                           textAlign: 'left',
                           color: 'var(--color-roles-on-surface-variant)',
+                          fontSize: '11.5px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.04em',
                         }}
                       >
-                        <th style={{ padding: '10px 16px' }}>Date</th>
-                        <th style={{ padding: '10px 16px' }}>Term</th>
-                        <th style={{ padding: '10px 16px' }}>Type</th>
-                        <th style={{ padding: '10px 16px' }}>Details / Note</th>
-                        <th style={{ padding: '10px 16px', textAlign: 'right' }}>Amount</th>
+                        <th style={{ padding: '11px 16px', fontWeight: 600 }}>Date</th>
+                        <th style={{ padding: '11px 16px', fontWeight: 600 }}>Term</th>
+                        <th style={{ padding: '11px 16px', fontWeight: 600 }}>Type</th>
+                        <th style={{ padding: '11px 16px', fontWeight: 600 }}>Details / Note</th>
+                        <th style={{ padding: '11px 16px', textAlign: 'right', fontWeight: 600 }}>Amount</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -974,34 +1139,44 @@ export function ParentPayPortal() {
                             borderBottom: '1px solid var(--color-roles-outline-variant)',
                           }}
                         >
-                          <td style={{ padding: '10px 16px' }}>
+                          <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
                             {new Date(entry.createdAt).toLocaleDateString()}
                           </td>
-                          <td style={{ padding: '10px 16px' }}>{entry.termId}</td>
-                          <td style={{ padding: '10px 16px' }}>
+                          <td style={{ padding: '12px 16px' }}>{entry.termId}</td>
+                          <td style={{ padding: '12px 16px' }}>
                             <span
                               style={{
-                                padding: '2px 6px',
-                                borderRadius: '4px',
+                                display: 'inline-block',
+                                padding: '2px 8px',
+                                borderRadius: '999px',
                                 fontSize: '11px',
                                 fontWeight: 600,
                                 backgroundColor:
                                   entry.type === 'CHARGE'
-                                    ? 'var(--color-roles-surface-variant)'
+                                    ? 'var(--color-roles-background)'
                                     : entry.type === 'OFFLINE_PAYMENT'
-                                      ? 'var(--color-roles-primary-container)'
-                                      : 'var(--color-roles-secondary-container)',
+                                      ? 'rgba(5, 150, 105, 0.1)'
+                                      : 'rgba(8, 126, 139, 0.1)',
+                                color:
+                                  entry.type === 'CHARGE'
+                                    ? 'var(--color-roles-on-surface-variant)'
+                                    : entry.type === 'OFFLINE_PAYMENT'
+                                      ? '#047857'
+                                      : 'var(--color-roles-primary)',
+                                border: '1px solid var(--color-roles-outline-variant)',
                               }}
                             >
                               {entry.type}
                             </span>
                           </td>
-                          <td style={{ padding: '10px 16px' }}>{entry.note || '—'}</td>
+                          <td style={{ padding: '12px 16px' }}>{entry.note || '—'}</td>
                           <td
                             style={{
-                              padding: '10px 16px',
+                              padding: '12px 16px',
                               textAlign: 'right',
                               fontWeight: 600,
+                              fontVariantNumeric: 'tabular-nums',
+                              whiteSpace: 'nowrap',
                             }}
                           >
                             ₦{parseFloat(entry.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
@@ -1022,6 +1197,7 @@ export function ParentPayPortal() {
             style={{
               backgroundColor: 'var(--color-roles-surface)',
               border: '1px solid var(--color-roles-outline-color)',
+              boxShadow: 'var(--effect-soft-shadow)',
               borderRadius: '12px',
               overflow: 'hidden',
             }}
@@ -1047,16 +1223,20 @@ export function ParentPayPortal() {
                   <thead>
                     <tr
                       style={{
-                        backgroundColor: 'var(--color-roles-surface-variant)',
+                        backgroundColor: 'var(--color-roles-background)',
+                        borderBottom: '1px solid var(--color-roles-outline-variant)',
                         textAlign: 'left',
                         color: 'var(--color-roles-on-surface-variant)',
+                        fontSize: '11.5px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
                       }}
                     >
-                      <th style={{ padding: '10px 16px' }}>Date</th>
-                      <th style={{ padding: '10px 16px' }}>Reference</th>
-                      <th style={{ padding: '10px 16px' }}>Status</th>
-                      <th style={{ padding: '10px 16px', textAlign: 'right' }}>Amount</th>
-                      <th style={{ padding: '10px 16px', textAlign: 'center' }}>Receipt</th>
+                      <th style={{ padding: '11px 16px', fontWeight: 600 }}>Date</th>
+                      <th style={{ padding: '11px 16px', fontWeight: 600 }}>Reference</th>
+                      <th style={{ padding: '11px 16px', fontWeight: 600 }}>Status</th>
+                      <th style={{ padding: '11px 16px', textAlign: 'right', fontWeight: 600 }}>Amount</th>
+                      <th style={{ padding: '11px 16px', textAlign: 'center', fontWeight: 600 }}>Receipt</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1069,30 +1249,34 @@ export function ParentPayPortal() {
                             borderBottom: '1px solid var(--color-roles-outline-variant)',
                           }}
                         >
-                          <td style={{ padding: '10px 16px' }}>
+                          <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
                             {new Date(p.createdAt).toLocaleDateString()}
                           </td>
-                          <td style={{ padding: '10px 16px' }}>
+                          <td style={{ padding: '12px 16px' }}>
                             <code style={{ fontSize: '12px' }}>{p.internalReference}</code>
                           </td>
-                          <td style={{ padding: '10px 16px' }}>
+                          <td style={{ padding: '12px 16px' }}>
                             <span
                               style={{
-                                padding: '3px 8px',
-                                borderRadius: '12px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                minWidth: '88px',
+                                padding: '3px 10px',
+                                borderRadius: '999px',
                                 fontSize: '11px',
                                 fontWeight: 700,
                                 backgroundColor:
                                   p.status === 'SUCCESSFUL'
-                                    ? 'var(--color-roles-primary-container)'
+                                    ? 'rgba(5, 150, 105, 0.1)'
                                     : p.status === 'PENDING'
-                                      ? 'var(--color-roles-secondary-container)'
+                                      ? 'rgba(217, 119, 6, 0.1)'
                                       : 'var(--color-roles-error-container)',
                                 color:
                                   p.status === 'SUCCESSFUL'
-                                    ? 'var(--color-roles-primary)'
+                                    ? '#047857'
                                     : p.status === 'PENDING'
-                                      ? 'var(--color-roles-on-secondarycontainer)'
+                                      ? '#b45309'
                                       : 'var(--color-roles-error)',
                               }}
                             >
@@ -1101,31 +1285,48 @@ export function ParentPayPortal() {
                           </td>
                           <td
                             style={{
-                              padding: '10px 16px',
+                              padding: '12px 16px',
                               textAlign: 'right',
                               fontWeight: 700,
+                              fontVariantNumeric: 'tabular-nums',
+                              whiteSpace: 'nowrap',
                             }}
                           >
                             ₦{parseFloat(p.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                           </td>
-                          <td style={{ padding: '10px 16px', textAlign: 'center' }}>
+                          <td style={{ padding: '12px 16px', textAlign: 'center' }}>
                             {isSuccess ? (
                               <Link
                                 href={`/pay/receipt/${encodeURIComponent(p.internalReference)}`}
                                 style={{
-                                  backgroundColor: 'var(--color-roles-surface-variant)',
+                                  backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                                  border: '1px solid rgba(8, 126, 139, 0.18)',
                                   color: 'var(--color-roles-primary)',
-                                  padding: '4px 10px',
+                                  padding: '5px 11px',
                                   borderRadius: '6px',
                                   textDecoration: 'none',
                                   fontWeight: 600,
                                   fontSize: '12px',
                                   display: 'inline-flex',
                                   alignItems: 'center',
-                                  gap: '4px',
+                                  gap: '5px',
                                 }}
                               >
-                                📄 Receipt
+                                <svg
+                                  width="13"
+                                  height="13"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                  <polyline points="14 2 14 8 20 8" />
+                                </svg>
+                                Receipt
                               </Link>
                             ) : (
                               <span style={{ color: 'var(--color-roles-on-surface-variant)', fontSize: '12px' }}>

@@ -294,7 +294,7 @@ export async function handleGetParentDashboard(
         prisma.payment.findMany({
           where: { parentId: session.userId },
           orderBy: { createdAt: 'desc' },
-          take: 5,
+          take: 15,
           select: {
             id: true,
             amount: true,
@@ -308,7 +308,7 @@ export async function handleGetParentDashboard(
           ? prisma.arrivalConfirmation.findMany({
             where: { studentId: { in: studentIds } },
             orderBy: { createdAt: 'desc' },
-            take: 5,
+            take: 15,
             select: {
               id: true,
               method: true,
@@ -417,7 +417,7 @@ export async function handleGetParentDashboard(
       linkState,
       children,
       pendingRequests,
-      recentActivity: recentActivity.slice(0, 5),
+      recentActivity: recentActivity.slice(0, 30),
       isEmailVerified: Boolean(session.isEmailVerified),
     };
 

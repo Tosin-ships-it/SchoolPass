@@ -177,7 +177,7 @@ export function LoginForm() {
   return (
     <AuthCard
       title="Sign In"
-      subtitle="Sign in to continue to your SchoolPass account."
+      subtitle="Access your SchoolPass account."
       backHref="/"
       backLabel="Home"
       footer={
@@ -198,7 +198,7 @@ export function LoginForm() {
                 textDecoration: 'underline',
               }}
             >
-              Register as a parent
+              Create account
             </Link>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AdjustmentModal } from './AdjustmentModal';
 import { OfflinePaymentModal } from './OfflinePaymentModal';
 import { FeeTemplateManager } from './FeeTemplateManager';
+import { RefundsManager, type RefundPaymentItem } from './RefundsManager';
 import {
   OFFLINE_PAYMENT_METHOD_LABELS,
 } from '@/lib/payments/offline-options';
@@ -24,6 +25,7 @@ interface PaymentsManagerProps {
   initialStudents: PaymentsDirectoryStudent[];
   directoryError?: string;
   initialTemplates: FeeTemplate[];
+  initialOnlinePayments?: RefundPaymentItem[];
   assignmentStudents: FeeAssignmentStudentPreview[];
   classes: string[];
   sessions: string[];
@@ -31,7 +33,7 @@ interface PaymentsManagerProps {
   dataError?: string;
 }
 
-type PaymentsTab = 'directory' | 'templates';
+type PaymentsTab = 'directory' | 'templates' | 'refunds';
 
 function formatMoney(amount?: string | null): string {
   const value = Number(amount ?? 0);
@@ -101,6 +103,7 @@ export function PaymentsManager({
   initialStudents,
   directoryError,
   initialTemplates,
+  initialOnlinePayments = [],
   assignmentStudents,
   classes,
   sessions,
@@ -258,10 +261,33 @@ export function PaymentsManager({
           >
             Fee Templates &amp; Charges
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'refunds'}
+            onClick={() => setTab('refunds')}
+            style={{
+              padding: '9px 16px',
+              borderRadius: '6px',
+              border: '1px solid var(--color-roles-outline-color)',
+              backgroundColor:
+                tab === 'refunds' ? 'var(--color-roles-primary)' : 'transparent',
+              color:
+                tab === 'refunds'
+                  ? 'var(--color-roles-on-primary)'
+                  : 'var(--color-roles-on-surface)',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Online Payments &amp; Refunds
+          </button>
         </div>
       )}
 
-      {tab === 'templates' && isAdmin ? (
+      {tab === 'refunds' && isAdmin ? (
+        <RefundsManager initialPayments={initialOnlinePayments} />
+      ) : tab === 'templates' && isAdmin ? (
         <FeeTemplateManager
           initialTemplates={initialTemplates}
           students={assignmentStudents}

@@ -299,6 +299,8 @@ export function StudentsManager({
   const [activeTab, setActiveTab] = useState<'register' | 'directory' | 'permissions'>('register');
   const [students, setStudents] = useState<IntendingStudentRecord[]>(initialStudents);
   const [staffAccounts, setStaffAccounts] = useState<StaffSummary[]>(staffList);
+  const [staffSearch, setStaffSearch] = useState('');
+  const [staffPage, setStaffPage] = useState(1);
 
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -1343,8 +1345,73 @@ export function StudentsManager({
             </p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {staffAccounts.map((account) => (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '10px',
+            }}
+          >
+            <input
+              type="search"
+              value={staffSearch}
+              onChange={(e) => {
+                setStaffSearch(e.target.value);
+                setStaffPage(1);
+              }}
+              placeholder="Search staff by name, email, or role..."
+              aria-label="Search staff permissions"
+              style={{
+                flex: '1 1 240px',
+                maxWidth: '340px',
+                height: '38px',
+                padding: '0 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-surface)',
+                color: 'var(--color-roles-on-surface)',
+                fontSize: '13px',
+              }}
+            />
+          </div>
+
+          {(() => {
+            const STAFF_PAGE_SIZE = 6;
+            const q = staffSearch.trim().toLowerCase();
+            const filteredStaff = q
+              ? staffAccounts.filter(
+                  (a) =>
+                    a.name.toLowerCase().includes(q) ||
+                    a.email.toLowerCase().includes(q) ||
+                    a.role.toLowerCase().includes(q)
+                )
+              : staffAccounts;
+            const totalStaffPages = Math.max(1, Math.ceil(filteredStaff.length / STAFF_PAGE_SIZE));
+            const currentStaffPage = Math.min(staffPage, totalStaffPages);
+            const staffStart = (currentStaffPage - 1) * STAFF_PAGE_SIZE;
+            const pagedStaff = filteredStaff.slice(staffStart, staffStart + STAFF_PAGE_SIZE);
+
+            return (
+              <>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {pagedStaff.length === 0 ? (
+                    <div
+                      style={{
+                        padding: '24px 16px',
+                        borderRadius: '8px',
+                        backgroundColor: 'var(--color-roles-surface)',
+                        border: '1px solid var(--color-roles-outline-variant)',
+                        textAlign: 'center',
+                        fontSize: '13px',
+                        color: 'var(--color-roles-on-surface-variant)',
+                      }}
+                    >
+                      No staff accounts match your search.
+                    </div>
+                  ) : (
+                    pagedStaff.map((account) => (
               <div
                 key={account.id}
                 style={{
@@ -1389,12 +1456,18 @@ export function StudentsManager({
                       disabled={isPending}
                       onClick={() => handleTogglePermission(account.id, account.isFrontDesk)}
                       style={{
-                        padding: '6px 14px',
+                        minWidth: '140px',
+                        height: '34px',
+                        padding: '0 14px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                         borderRadius: '6px',
                         border: 'none',
                         fontSize: 'var(--typography-label-medium-fontsize)',
                         fontWeight: 600,
                         cursor: 'pointer',
+                        whiteSpace: 'nowrap',
                         backgroundColor: account.isFrontDesk
                           ? 'var(--color-roles-error-container)'
                           : 'var(--color-roles-primary)',
@@ -1408,8 +1481,73 @@ export function StudentsManager({
                   )}
                 </div>
               </div>
-            ))}
-          </div>
+                    ))
+                  )}
+                </div>
+
+                {filteredStaff.length > STAFF_PAGE_SIZE && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                      fontSize: '12.5px',
+                      color: 'var(--color-roles-on-surface-variant)',
+                    }}
+                  >
+                    <span>
+                      Showing {staffStart + 1}&ndash;
+                      {Math.min(staffStart + STAFF_PAGE_SIZE, filteredStaff.length)} of{' '}
+                      {filteredStaff.length}
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        type="button"
+                        disabled={currentStaffPage <= 1}
+                        onClick={() => setStaffPage((p) => Math.max(1, p - 1))}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--color-roles-outline-color)',
+                          backgroundColor: 'var(--color-roles-surface)',
+                          color: 'var(--color-roles-on-surface)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: currentStaffPage <= 1 ? 'not-allowed' : 'pointer',
+                          opacity: currentStaffPage <= 1 ? 0.5 : 1,
+                        }}
+                      >
+                        Previous
+                      </button>
+                      <span style={{ fontWeight: 600 }}>
+                        Page {currentStaffPage} of {totalStaffPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={currentStaffPage >= totalStaffPages}
+                        onClick={() => setStaffPage((p) => Math.min(totalStaffPages, p + 1))}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--color-roles-outline-color)',
+                          backgroundColor: 'var(--color-roles-surface)',
+                          color: 'var(--color-roles-on-surface)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: currentStaffPage >= totalStaffPages ? 'not-allowed' : 'pointer',
+                          opacity: currentStaffPage >= totalStaffPages ? 0.5 : 1,
+                        }}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       )}
 

@@ -127,16 +127,11 @@ export function FormField({
             color: 'var(--color-roles-on-surface)',
             backgroundColor: 'var(--color-roles-surface)',
             border: activeError
-              ? '0.8px solid var(--color-roles-error)'
+              ? '1.5px solid var(--color-roles-error)'
               : isFocused
-              ? '1px solid var(--color-roles-primary)'
+              ? '1.5px solid var(--color-roles-primary)'
               : '1px solid var(--color-roles-outline-color)',
-            outline: isFocused
-              ? activeError
-                ? '2px solid var(--color-roles-error)'
-                : '2px solid var(--color-roles-primary)'
-              : 'none',
-            outlineOffset: '2px',
+            outline: 'none',
             borderRadius: '8px',
             boxSizing: 'border-box',
             transition: 'border-color 0.15s ease, outline-color 0.15s ease, box-shadow 0.15s ease',
