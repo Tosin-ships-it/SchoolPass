@@ -41,6 +41,16 @@ function isValidPhone(value: string): boolean {
   return digits.length >= 7 && digits.length <= 15;
 }
 
+const EXCLUDED_INTENDED_CLASSES = new Set(['JSS1A', 'JSS1B']);
+
+/**
+ * Filters out class arm streams (JSS 1A, JSS 1B) from the Intended Class dropdown
+ * on Generate Student Number so prospective students are assigned to the base level.
+ */
+export function filterIntendedClasses(classes: readonly string[]): string[] {
+  return classes.filter((cls) => !EXCLUDED_INTENDED_CLASSES.has(cls.replace(/\s+/g, '').toUpperCase()));
+}
+
 export interface IntakeValidationOptions {
   availableClasses?: string[];
   availableSessions?: string[];

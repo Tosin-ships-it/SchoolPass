@@ -319,18 +319,47 @@ export function SchoolEnquiryForm() {
           >
             Role / Title *
           </label>
-          <select
-            id="enquiry-role"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="sp-enquiry-input"
-          >
-            {ROLE_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
+          <div style={{ position: 'relative', width: '100%' }}>
+            <select
+              id="enquiry-role"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="sp-enquiry-input"
+              style={{
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                paddingRight: '38px',
+                cursor: 'pointer',
+              }}
+            >
+              {ROLE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                position: 'absolute',
+                right: '14px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                pointerEvents: 'none',
+                color: 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -392,18 +421,47 @@ export function SchoolEnquiryForm() {
           >
             Approximate Student Count *
           </label>
-          <select
-            id="enquiry-student-count"
-            value={studentCount}
-            onChange={(e) => setStudentCount(e.target.value)}
-            className="sp-enquiry-input"
-          >
-            {STUDENT_COUNT_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
+          <div style={{ position: 'relative', width: '100%' }}>
+            <select
+              id="enquiry-student-count"
+              value={studentCount}
+              onChange={(e) => setStudentCount(e.target.value)}
+              className="sp-enquiry-input"
+              style={{
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                paddingRight: '38px',
+                cursor: 'pointer',
+              }}
+            >
+              {STUDENT_COUNT_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                position: 'absolute',
+                right: '14px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                pointerEvents: 'none',
+                color: 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
         </div>
       </div>
 

@@ -28,6 +28,7 @@ import {
   type IntendingStudentIntakeInput,
 } from '@/lib/auth/schemas';
 import { logEvent } from '@/lib/logging';
+import { filterIntendedClasses } from './intakeValidation';
 import { ERROR_STRINGS } from '@/lib/errors/strings';
 
 export type IntakeErrorCode =
@@ -136,10 +137,11 @@ export async function registerIntendingStudentAction(
       };
     }
 
-    const [availableClasses, availableSessions] = await Promise.all([
+    const [rawAvailableClasses, availableSessions] = await Promise.all([
       getConfiguredClasses(),
       getConfiguredSessions(),
     ]);
+    const availableClasses = filterIntendedClasses(rawAvailableClasses);
 
     if (availableClasses.length > 0 && !availableClasses.includes(validation.data.intendedClass)) {
       recordIpFailedAttempt(ip, 'front_desk_intake');
@@ -420,10 +422,11 @@ export async function updateIntendingStudentAction(
       };
     }
 
-    const [availableClasses, availableSessions] = await Promise.all([
+    const [rawAvailableClasses, availableSessions] = await Promise.all([
       getConfiguredClasses(),
       getConfiguredSessions(),
     ]);
+    const availableClasses = filterIntendedClasses(rawAvailableClasses);
 
     if (
       availableClasses.length > 0 &&

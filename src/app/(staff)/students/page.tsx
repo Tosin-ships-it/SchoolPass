@@ -12,6 +12,7 @@ import {
 } from '@/lib/auth';
 import { StaffNav } from '../dashboard/StaffNav';
 import { StudentsManager } from './StudentsManager';
+import { filterIntendedClasses } from './intakeValidation';
 
 export const metadata: Metadata = {
   title: 'Generate Student Number | SchoolPass Staff',
@@ -106,12 +107,13 @@ export default async function StudentsPage() {
     );
   }
 
-  const [initialStudents, staffList, availableClasses, availableSessions] = await Promise.all([
+  const [initialStudents, staffList, rawAvailableClasses, availableSessions] = await Promise.all([
     getIntendingStudents(),
     session.role === 'admin' ? getAllStaffUsers() : Promise.resolve([]),
     getConfiguredClasses(),
     getConfiguredSessions(),
   ]);
+  const availableClasses = filterIntendedClasses(rawAvailableClasses);
 
   return (
     <div
