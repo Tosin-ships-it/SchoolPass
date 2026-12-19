@@ -161,7 +161,57 @@ export function DashboardArrivalCodePanel() {
         flexDirection: 'column',
       }}
     >
-      <style>{`.sp-dashboard-arrival-qr > svg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }`}</style>
+      <style>{`
+        .sp-dashboard-arrival-qr > svg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+        @media (max-width: 640px) {
+          .sp-arrival-mobile-hide {
+            display: none !important;
+          }
+          .sp-arrival-header {
+            padding: 14px 16px !important;
+            gap: 10px !important;
+          }
+          .sp-arrival-main {
+            padding: 16px !important;
+            gap: 14px !important;
+          }
+          .sp-arrival-qr-card {
+            width: 100% !important;
+            padding: 12px !important;
+          }
+          .sp-arrival-qr-frame {
+            width: 148px !important;
+            padding: 10px !important;
+          }
+          .sp-arrival-digits-box {
+            padding: 12px 10px !important;
+            gap: 5px !important;
+          }
+          .sp-arrival-digit-tile {
+            width: 36px !important;
+            height: 42px !important;
+            font-size: 18px !important;
+          }
+          .sp-arrival-guidance-card {
+            padding: 10px 12px !important;
+          }
+          .sp-arrival-footer {
+            padding: 12px 16px !important;
+          }
+          .sp-arrival-footer-actions {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            width: 100% !important;
+            gap: 8px !important;
+          }
+          .sp-arrival-footer-btn {
+            justify-content: center !important;
+            padding: 9px 10px !important;
+            font-size: 12px !important;
+            white-space: nowrap !important;
+          }
+        }
+      `}</style>
       {error && (
         <div
           role="alert"
@@ -295,6 +345,7 @@ export function DashboardArrivalCodePanel() {
         <>
           {/* Header Bar */}
           <div
+            className="sp-arrival-header"
             style={{
               padding: '18px 22px',
               borderBottom: '1px solid var(--color-roles-outline-variant)',
@@ -363,6 +414,7 @@ export function DashboardArrivalCodePanel() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span
+                className="sp-arrival-mobile-hide"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -399,6 +451,7 @@ export function DashboardArrivalCodePanel() {
 
           {/* Main Pass Content */}
           <div
+            className="sp-arrival-main"
             style={{
               padding: '22px',
               display: 'flex',
@@ -409,6 +462,7 @@ export function DashboardArrivalCodePanel() {
           >
             {/* Left Column: Framed QR Showcase */}
             <div
+              className="sp-arrival-qr-card"
               style={{
                 flex: '0 1 auto',
                 minWidth: 0,
@@ -426,6 +480,7 @@ export function DashboardArrivalCodePanel() {
               }}
             >
               <div
+                className="sp-arrival-qr-frame"
                 style={{
                   width: '180px',
                   padding: '12px',
@@ -450,6 +505,7 @@ export function DashboardArrivalCodePanel() {
                 />
               </div>
               <span
+                className="sp-arrival-mobile-hide"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -637,6 +693,7 @@ export function DashboardArrivalCodePanel() {
 
                 {/* Segmented Digit Tiles (masked by default behind eye toggle) */}
                 <div
+                  className="sp-arrival-digits-box"
                   aria-label={
                     showManualCode
                       ? `Manual gate code: ${data.manualCode}`
@@ -657,6 +714,7 @@ export function DashboardArrivalCodePanel() {
                   {digits.map((digit, idx) => (
                     <span
                       key={`digit-${idx}`}
+                      className="sp-arrival-digit-tile"
                       style={{
                         width: '40px',
                         height: '48px',
@@ -683,6 +741,7 @@ export function DashboardArrivalCodePanel() {
 
               {/* Guidance & Issue Time */}
               <div
+                className="sp-arrival-guidance-card sp-arrival-mobile-hide"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -874,6 +933,7 @@ export function DashboardArrivalCodePanel() {
 
           {/* Footer Actions Bar */}
           <div
+            className="sp-arrival-footer"
             style={{
               padding: '14px 22px',
               backgroundColor: 'var(--color-roles-background)',
@@ -886,6 +946,7 @@ export function DashboardArrivalCodePanel() {
             }}
           >
             <span
+              className="sp-arrival-mobile-hide"
               style={{
                 fontSize: '12px',
                 color: 'var(--color-roles-on-surface-variant)',
@@ -894,9 +955,13 @@ export function DashboardArrivalCodePanel() {
               Shared school-wide entrance pass for today&apos;s drop-off.
             </span>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div
+              className="sp-arrival-footer-actions"
+              style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}
+            >
               <Link
                 href="/arrival-code"
+                className="sp-arrival-footer-btn"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -931,6 +996,7 @@ export function DashboardArrivalCodePanel() {
 
               <button
                 type="button"
+                className="sp-arrival-footer-btn"
                 onClick={() => setConfirmOpen(true)}
                 disabled={regenerating}
                 style={{

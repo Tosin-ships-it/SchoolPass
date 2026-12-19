@@ -175,6 +175,8 @@ export default async function PaymentsPage() {
       dataError =
         'Class or session data could not be loaded. Refresh the page before assigning fees.';
     }
+  } else {
+    classes = await getConfiguredClasses().catch(() => []);
   }
 
   const assignmentStudents = adminDirectory.students.map(
@@ -188,6 +190,7 @@ export default async function PaymentsPage() {
 
   return (
     <div
+      className="sp-pay-page"
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
@@ -198,7 +201,35 @@ export default async function PaymentsPage() {
         alignItems: 'center',
       }}
     >
+      <style>{`
+        .sp-pay-m-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-pay-page {
+            padding: 16px 14px !important;
+          }
+          .sp-pay-page-inner {
+            gap: 16px !important;
+          }
+          .sp-pay-d-only {
+            display: none !important;
+          }
+          .sp-pay-m-only {
+            display: inline !important;
+          }
+          .sp-pay-title {
+            font-size: 21px !important;
+            margin-bottom: 4px !important;
+          }
+          .sp-pay-subtitle {
+            font-size: 13px !important;
+            line-height: 1.4 !important;
+          }
+        }
+      `}</style>
       <div
+        className="sp-pay-page-inner"
         style={{
           width: '100%',
           maxWidth: '1040px',
@@ -217,6 +248,7 @@ export default async function PaymentsPage() {
 
         <div>
           <h1
+            className="sp-pay-title"
             style={{
               fontFamily: 'var(--typography-headline-small-fontfamily)',
               fontSize: 'var(--typography-headline-small-fontsize)',
@@ -228,6 +260,7 @@ export default async function PaymentsPage() {
             {isAdmin ? 'Fee Management' : 'Student Fee Directory'}
           </h1>
           <p
+            className="sp-pay-subtitle"
             style={{
               fontFamily: 'var(--typography-body-medium-fontfamily)',
               fontSize: 'var(--typography-body-medium-fontsize)',
@@ -237,9 +270,25 @@ export default async function PaymentsPage() {
               lineHeight: 1.6,
             }}
           >
-            {isAdmin
-              ? 'Record confirmed offline payments, signed fee adjustments, reusable fee templates, and class or individual charges. Every entry posts separately and preserves the existing fee history.'
-              : 'Read-only student balance lookup for front-desk operations. Payments and fee adjustments must be recorded by an Admin.'}
+            {isAdmin ? (
+              <>
+                <span className="sp-pay-d-only">
+                  Record confirmed offline payments, signed fee adjustments, reusable fee templates, and class or individual charges. Every entry posts separately and preserves the existing fee history.
+                </span>
+                <span className="sp-pay-m-only">
+                  Record offline payments, adjustments, templates, and charges.
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="sp-pay-d-only">
+                  Read-only student balance lookup for front-desk operations. Payments and fee adjustments must be recorded by an Admin.
+                </span>
+                <span className="sp-pay-m-only">
+                  Read-only student balance lookup for front-desk operations.
+                </span>
+              </>
+            )}
           </p>
         </div>
 

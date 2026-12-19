@@ -183,6 +183,9 @@ export interface FeeDirectoryBalanceStudent {
   name: string;
   className: string;
   outstandingBalance: string | null;
+  totalPaid?: string | null;
+  summary?: FeeDirectorySummary | null;
+  history?: FeeDirectoryHistoryItem[];
   balanceError?: string;
 }
 
@@ -464,7 +467,10 @@ export function projectFrontDeskStudent(
     className: string;
   },
   outstandingBalance: string | null,
-  balanceError?: string
+  balanceError?: string,
+  totalPaid: string | null = null,
+  summary: FeeDirectorySummary | null = null,
+  history: FeeDirectoryHistoryItem[] = []
 ): FeeDirectoryBalanceStudent {
   return {
     id: student.id,
@@ -472,6 +478,9 @@ export function projectFrontDeskStudent(
     name: student.name,
     className: student.className,
     outstandingBalance,
+    totalPaid,
+    summary,
+    history,
     ...(balanceError ? { balanceError } : {}),
   };
 }
@@ -685,7 +694,13 @@ export async function loadFrontDeskFeeDirectory(
         termId: true,
         type: true,
         amount: true,
+        note: true,
+        createdAt: true,
+        createdByStaff: {
+          select: { name: true },
+        },
       },
+      orderBy: { createdAt: 'desc' },
     }),
     prisma.payment.findMany({
       where: { studentId: { in: studentIds } },
@@ -737,15 +752,23 @@ export async function loadFrontDeskFeeDirectory(
   return {
     students: students.map((student) => {
       try {
+        const studentEntries = entriesByStudent.get(student.id) ?? [];
         const summary = calculateStudentBalance({
           studentId: student.id,
-          feeEntries: entriesByStudent.get(student.id) ?? [],
+          feeEntries: studentEntries,
           payments: paymentsByStudent.get(student.id) ?? [],
           termCalendar: calendar,
           asOfDate,
         });
 
-        return projectFrontDeskStudent(student, toMoneyString(summary.amountDue));
+        return projectFrontDeskStudent(
+          student,
+          toMoneyString(summary.amountDue),
+          undefined,
+          toMoneyString(summary.totalPaid),
+          toDirectorySummary(summary),
+          studentEntries.map(toHistoryItem)
+        );
       } catch {
         return projectFrontDeskStudent(
           student,

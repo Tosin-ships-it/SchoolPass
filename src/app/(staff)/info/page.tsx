@@ -72,6 +72,7 @@ export default async function ApprovedInfoPage({
 
   return (
     <div
+      className="sp-info-page"
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
@@ -83,7 +84,35 @@ export default async function ApprovedInfoPage({
         boxSizing: 'border-box',
       }}
     >
+      <style>{`
+        .sp-info-m-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-info-page {
+            padding: 16px 14px !important;
+          }
+          .sp-info-page-inner {
+            gap: 16px !important;
+          }
+          .sp-info-d-only {
+            display: none !important;
+          }
+          .sp-info-m-only {
+            display: inline !important;
+          }
+          .sp-info-title {
+            font-size: 21px !important;
+            margin-bottom: 4px !important;
+          }
+          .sp-info-subtitle {
+            font-size: 13px !important;
+            line-height: 1.4 !important;
+          }
+        }
+      `}</style>
       <div
+        className="sp-info-page-inner"
         style={{
           width: '100%',
           maxWidth: '1040px',
@@ -102,6 +131,7 @@ export default async function ApprovedInfoPage({
 
         <div>
           <h1
+            className="sp-info-title"
             style={{
               fontFamily: 'var(--typography-headline-small-fontfamily)',
               fontSize: 'var(--typography-headline-small-fontsize)',
@@ -110,16 +140,23 @@ export default async function ApprovedInfoPage({
               margin: '0 0 6px 0',
             }}
           >
-            School Information &amp; Reports
+            <span className="sp-info-d-only">School Information &amp; Reports</span>
+            <span className="sp-info-m-only">School Info &amp; Reports</span>
           </h1>
           <p
+            className="sp-info-subtitle"
             style={{
               fontSize: '14px',
               color: 'var(--color-roles-on-surface-variant)',
               margin: 0,
             }}
           >
-            Manage approved school policies and review AI answers flagged by parents.
+            <span className="sp-info-d-only">
+              Manage approved school policies and review AI answers flagged by parents.
+            </span>
+            <span className="sp-info-m-only">
+              Manage school policies and flagged AI answers.
+            </span>
           </p>
         </div>
 

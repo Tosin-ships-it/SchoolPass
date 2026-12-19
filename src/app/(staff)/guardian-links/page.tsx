@@ -28,10 +28,11 @@ export default async function GuardianLinksPage() {
     ? 'Administrator'
     : isFrontDesk
     ? 'Front Desk'
-    : 'Teaching Staff';
+    : 'Staff';
 
   return (
     <div
+      className="sp-gl-page"
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
@@ -43,7 +44,35 @@ export default async function GuardianLinksPage() {
         boxSizing: 'border-box',
       }}
     >
+      <style>{`
+        .sp-gl-mobile-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-gl-page {
+            padding: 16px 14px !important;
+          }
+          .sp-gl-page-inner {
+            gap: 16px !important;
+          }
+          .sp-gl-title {
+            font-size: 21px !important;
+            margin-bottom: 4px !important;
+          }
+          .sp-gl-subtitle {
+            font-size: 13px !important;
+            line-height: 1.4 !important;
+          }
+          .sp-gl-desktop-only {
+            display: none !important;
+          }
+          .sp-gl-mobile-only {
+            display: inline !important;
+          }
+        }
+      `}</style>
       <div
+        className="sp-gl-page-inner"
         style={{
           width: '100%',
           maxWidth: '1040px',
@@ -64,6 +93,7 @@ export default async function GuardianLinksPage() {
         {/* Page Title & Scope */}
         <div>
           <h1
+            className="sp-gl-title"
             style={{
               fontFamily: 'var(--typography-headline-small-fontfamily)',
               fontSize: 'var(--typography-headline-small-fontsize)',
@@ -72,9 +102,11 @@ export default async function GuardianLinksPage() {
               margin: '0 0 6px 0',
             }}
           >
-            Guardian Links Management
+            <span className="sp-gl-desktop-only">Guardian Links Management</span>
+            <span className="sp-gl-mobile-only">Guardian Links</span>
           </h1>
           <p
+            className="sp-gl-subtitle"
             style={{
               fontFamily: 'var(--typography-body-medium-fontfamily)',
               fontSize: 'var(--typography-body-medium-fontsize)',
@@ -82,7 +114,12 @@ export default async function GuardianLinksPage() {
               margin: 0,
             }}
           >
-            Review pending parent student link requests and manage authorized parent-to-student records.
+            <span className="sp-gl-desktop-only">
+              Review pending parent student link requests and manage authorized parent-to-student records.
+            </span>
+            <span className="sp-gl-mobile-only">
+              Review link requests and manage guardian access.
+            </span>
           </p>
         </div>
 

@@ -2,8 +2,8 @@ import {
   requestPasswordReset,
   isDevStubsEnabled,
   extractClientIp,
-  checkIpRateLimit,
-  recordIpFailedAttempt,
+  checkPersistentIpRateLimit,
+  recordPersistentIpFailedAttempt,
   createRateLimitResponse,
 } from '@/lib/auth';
 import { validateJsonBody } from '@/lib/auth/validation';
@@ -12,7 +12,7 @@ import { forgotPasswordSchema } from '@/lib/auth/schemas';
 export async function POST(request: Request) {
   try {
     const ip = extractClientIp(request);
-    const rateCheck = checkIpRateLimit(ip, 'auth_forgot_password');
+    const rateCheck = await checkPersistentIpRateLimit(ip, 'auth_forgot_password');
     if (!rateCheck.allowed) {
       return createRateLimitResponse(rateCheck.retryAfterSeconds);
     }
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     }
 
     // Record request to throttle email dispatch attempts per IP
-    recordIpFailedAttempt(ip, 'auth_forgot_password');
+    await recordPersistentIpFailedAttempt(ip, 'auth_forgot_password');
 
     const { email } = validation.data;
     const result = await requestPasswordReset(email);

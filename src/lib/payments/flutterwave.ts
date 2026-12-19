@@ -90,10 +90,15 @@ export function getFlutterwaveWebhookSecret(): string | undefined {
 }
 
 /**
- * Returns true if both public and secret keys are available.
+ * Returns true if both public and secret keys are available and valid for the current environment.
  */
 export function isFlutterwaveConfigured(): boolean {
-  return Boolean(getFlutterwavePublicKey() && getFlutterwaveSecretKey());
+  const secretKey = getFlutterwaveSecretKey();
+  if (!getFlutterwavePublicKey() || !secretKey) return false;
+  if (process.env.NODE_ENV === 'production' && secretKey.startsWith('FLWSECK_TEST-')) {
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -162,6 +167,16 @@ function resolveSecretKey(options?: { secretKey?: string }): string | undefined 
   return getFlutterwaveSecretKey();
 }
 
+function validateSecretKeyForEnvironment(secretKey: string | undefined): string | null {
+  if (!secretKey) {
+    return 'Flutterwave secret key is not configured on the server.';
+  }
+  if (process.env.NODE_ENV === 'production' && secretKey.startsWith('FLWSECK_TEST-')) {
+    return 'Flutterwave test secret keys cannot be used in production.';
+  }
+  return null;
+}
+
 /**
  * Calls Flutterwave Standard Hosted Checkout API (POST /v3/payments).
  */
@@ -175,10 +190,11 @@ export async function callFlutterwaveInitiatePayment(
   }
 ): Promise<FlutterwaveInitiateApiResponse> {
   const secretKey = resolveSecretKey(options);
-  if (!secretKey) {
+  const keyError = validateSecretKeyForEnvironment(secretKey);
+  if (keyError || !secretKey) {
     return {
       status: 'error',
-      message: 'Flutterwave secret key is not configured on the server.',
+      message: keyError ?? 'Flutterwave secret key is not configured on the server.',
     };
   }
 
@@ -243,10 +259,11 @@ export async function callFlutterwaveVerifyTransaction(
   }
 
   const secretKey = resolveSecretKey(options);
-  if (!secretKey) {
+  const keyError = validateSecretKeyForEnvironment(secretKey);
+  if (keyError || !secretKey) {
     return {
       status: 'error',
-      message: 'Flutterwave secret key is not configured on the server.',
+      message: keyError ?? 'Flutterwave secret key is not configured on the server.',
     };
   }
 

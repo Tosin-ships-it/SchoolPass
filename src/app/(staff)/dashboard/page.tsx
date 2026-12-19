@@ -3,9 +3,9 @@ import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession, assertFrontDeskAccess, getIntendingStudents } from '@/lib/auth';
-import { getAcademicCalendar } from '@/lib/attendance/calendar';
+import { getAcademicCalendar, readOperationalSettings } from '@/lib/attendance/calendar';
 import { getLagosTodayIso, loadAttendanceSheet } from '@/lib/attendance/records';
-import { getCalendarDateUtc, isSchoolDay } from '@/lib/arrival/checkinService';
+import { getCalendarDateUtc, isSchoolDayWithSettings } from '@/lib/arrival/checkinService';
 import { loadFeeDirectory } from '@/lib/payments/offline';
 import { prisma } from '@/lib/db';
 import { StaffNav } from './StaffNav';
@@ -51,7 +51,13 @@ export default async function StaffDashboardPage() {
   let pendingLinksCount = 0;
   let intendingStudentsWithStatus: IntakeStudentItem[] = [];
   let recentActivity: AdminRecentActivityItem[] = [];
-  const isSchoolDayToday = isSchoolDay();
+  const operationalSettings = await readOperationalSettings().catch(() => null);
+  const isSchoolDayToday = operationalSettings
+    ? isSchoolDayWithSettings(new Date(), operationalSettings)
+    : isSchoolDayWithSettings(new Date(), {
+        operatingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+        schoolHolidays: [],
+      });
   let adminOverview: AdminOverviewMetrics = {
     enrolledCount: 0,
     todayArrivedCount: 0,
@@ -70,13 +76,11 @@ export default async function StaffDashboardPage() {
     totalStudents: 0,
     presentCount: 0,
     absentCount: 0,
-    unresolvedCount: 0,
   };
   let teachingOverview = {
     totalStudents: 0,
     presentCount: 0,
     absentCount: 0,
-    unresolvedCount: 0,
     todayArrivedCount: 0,
     openReportsCount: 0,
   };
@@ -334,7 +338,6 @@ export default async function StaffDashboardPage() {
         totalStudents: attendanceSheet?.counts.total ?? 0,
         presentCount: attendanceSheet?.counts.present ?? 0,
         absentCount: attendanceSheet?.counts.absent ?? 0,
-        unresolvedCount: attendanceSheet?.counts.unresolved ?? 0,
       };
       intendingStudentsCount = frontDeskOverview.prospectiveStudentsCount;
       pendingLinksCount = frontDeskOverview.pendingGuardianLinksCount;
@@ -369,7 +372,6 @@ export default async function StaffDashboardPage() {
         totalStudents: attendanceSheet?.counts.total ?? 0,
         presentCount: attendanceSheet?.counts.present ?? 0,
         absentCount: attendanceSheet?.counts.absent ?? 0,
-        unresolvedCount: attendanceSheet?.counts.unresolved ?? 0,
         todayArrivedCount: uniqueArrivedIds.size,
         openReportsCount,
       };
@@ -383,7 +385,7 @@ export default async function StaffDashboardPage() {
     ? 'Administrator'
     : isFrontDesk
       ? 'Front Desk'
-      : 'Teaching Staff';
+      : 'Staff';
 
   const roleDescription = isAdmin
     ? 'Executive school administration, fee ledger control, academic calendar, and staff access management.'
@@ -1544,9 +1546,7 @@ export default async function StaffDashboardPage() {
                         ? 'No school today (weekend)'
                         : frontDeskExtras.totalStudents === 0
                           ? 'No active students'
-                          : frontDeskExtras.unresolvedCount > 0
-                            ? `${frontDeskExtras.unresolvedCount} unresolved · ${frontDeskExtras.absentCount} absent`
-                            : `All students resolved · ${frontDeskExtras.absentCount} absent`}
+                          : `${frontDeskExtras.presentCount} signed in · ${frontDeskExtras.absentCount} absent`}
                     </div>
                   </div>
                 </div>
@@ -1664,9 +1664,7 @@ export default async function StaffDashboardPage() {
                         ? 'No school today (weekend)'
                         : teachingOverview.totalStudents === 0
                           ? 'No active students'
-                          : teachingOverview.unresolvedCount > 0
-                            ? `${teachingOverview.unresolvedCount} unresolved · ${teachingOverview.absentCount} absent`
-                            : `All students resolved · ${teachingOverview.absentCount} absent`}
+                          : `${teachingOverview.presentCount} signed in · ${teachingOverview.absentCount} absent`}
                     </div>
                   </div>
                 </div>
@@ -1680,7 +1678,7 @@ export default async function StaffDashboardPage() {
                     textDecoration: 'none',
                   }}
                 >
-                  Record Attendance &rarr;
+                  Manage Attendance &rarr;
                 </Link>
               </div>
 

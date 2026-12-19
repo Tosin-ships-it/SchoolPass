@@ -112,11 +112,30 @@ export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
+const DEV_FALLBACK_SESSION_SECRET = 'schoolpass_dev_fallback_secret_key_32bytes_min';
+const MIN_PRODUCTION_SECRET_BYTES = 32;
+
+/**
+ * Resolves the HMAC secret for session signing and verification.
+ * Fails closed in production if missing or shorter than 32 bytes.
+ */
+function resolveSessionSecret(explicitSecret?: string): string {
+  const candidate = explicitSecret ?? process.env.SESSION_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    if (!candidate || Buffer.byteLength(candidate, 'utf8') < MIN_PRODUCTION_SECRET_BYTES) {
+      throw new Error('SESSION_SECRET must be set to at least 32 bytes in production.');
+    }
+    return candidate;
+  }
+
+  return candidate || DEV_FALLBACK_SESSION_SECRET;
+}
+
 /**
  * Sign session data with HMAC-SHA256.
  */
 export function signSessionPayload(payload: string, secret?: string): string {
-  const sessionSecret = secret || process.env.SESSION_SECRET || 'schoolpass_dev_fallback_secret_key_32bytes_min';
+  const sessionSecret = resolveSessionSecret(secret);
   const hmac = createHmac('sha256', sessionSecret).update(payload).digest('hex');
   return `${payload}.${hmac}`;
 }
@@ -125,8 +144,8 @@ export function signSessionPayload(payload: string, secret?: string): string {
  * Verify and extract session data from signed string.
  */
 export function verifySessionPayload(signedString: string, secret?: string): string | null {
+  const sessionSecret = resolveSessionSecret(secret);
   try {
-    const sessionSecret = secret || process.env.SESSION_SECRET || 'schoolpass_dev_fallback_secret_key_32bytes_min';
     const lastDotIndex = signedString.lastIndexOf('.');
     if (lastDotIndex === -1) return null;
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ASK_THE_SCHOOL_COPY,
@@ -34,6 +34,16 @@ export function AskSchoolQuestions({ onOpenOffice }: AskSchoolQuestionsProps = {
   const [isExpanded, setIsExpanded] = useState(false);
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const [typedInput, setTypedInput] = useState('');
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const maxHeight = 160;
+    el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }, [typedInput]);
   const [conversationTurns, setConversationTurns] = useState<ChatTurn[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reportedMap, setReportedMap] = useState<Record<string, boolean>>({});
@@ -949,7 +959,7 @@ export function AskSchoolQuestions({ onOpenOffice }: AskSchoolQuestionsProps = {
         style={{
           display: 'flex',
           gap: '10px',
-          alignItems: 'center',
+          alignItems: 'flex-end',
           marginTop: '2px',
           padding: '7px 7px 7px 16px',
           borderRadius: '14px',
@@ -959,21 +969,35 @@ export function AskSchoolQuestions({ onOpenOffice }: AskSchoolQuestionsProps = {
           flexWrap: 'wrap',
         }}
       >
-        <input
-          type="text"
+        <textarea
+          ref={textareaRef}
+          rows={1}
           value={typedInput}
           onChange={(e) => setTypedInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              if (!isAskDisabled) {
+                e.currentTarget.form?.requestSubmit();
+              }
+            }
+          }}
           placeholder={ASK_THE_SCHOOL_COPY.INPUT_PLACEHOLDER}
           aria-label={ASK_THE_SCHOOL_COPY.INPUT_LABEL}
           style={{
             flex: '1 1 200px',
             padding: '8px 0',
             fontSize: '13.5px',
+            lineHeight: 1.5,
+            fontFamily: 'inherit',
             border: 'none',
             backgroundColor: 'transparent',
             color: 'var(--color-roles-on-surface)',
             outline: 'none',
             boxSizing: 'border-box',
+            resize: 'none',
+            maxHeight: '160px',
+            overflowY: 'hidden',
           }}
         />
 
@@ -1049,7 +1073,35 @@ export function AskSchoolQuestions({ onOpenOffice }: AskSchoolQuestionsProps = {
           lineHeight: 1.45,
         }}
       >
-        {ERROR_STRINGS.SENSITIVE_INFO_NOTICE}
+        {(() => {
+          const notice = ERROR_STRINGS.SENSITIVE_INFO_NOTICE;
+          const recordsTarget = "My Child's Records";
+          const officeTarget = 'Ask the Office';
+          const recordsIdx = notice.indexOf(recordsTarget);
+          const officeIdx = notice.indexOf(officeTarget);
+          if (recordsIdx === -1 || officeIdx === -1 || recordsIdx >= officeIdx) {
+            return notice;
+          }
+          const linkStyle: React.CSSProperties = {
+            color: 'var(--color-roles-primary)',
+            fontWeight: 600,
+            textDecoration: 'underline',
+            textUnderlineOffset: '2px',
+          };
+          return (
+            <>
+              {notice.slice(0, recordsIdx)}
+              <Link href="/records" style={linkStyle}>
+                {recordsTarget}
+              </Link>
+              {notice.slice(recordsIdx + recordsTarget.length, officeIdx)}
+              <Link href="/office" style={linkStyle}>
+                {officeTarget}
+              </Link>
+              {notice.slice(officeIdx + officeTarget.length)}
+            </>
+          );
+        })()}
       </p>
     </div>
   );

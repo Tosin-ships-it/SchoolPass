@@ -19,12 +19,14 @@ import {
   checkIpRateLimit,
   recordIpFailedAttempt,
   resetIpRateLimit,
+  checkPersistentIpRateLimit,
+  recordPersistentIpFailedAttempt,
   extractClientIp,
   isValidIp,
   createRateLimitResponse,
   _clearRateLimitsForTesting,
 } from './rateLimit.ts';
-import { hashPassword, verifyPassword } from './crypto.ts';
+import { hashPassword, verifyPassword, signSessionPayload, verifySessionPayload } from './crypto.ts';
 
 describe('SchoolPass Security Improvements Test Suite', () => {
   beforeEach(() => {
@@ -434,6 +436,135 @@ describe('SchoolPass Security Improvements Test Suite', () => {
 
       assert.doesNotMatch(hintSrc, /useEffect/);
       assert.match(hintSrc, /onClick=\{.*onSelect/);
+    });
+  });
+
+  describe('Session Secret Production Fail-Closed Guard', () => {
+    it('throws on both signing and verification in production when SESSION_SECRET is missing or < 32 bytes', () => {
+      const prevNodeEnv = process.env.NODE_ENV;
+      const prevSecret = process.env.SESSION_SECRET;
+      try {
+        process.env.NODE_ENV = 'production';
+        delete process.env.SESSION_SECRET;
+
+        assert.throws(() => signSessionPayload('session_123'), /SESSION_SECRET/);
+        assert.throws(() => verifySessionPayload('session_123.deadbeef'), /SESSION_SECRET/);
+
+        process.env.SESSION_SECRET = 'too_short_secret';
+        assert.throws(() => signSessionPayload('session_123'), /SESSION_SECRET/);
+        assert.throws(() => verifySessionPayload('session_123.deadbeef'), /SESSION_SECRET/);
+      } finally {
+        process.env.NODE_ENV = prevNodeEnv;
+        if (prevSecret === undefined) delete process.env.SESSION_SECRET;
+        else process.env.SESSION_SECRET = prevSecret;
+      }
+    });
+
+    it('signs and verifies in production with a >= 32 byte SESSION_SECRET and preserves dev fallback', () => {
+      const prevNodeEnv = process.env.NODE_ENV;
+      const prevSecret = process.env.SESSION_SECRET;
+      try {
+        process.env.NODE_ENV = 'production';
+        process.env.SESSION_SECRET = 'a_valid_production_session_secret_32_bytes_plus';
+        const signed = signSessionPayload('session_abc');
+        assert.equal(verifySessionPayload(signed), 'session_abc');
+
+        process.env.NODE_ENV = 'development';
+        delete process.env.SESSION_SECRET;
+        const devSigned = signSessionPayload('session_dev');
+        assert.equal(verifySessionPayload(devSigned), 'session_dev');
+      } finally {
+        process.env.NODE_ENV = prevNodeEnv;
+        if (prevSecret === undefined) delete process.env.SESSION_SECRET;
+        else process.env.SESSION_SECRET = prevSecret;
+      }
+    });
+  });
+
+  describe('Persistent Serverless RateLimit Store', () => {
+    it('persists across cold starts, blocks at 5 attempts, and resets after 15-minute expiry', async () => {
+      const store = new Map();
+      const mockPrisma = {
+        rateLimit: {
+          findUnique: async ({ where }) => store.get(where.key) ?? null,
+          upsert: async ({ where, create, update }) => {
+            const existing = store.get(where.key);
+            const record = existing
+              ? { ...existing, ...update, key: where.key }
+              : { ...create, key: where.key };
+            store.set(where.key, record);
+            return record;
+          },
+          delete: async ({ where }) => {
+            store.delete(where.key);
+          },
+        },
+      };
+
+      const t0 = new Date('2026-12-19T10:00:00.000Z');
+      for (let i = 0; i < 4; i += 1) {
+        const res = await recordPersistentIpFailedAttempt('203.0.113.10', 'auth_login', {
+          prismaClient: mockPrisma,
+          now: t0,
+        });
+        assert.equal(res.blocked, false);
+      }
+
+      // Simulate serverless cold start by clearing in-memory maps
+      _clearRateLimitsForTesting();
+
+      const fifth = await recordPersistentIpFailedAttempt('203.0.113.10', 'auth_login', {
+        prismaClient: mockPrisma,
+        now: t0,
+      });
+      assert.equal(fifth.blocked, true);
+      assert.equal(fifth.attempts, 5);
+
+      const blockedCheck = await checkPersistentIpRateLimit('203.0.113.10', 'auth_login', {
+        prismaClient: mockPrisma,
+        now: new Date(t0.getTime() + 5 * 60 * 1000),
+      });
+      assert.equal(blockedCheck.allowed, false);
+      assert.ok(blockedCheck.retryAfterSeconds > 0);
+
+      // After 16 minutes, block has expired and entry is cleared
+      const expiredCheck = await checkPersistentIpRateLimit('203.0.113.10', 'auth_login', {
+        prismaClient: mockPrisma,
+        now: new Date(t0.getTime() + 16 * 60 * 1000),
+      });
+      assert.equal(expiredCheck.allowed, true);
+      assert.equal(expiredCheck.attempts, 0);
+    });
+
+    it('handles concurrent attempts atomically when $queryRaw is available', async () => {
+      let dbAttempts = 0;
+      let dbBlockedUntil = null;
+      const mockPrisma = {
+        $queryRaw: async () => {
+          dbAttempts += 1;
+          if (dbAttempts >= 5) {
+            dbBlockedUntil = new Date('2026-12-19T10:15:00.000Z');
+          }
+          return [{ attempts: dbAttempts, blockedUntil: dbBlockedUntil }];
+        },
+        rateLimit: {
+          findUnique: async () => null,
+        },
+      };
+
+      const t0 = new Date('2026-12-19T10:00:00.000Z');
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          recordPersistentIpFailedAttempt('198.51.100.7', 'auth_login', {
+            prismaClient: mockPrisma,
+            now: t0,
+          })
+        )
+      );
+
+      assert.equal(dbAttempts, 5);
+      assert.equal(results[4].blocked, true);
+      assert.equal(results[4].attempts, 5);
     });
   });
 });

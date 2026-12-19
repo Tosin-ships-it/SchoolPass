@@ -1,8 +1,8 @@
 import {
   resetPassword,
   extractClientIp,
-  checkIpRateLimit,
-  recordIpFailedAttempt,
+  checkPersistentIpRateLimit,
+  recordPersistentIpFailedAttempt,
   createRateLimitResponse,
 } from '@/lib/auth';
 import { validateJsonBody } from '@/lib/auth/validation';
@@ -11,21 +11,21 @@ import { resetPasswordSchema } from '@/lib/auth/schemas';
 export async function POST(request: Request) {
   try {
     const ip = extractClientIp(request);
-    const rateCheck = checkIpRateLimit(ip, 'auth_reset_password');
+    const rateCheck = await checkPersistentIpRateLimit(ip, 'auth_reset_password');
     if (!rateCheck.allowed) {
       return createRateLimitResponse(rateCheck.retryAfterSeconds);
     }
 
     const validation = await validateJsonBody(request, resetPasswordSchema);
     if (!validation.success) {
-      recordIpFailedAttempt(ip, 'auth_reset_password');
+      await recordPersistentIpFailedAttempt(ip, 'auth_reset_password');
       return validation.response;
     }
 
     const { token, password } = validation.data;
     const result = await resetPassword(token, password);
     if (!result.success) {
-      recordIpFailedAttempt(ip, 'auth_reset_password');
+      await recordPersistentIpFailedAttempt(ip, 'auth_reset_password');
       return Response.json({ error: result.error }, { status: 400 });
     }
 

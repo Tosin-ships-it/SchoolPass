@@ -59,6 +59,18 @@ export function AnswerReportsManager({ initialReports, onNavigateToInfo }: Props
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <style>{`
+        @media (max-width: 640px) {
+          .sp-arm-filter-btn {
+            padding: 6px 11px !important;
+            font-size: 12px !important;
+          }
+          .sp-arm-card {
+            padding: 14px !important;
+            word-break: break-word !important;
+          }
+        }
+      `}</style>
       {error && (
         <div
           role="alert"
@@ -98,6 +110,7 @@ export function AnswerReportsManager({ initialReports, onNavigateToInfo }: Props
               <button
                 key={tab.value}
                 type="button"
+                className="sp-arm-filter-btn"
                 onClick={() => setFilter(tab.value)}
                 style={{
                   padding: '7px 14px',
@@ -177,6 +190,7 @@ export function AnswerReportsManager({ initialReports, onNavigateToInfo }: Props
             return (
               <article
                 key={report.id}
+                className="sp-arm-card"
                 style={{
                   backgroundColor: 'var(--color-roles-surface)',
                   border: '1px solid var(--color-roles-outline-color)',

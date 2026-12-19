@@ -16,6 +16,7 @@ interface Props {
   parentEmail: string;
   isEmailVerified?: boolean;
   frontDeskWhatsapp?: string | null;
+  frontDeskEmail?: string | null;
 }
 
 const RECENT_ACTIVITY_PAGE_SIZE = 6;
@@ -25,11 +26,13 @@ export function ParentDashboard({
   parentEmail,
   isEmailVerified,
   frontDeskWhatsapp = null,
+  frontDeskEmail = null,
 }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<ParentDashboardData | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+  const [arrivalScope, setArrivalScope] = useState<'SINGLE' | 'ALL'>('SINGLE');
   const [activityPage, setActivityPage] = useState(1);
   const [officeModalOpen, setOfficeModalOpen] = useState(false);
   const [officeInitialQuestion, setOfficeInitialQuestion] = useState('');
@@ -74,6 +77,7 @@ export function ParentDashboard({
 
   return (
     <div
+      className="sp-pd-page"
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
@@ -85,7 +89,59 @@ export function ParentDashboard({
         boxSizing: 'border-box',
       }}
     >
+      <style>{`
+        .sp-pd-m-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-pd-page {
+            padding: 16px 14px 36px !important;
+          }
+          .sp-pd-inner {
+            gap: 16px !important;
+          }
+          .sp-pd-d-only {
+            display: none !important;
+          }
+          .sp-pd-m-only {
+            display: inline !important;
+          }
+          .sp-pd-welcome-title {
+            font-size: 21px !important;
+          }
+          .sp-pd-welcome-sub {
+            font-size: 13px !important;
+          }
+          .sp-pd-card {
+            padding: 16px 14px !important;
+            gap: 12px !important;
+          }
+          .sp-pd-child-name {
+            font-size: 18px !important;
+          }
+          .sp-pd-child-meta {
+            font-size: 12.5px !important;
+          }
+          .sp-pd-section-sub {
+            font-size: 12.5px !important;
+            line-height: 1.4 !important;
+          }
+          .sp-pd-panels-grid {
+            grid-template-columns: 1fr !important;
+            gap: 12px !important;
+          }
+          .sp-pd-panel {
+            padding: 12px 14px !important;
+            gap: 10px !important;
+          }
+          .sp-pd-office-btn {
+            padding: 6px 12px !important;
+            font-size: 12px !important;
+          }
+        }
+      `}</style>
       <div
+        className="sp-pd-inner"
         style={{
           width: '100%',
           maxWidth: '1040px',
@@ -117,6 +173,7 @@ export function ParentDashboard({
         >
           <h1
             id="dashboard-welcome-heading"
+            className="sp-pd-welcome-title"
             style={{
               fontFamily: 'var(--typography-headline-small-fontfamily)',
               fontSize: 'var(--typography-headline-small-fontsize)',
@@ -128,6 +185,7 @@ export function ParentDashboard({
             Welcome, {parentName}
           </h1>
           <p
+            className="sp-pd-welcome-sub"
             style={{
               fontFamily: 'var(--typography-body-medium-fontfamily)',
               fontSize: 'var(--typography-body-medium-fontsize)',
@@ -195,6 +253,7 @@ export function ParentDashboard({
         {!loading && isLinked && currentChild && (
           <section
             aria-label="Student arrival card"
+            className="sp-pd-card"
             style={{
               backgroundColor: 'var(--color-roles-surface)',
               border: '1px solid var(--color-roles-outline-color)',
@@ -206,7 +265,6 @@ export function ParentDashboard({
               gap: '14px',
             }}
           >
-            {/* If parent has multiple linked children, allow selecting active student */}
             {data?.children && data.children.length > 1 && (
               <div
                 style={{
@@ -226,34 +284,90 @@ export function ParentDashboard({
                 >
                   Student:
                 </span>
-                {data.children.map((c) => {
-                  const isSelected = c.studentId === currentChild.studentId;
-                  return (
-                    <button
-                      key={c.studentId}
-                      type="button"
-                      onClick={() => setSelectedStudentId(c.studentId)}
-                      style={{
-                        padding: '3px 10px',
-                        borderRadius: '12px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        border: isSelected
+                <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+                  <select
+                    aria-label="Select ward"
+                    value={currentChild.studentId}
+                    onChange={(e) => {
+                      setSelectedStudentId(e.target.value);
+                      setArrivalScope('SINGLE');
+                    }}
+                    style={{
+                      appearance: 'none',
+                      WebkitAppearance: 'none',
+                      padding: '4px 30px 4px 12px',
+                      borderRadius: '999px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border:
+                        arrivalScope === 'SINGLE'
                           ? '1px solid var(--color-roles-primary)'
                           : '1px solid var(--color-roles-outline-variant)',
-                        backgroundColor: isSelected
-                          ? 'rgba(2, 132, 199, 0.1)'
-                          : 'transparent',
-                        color: isSelected
+                      backgroundColor:
+                        arrivalScope === 'SINGLE'
+                          ? 'rgba(8, 126, 139, 0.1)'
+                          : 'var(--color-roles-surface)',
+                      color:
+                        arrivalScope === 'SINGLE'
                           ? 'var(--color-roles-primary)'
                           : 'var(--color-roles-on-surface-variant)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {c.studentName}
-                    </button>
-                  );
-                })}
+                    }}
+                  >
+                    {data.children.map((c) => (
+                      <option
+                        key={c.studentId}
+                        value={c.studentId}
+                        style={{ color: '#0f172a', backgroundColor: '#ffffff' }}
+                      >
+                        {c.studentName}
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke={
+                      arrivalScope === 'SINGLE'
+                        ? 'var(--color-roles-primary)'
+                        : 'var(--color-roles-on-surface-variant)'
+                    }
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    style={{ position: 'absolute', right: '10px', pointerEvents: 'none' }}
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setArrivalScope('ALL')}
+                  style={{
+                    padding: '4px 12px',
+                    borderRadius: '999px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border:
+                      arrivalScope === 'ALL'
+                        ? '1px solid var(--color-roles-primary)'
+                        : '1px solid var(--color-roles-outline-variant)',
+                    backgroundColor:
+                      arrivalScope === 'ALL'
+                        ? 'rgba(8, 126, 139, 0.1)'
+                        : 'var(--color-roles-surface)',
+                    color:
+                      arrivalScope === 'ALL'
+                        ? 'var(--color-roles-primary)'
+                        : 'var(--color-roles-on-surface-variant)',
+                  }}
+                >
+                  All {data.children.length} wards at once
+                </button>
               </div>
             )}
 
@@ -269,6 +383,7 @@ export function ParentDashboard({
             >
               <div>
                 <h2
+                  className="sp-pd-child-name"
                   style={{
                     fontFamily: 'var(--typography-title-large-fontfamily)',
                     fontSize: '20px',
@@ -281,6 +396,7 @@ export function ParentDashboard({
                   {currentChild.studentName}
                 </h2>
                 <div
+                  className="sp-pd-child-meta"
                   style={{
                     fontSize: '13px',
                     color: 'var(--color-roles-on-surface-variant)',
@@ -323,7 +439,16 @@ export function ParentDashboard({
               studentId={currentChild.studentId}
               studentName={currentChild.studentName}
               studentNumber={currentChild.studentNumber}
+              scope={arrivalScope}
+              onScopeChange={setArrivalScope}
+              onSelectStudent={setSelectedStudentId}
+              hideWardSelector
               parentEmail={parentEmail}
+              allStudents={data.children.map((c) => ({
+                studentId: c.studentId,
+                studentName: c.studentName,
+                studentNumber: c.studentNumber,
+              }))}
               onArrivalConfirmed={loadDashboard}
             />
           </section>
@@ -335,6 +460,7 @@ export function ParentDashboard({
         {!loading && isLinked && currentChild && (
           <section
             aria-labelledby="my-children-heading"
+            className="sp-pd-card"
             style={{
               backgroundColor: 'var(--color-roles-surface)',
               border: '1px solid var(--color-roles-outline-color)',
@@ -370,13 +496,19 @@ export function ParentDashboard({
                   My Children
                 </h2>
                 <p
+                  className="sp-pd-section-sub"
                   style={{
                     fontSize: '13px',
                     color: 'var(--color-roles-on-surface-variant)',
                     margin: '2px 0 0',
                   }}
                 >
-                  Active student overview, current term attendance, and verified fee balances.
+                  <span className="sp-pd-d-only">
+                    Active student overview, current term attendance, and verified fee balances.
+                  </span>
+                  <span className="sp-pd-m-only">
+                    Attendance and verified fee balances.
+                  </span>
                 </p>
               </div>
 
@@ -408,6 +540,7 @@ export function ParentDashboard({
 
             {/* Section Body: TWO side-by-side panels */}
             <div
+              className="sp-pd-panels-grid"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
@@ -416,6 +549,7 @@ export function ParentDashboard({
             >
               {/* Attendance panel */}
               <div
+                className="sp-pd-panel"
                 style={{
                   padding: '14px 16px',
                   backgroundColor: 'var(--color-roles-background)',
@@ -497,8 +631,8 @@ export function ParentDashboard({
                     </svg>
                     <span>
                       {currentChild.attendance.hasRecords
-                        ? 'Staff-recorded source of truth'
-                        : 'No roll call records for term'}
+                        ? 'Gate arrivals & staff sign-in'
+                        : 'No attendance records for term'}
                     </span>
                   </div>
                 </div>
@@ -531,6 +665,7 @@ export function ParentDashboard({
 
               {/* Fee Balance panel */}
               <div
+                className="sp-pd-panel"
                 style={{
                   padding: '14px 16px',
                   backgroundColor: 'var(--color-roles-background)',
@@ -873,6 +1008,7 @@ export function ParentDashboard({
             ======================================================== */}
         <section
           aria-labelledby="ask-school-heading"
+          className="sp-pd-card"
           style={{
             backgroundColor: 'var(--color-roles-surface)',
             border: '1px solid var(--color-roles-outline-color)',
@@ -907,19 +1043,26 @@ export function ParentDashboard({
                 Ask the School
               </h2>
               <p
+                className="sp-pd-section-sub"
                 style={{
                   fontSize: '13px',
                   color: 'var(--color-roles-on-surface-variant)',
                   margin: '4px 0 0',
                 }}
               >
-                Get direct answers about official school policies, uniform guidelines, term calendar, and closing times.
+                <span className="sp-pd-d-only">
+                  Get direct answers about official school policies, uniform guidelines, term calendar, and closing times.
+                </span>
+                <span className="sp-pd-m-only">
+                  Ask about school policies, uniform, calendar, and closing times.
+                </span>
               </p>
             </div>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
+                className="sp-pd-office-btn"
                 onClick={() => openOfficeModal('')}
                 style={{
                   padding: '8px 14px',
@@ -947,6 +1090,7 @@ export function ParentDashboard({
         {!loading && data?.recentActivity && data.recentActivity.length > 0 && (
           <section
             aria-labelledby="recent-activity-heading"
+            className="sp-parent-activity-section"
             style={{
               backgroundColor: 'var(--color-roles-surface)',
               border: '1px solid var(--color-roles-outline-color)',
@@ -958,6 +1102,39 @@ export function ParentDashboard({
               gap: '14px',
             }}
           >
+            <style>{`
+              @media (max-width: 640px) {
+                .sp-parent-activity-section {
+                  padding: 16px !important;
+                }
+                .sp-parent-activity-heading {
+                  font-size: var(--typography-title-medium-fontsize) !important;
+                }
+                .sp-parent-activity-row {
+                  padding: 10px !important;
+                  gap: 8px !important;
+                  align-items: center !important;
+                }
+                .sp-parent-activity-icon {
+                  width: 28px !important;
+                  height: 28px !important;
+                }
+                .sp-parent-activity-detail {
+                  white-space: normal !important;
+                  word-break: break-word !important;
+                  overflow: visible !important;
+                  text-overflow: unset !important;
+                  font-size: 11.5px !important;
+                  line-height: 1.4 !important;
+                }
+                .sp-parent-activity-status {
+                  width: auto !important;
+                  min-width: 54px !important;
+                  font-size: 10px !important;
+                  padding: 2px 6px !important;
+                }
+              }
+            `}</style>
             {/* Section Header: Recent Activity on left, View full history on right */}
             <div
               style={{
@@ -971,6 +1148,7 @@ export function ParentDashboard({
               <div>
                 <h2
                   id="recent-activity-heading"
+                  className="sp-parent-activity-heading"
                   style={{
                     fontFamily: 'var(--typography-title-medium-fontfamily)',
                     fontSize: '15px',
@@ -1031,210 +1209,213 @@ export function ParentDashboard({
                 <>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {pagedActivities.map((act: RecentActivityItem) => {
-                const isArrival = act.type === 'ARRIVAL';
-                const isPayment = act.type === 'PAYMENT';
+                      const isArrival = act.type === 'ARRIVAL';
+                      const isPayment = act.type === 'PAYMENT';
 
-                // Format Date: e.g. "24 Nov 2026"
-                const parsedDate = new Date(act.date);
-                const formattedDate = !isNaN(parsedDate.getTime())
-                  ? parsedDate.toLocaleDateString('en-GB', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })
-                  : act.date;
+                      // Format Date: e.g. "24 Nov 2026"
+                      const parsedDate = new Date(act.date);
+                      const formattedDate = !isNaN(parsedDate.getTime())
+                        ? parsedDate.toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                        : act.date;
 
-                // Format Time: e.g. "7:42 AM" (actual check-in time recorded at gate)
-                const formattedTime = act.checkinTime
-                  ? act.checkinTime.replace(/^0/, '')
-                  : isArrival && !isNaN(parsedDate.getTime()) && (parsedDate.getHours() !== 0 || parsedDate.getMinutes() !== 0)
-                  ? parsedDate.toLocaleTimeString('en-US', {
-                      hour: 'numeric',
-                      minute: '2-digit',
-                      hour12: true,
-                    })
-                  : undefined;
+                      // Format Time: e.g. "7:42 AM" (actual check-in time recorded at gate)
+                      const formattedTime = act.checkinTime
+                        ? act.checkinTime.replace(/^0/, '')
+                        : isArrival && !isNaN(parsedDate.getTime()) && (parsedDate.getHours() !== 0 || parsedDate.getMinutes() !== 0)
+                          ? parsedDate.toLocaleTimeString('en-US', {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                            hour12: true,
+                          })
+                          : undefined;
 
-                // Format Amount: e.g. "₦70,000"
-                const formattedAmount = act.amount
-                  ? act.amount.replace(/\.00$/, '')
-                  : undefined;
+                      // Format Amount: e.g. "₦70,000"
+                      const formattedAmount = act.amount
+                        ? act.amount.replace(/\.00$/, '')
+                        : undefined;
 
-                // Detail line beneath title: e.g. "24 Nov 2026 · 7:42 AM" or "14 Nov 2026 · ₦70,000"
-                const detailParts: string[] = [formattedDate];
-                if (isArrival && formattedTime) {
-                  detailParts.push(formattedTime);
-                } else if (isPayment && formattedAmount) {
-                  detailParts.push(formattedAmount);
-                }
-                if (data.children && data.children.length > 1 && act.studentName) {
-                  detailParts.push(act.studentName);
-                }
-                const detailText = detailParts.join(' · ');
+                      // Detail line beneath title: e.g. "24 Nov 2026 · 7:42 AM" or "14 Nov 2026 · ₦70,000"
+                      const detailParts: string[] = [formattedDate];
+                      if (isArrival && formattedTime) {
+                        detailParts.push(formattedTime);
+                      } else if (isPayment && formattedAmount) {
+                        detailParts.push(formattedAmount);
+                      }
+                      if (data.children && data.children.length > 1 && act.studentName) {
+                        detailParts.push(act.studentName);
+                      }
+                      const detailText = detailParts.join(' · ');
 
-                // Status indicator
-                const statusRaw = act.status || (isArrival ? 'CONFIRMED' : 'SUCCESSFUL');
-                const statusText =
-                  isPayment && (statusRaw === 'SUCCESSFUL' || statusRaw === 'Paid')
-                    ? 'Paid'
-                    : isArrival && (statusRaw === 'CONFIRMED' || statusRaw === 'Confirmed')
-                    ? 'Confirmed'
-                    : act.statusLabel || statusRaw;
+                      // Status indicator
+                      const statusRaw = act.status || (isArrival ? 'CONFIRMED' : 'SUCCESSFUL');
+                      const statusText =
+                        isPayment && (statusRaw === 'SUCCESSFUL' || statusRaw === 'Paid')
+                          ? 'Paid'
+                          : isArrival && (statusRaw === 'CONFIRMED' || statusRaw === 'Confirmed')
+                            ? 'Confirmed'
+                            : act.statusLabel || statusRaw;
 
-                const isSuccess = statusText === 'Confirmed' || statusText === 'Paid';
-                const isPending = statusRaw === 'PENDING' || statusText === 'Pending';
-                const isFailed = statusRaw === 'FAILED' || statusText === 'Failed';
+                      const isSuccess = statusText === 'Confirmed' || statusText === 'Paid';
+                      const isPending = statusRaw === 'PENDING' || statusText === 'Pending';
+                      const isFailed = statusRaw === 'FAILED' || statusText === 'Failed';
 
-                const statusColor = isSuccess
-                  ? '#047857'
-                  : isPending
-                  ? '#b45309'
-                  : isFailed
-                  ? '#b91c1c'
-                  : 'var(--color-roles-on-surface-variant)';
-                const statusBg = isSuccess
-                  ? 'rgba(5, 150, 105, 0.1)'
-                  : isPending
-                  ? 'rgba(217, 119, 6, 0.1)'
-                  : isFailed
-                  ? 'rgba(220, 38, 38, 0.1)'
-                  : 'var(--color-roles-surface-variant)';
-                const statusBorder = isSuccess
-                  ? 'rgba(5, 150, 105, 0.2)'
-                  : isPending
-                  ? 'rgba(217, 119, 6, 0.2)'
-                  : isFailed
-                  ? 'rgba(220, 38, 38, 0.2)'
-                  : 'var(--color-roles-outline-variant)';
+                      const statusColor = isSuccess
+                        ? '#047857'
+                        : isPending
+                          ? '#b45309'
+                          : isFailed
+                            ? '#b91c1c'
+                            : 'var(--color-roles-on-surface-variant)';
+                      const statusBg = isSuccess
+                        ? 'rgba(5, 150, 105, 0.1)'
+                        : isPending
+                          ? 'rgba(217, 119, 6, 0.1)'
+                          : isFailed
+                            ? 'rgba(220, 38, 38, 0.1)'
+                            : 'var(--color-roles-surface-variant)';
+                      const statusBorder = isSuccess
+                        ? 'rgba(5, 150, 105, 0.2)'
+                        : isPending
+                          ? 'rgba(217, 119, 6, 0.2)'
+                          : isFailed
+                            ? 'rgba(220, 38, 38, 0.2)'
+                            : 'var(--color-roles-outline-variant)';
 
-                return (
-                  <div
-                    key={act.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '11px 14px',
-                      backgroundColor: 'var(--color-roles-background)',
-                      borderRadius: '6px',
-                      border: '1px solid var(--color-roles-outline-variant)',
-                      gap: '12px',
-                    }}
-                  >
-                    {/* Left side: Subtle icon, bold title, and date/detail beneath */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        minWidth: 0,
-                      }}
-                    >
-                      {/* Subtle, consistent icon */}
-                      <div
-                        style={{
-                          width: '32px',
-                          height: '32px',
-                          borderRadius: '6px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                          backgroundColor: isArrival
-                            ? 'rgba(4, 76, 56, 0.08)'
-                            : 'rgba(5, 150, 105, 0.1)',
-                          color: isArrival
-                            ? 'var(--color-roles-primary)'
-                            : '#059669',
-                        }}
-                        aria-hidden="true"
-                      >
-                        {isArrival ? (
-                          /* Subtle Arrival gate check-in icon */
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                            <circle cx="8.5" cy="7" r="4" />
-                            <polyline points="17 11 19 13 23 9" />
-                          </svg>
-                        ) : (
-                          /* Subtle Payment card icon */
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect x="2" y="5" width="20" height="14" rx="2" />
-                            <line x1="2" y1="10" x2="22" y2="10" />
-                          </svg>
-                        )}
-                      </div>
-
-                      {/* Content block: bold title, date & detail beneath */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-                        <span
+                      return (
+                        <div
+                          key={act.id}
+                          className="sp-parent-activity-row"
                           style={{
-                            fontWeight: 700,
-                            fontSize: '13.5px',
-                            color: 'var(--color-roles-on-surface)',
-                            lineHeight: 1.3,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '11px 14px',
+                            backgroundColor: 'var(--color-roles-background)',
+                            borderRadius: '6px',
+                            border: '1px solid var(--color-roles-outline-variant)',
+                            gap: '12px',
                           }}
                         >
-                          {isArrival ? 'Morning Arrival' : 'Fee Payment'}
-                        </span>
-                        <span
-                          style={{
-                            fontSize: '12px',
-                            color: 'var(--color-roles-on-surface-variant)',
-                            lineHeight: 1.3,
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {detailText}
-                        </span>
-                      </div>
-                    </div>
+                          {/* Left side: Subtle icon, bold title, and date/detail beneath */}
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '12px',
+                              minWidth: 0,
+                            }}
+                          >
+                            {/* Subtle, consistent icon */}
+                            <div
+                              className="sp-parent-activity-icon"
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '6px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                                backgroundColor: isArrival
+                                  ? 'rgba(4, 76, 56, 0.08)'
+                                  : 'rgba(5, 150, 105, 0.1)',
+                                color: isArrival
+                                  ? 'var(--color-roles-primary)'
+                                  : '#059669',
+                              }}
+                              aria-hidden="true"
+                            >
+                              {isArrival ? (
+                                /* Subtle Arrival gate check-in icon */
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                  <circle cx="8.5" cy="7" r="4" />
+                                  <polyline points="17 11 19 13 23 9" />
+                                </svg>
+                              ) : (
+                                /* Subtle Payment card icon */
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                                  <line x1="2" y1="10" x2="22" y2="10" />
+                                </svg>
+                              )}
+                            </div>
 
-                    {/* Right side: Status indicator vertically aligned */}
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '88px',
-                        boxSizing: 'border-box',
-                        textAlign: 'center',
-                        fontSize: '11.5px',
-                        fontWeight: 600,
-                        padding: '3px 8px',
-                        borderRadius: '4px',
-                        backgroundColor: statusBg,
-                        color: statusColor,
-                        border: `1px solid ${statusBorder}`,
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {statusText}
-                    </span>
-                  </div>
-                );
-              })}
+                            {/* Content block: bold title, date & detail beneath */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                              <span
+                                style={{
+                                  fontWeight: 700,
+                                  fontSize: '13.5px',
+                                  color: 'var(--color-roles-on-surface)',
+                                  lineHeight: 1.3,
+                                }}
+                              >
+                                {isArrival ? 'Morning Arrival' : 'Fee Payment'}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: '12px',
+                                  color: 'var(--color-roles-on-surface-variant)',
+                                  lineHeight: 1.3,
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                }}
+                              >
+                                {detailText}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Right side: Status indicator vertically aligned */}
+                          <span
+                            className="sp-parent-activity-status"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: '88px',
+                              boxSizing: 'border-box',
+                              textAlign: 'center',
+                              fontSize: '11.5px',
+                              fontWeight: 600,
+                              padding: '3px 8px',
+                              borderRadius: '4px',
+                              backgroundColor: statusBg,
+                              color: statusColor,
+                              border: `1px solid ${statusBorder}`,
+                              whiteSpace: 'nowrap',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {statusText}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
 
                   {/* Pagination Controls */}
@@ -1298,6 +1479,7 @@ export function ParentDashboard({
                         </button>
 
                         <span
+                          className="sp-parent-activity-detail"
                           style={{
                             fontSize: '12px',
                             fontWeight: 600,
@@ -1362,6 +1544,7 @@ export function ParentDashboard({
         isOpen={officeModalOpen}
         onClose={() => setOfficeModalOpen(false)}
         whatsappNumber={frontDeskWhatsapp}
+        frontDeskEmail={frontDeskEmail}
         initialQuestion={officeInitialQuestion}
       />
     </div>

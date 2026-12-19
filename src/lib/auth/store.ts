@@ -523,8 +523,6 @@ export async function createStudentLinkRequest(
   error?: string;
   requestId?: string;
   studentId?: string;
-  studentName?: string;
-  className?: string;
 }> {
   const normalizedNumber = studentNumber.trim().toUpperCase();
   if (!normalizedNumber) {
@@ -576,8 +574,6 @@ export async function createStudentLinkRequest(
     success: true,
     requestId: request.id,
     studentId: student.id,
-    studentName: student.name,
-    className: student.className,
   };
 }
 
@@ -596,8 +592,8 @@ export async function getParentLinkRequests(parentId: string): Promise<StudentLi
     parentId: r.parentId,
     studentId: r.studentId,
     studentNumber: r.student.studentNumber,
-    studentName: r.student.name,
-    studentClass: r.student.className,
+    studentName: r.status === 'APPROVED' ? r.student.name : 'Pending staff approval',
+    studentClass: r.status === 'APPROVED' ? r.student.className : '',
     status: r.status as LinkRequestStatus,
     reviewedByStaffId: r.reviewedByStaffId,
     reviewerName: r.reviewedByStaff?.name ?? null,
@@ -1061,6 +1057,56 @@ export async function registerIntendingStudent(
       error: 'Unable to generate a student number. Please try again.',
       errorCode: classifiedCode,
     };
+  }
+}
+
+export async function updateIntendingStudent(
+  id: string,
+  data: {
+    name: string;
+    intendedClass: string;
+    sessionYear: string;
+    guardianName?: string | null;
+    guardianPhone?: string | null;
+    guardianEmail?: string | null;
+    notes?: string | null;
+  }
+): Promise<IntendingStudentRecord | null> {
+  try {
+    const updated = await prisma.intendingStudent.update({
+      where: { id },
+      data: {
+        name: data.name.trim(),
+        intendedClass: data.intendedClass.trim(),
+        sessionYear: data.sessionYear.trim(),
+        guardianName: data.guardianName?.trim() || null,
+        guardianPhone: data.guardianPhone?.trim() || null,
+        guardianEmail: data.guardianEmail?.trim().toLowerCase() || null,
+        notes: data.notes?.trim() || null,
+      },
+      include: {
+        registeredBy: {
+          select: { name: true },
+        },
+      },
+    });
+    return {
+      id: updated.id,
+      studentNumber: updated.studentNumber,
+      name: updated.name,
+      intendedClass: updated.intendedClass,
+      sessionYear: updated.sessionYear,
+      guardianName: updated.guardianName,
+      guardianPhone: updated.guardianPhone,
+      guardianEmail: updated.guardianEmail,
+      notes: updated.notes,
+      registeredById: updated.registeredById,
+      registeredByName: updated.registeredBy?.name,
+      createdAt: updated.createdAt,
+      updatedAt: updated.updatedAt,
+    };
+  } catch {
+    return null;
   }
 }
 

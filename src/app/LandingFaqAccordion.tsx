@@ -28,6 +28,16 @@ const FAQ_ITEMS: FaqItem[] = [
     answer:
       "If you cannot locate your child's Student Number, please contact the school Front Desk. School staff can look up and confirm the official Student Number for verified parents and guardians.",
   },
+  {
+    question: "Can I use SchoolPass if my child's school hasn't joined?",
+    answer:
+      "No. SchoolPass is only available through participating schools, and parents cannot enrol an unlisted school independently. Your child's school must set up SchoolPass and issue an official Student Number before you can register.",
+  },
+  {
+    question: "When can I access my child's records?",
+    answer:
+      "You can view your child's attendance, arrival, and fee records as soon as you register using their official Student Number, verify your email address, and school staff approve your guardian link.",
+  },
 ];
 
 export function LandingFaqAccordion() {
@@ -39,8 +49,8 @@ export function LandingFaqAccordion() {
         .sp-faq-card {
           background-color: var(--color-roles-surface);
           border: 1px solid rgba(8, 126, 139, 0.14);
-          border-radius: 14px;
-          box-shadow: 0 4px 14px rgba(0, 42, 47, 0.04);
+          border-radius: 12px;
+          box-shadow: 0 3px 10px rgba(0, 42, 47, 0.035);
           overflow: hidden;
           transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
             border-color 0.22s ease,
@@ -63,13 +73,13 @@ export function LandingFaqAccordion() {
           background: transparent;
           cursor: pointer;
           text-align: left;
-          padding: 18px 22px;
+          padding: 13px 18px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 16px;
+          gap: 14px;
           font-family: var(--typography-title-medium-fontfamily);
-          font-size: 15.5px;
+          font-size: 14.5px;
           font-weight: 600;
           color: var(--color-roles-on-surface);
           transition: color 0.18s ease;
@@ -85,8 +95,8 @@ export function LandingFaqAccordion() {
         }
         .sp-faq-chevron-wrap {
           flex-shrink: 0;
-          width: 30px;
-          height: 30px;
+          width: 26px;
+          height: 26px;
           border-radius: 999px;
           background-color: rgba(8, 126, 139, 0.08);
           color: var(--color-roles-primary);
@@ -120,11 +130,11 @@ export function LandingFaqAccordion() {
           overflow: hidden;
         }
         .sp-faq-answer {
-          padding: 14px 22px 20px 22px;
+          padding: 12px 18px 15px 18px;
           border-top: 1px solid rgba(8, 126, 139, 0.1);
           font-family: var(--typography-body-medium-fontfamily);
-          font-size: 14px;
-          line-height: 1.6;
+          font-size: 13.5px;
+          line-height: 1.55;
           color: var(--color-roles-on-surface-variant);
           margin: 0;
         }
@@ -144,7 +154,7 @@ export function LandingFaqAccordion() {
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '12px',
+          gap: '8px',
           width: '100%',
         }}
       >

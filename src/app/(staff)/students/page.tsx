@@ -115,6 +115,7 @@ export default async function StudentsPage() {
 
   return (
     <div
+      className="sp-stu-page"
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
@@ -125,7 +126,35 @@ export default async function StudentsPage() {
         alignItems: 'center',
       }}
     >
+      <style>{`
+        .sp-stu-m-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-stu-page {
+            padding: 16px 14px !important;
+          }
+          .sp-stu-page-inner {
+            gap: 16px !important;
+          }
+          .sp-stu-d-only {
+            display: none !important;
+          }
+          .sp-stu-m-only {
+            display: inline !important;
+          }
+          .sp-stu-title {
+            font-size: 21px !important;
+            margin-bottom: 4px !important;
+          }
+          .sp-stu-subtitle {
+            font-size: 13px !important;
+            line-height: 1.4 !important;
+          }
+        }
+      `}</style>
       <div
+        className="sp-stu-page-inner"
         style={{
           width: '100%',
           maxWidth: '1040px',
@@ -146,6 +175,7 @@ export default async function StudentsPage() {
         {/* Page Title & Scope */}
         <div>
           <h1
+            className="sp-stu-title"
             style={{
               fontFamily: 'var(--typography-headline-small-fontfamily)',
               fontSize: 'var(--typography-headline-small-fontsize)',
@@ -157,6 +187,7 @@ export default async function StudentsPage() {
             Student Number Generation
           </h1>
           <p
+            className="sp-stu-subtitle"
             style={{
               fontFamily: 'var(--typography-body-medium-fontfamily)',
               fontSize: 'var(--typography-body-medium-fontsize)',
@@ -164,7 +195,12 @@ export default async function StudentsPage() {
               margin: 0,
             }}
           >
-            Generate official student numbers (SP-YYYY-NNNN) for prospective students and issue intake slips prior to formal admission.
+            <span className="sp-stu-d-only">
+              Generate official student numbers (SP-YYYY-NNNN) for prospective students and issue intake slips prior to formal admission.
+            </span>
+            <span className="sp-stu-m-only">
+              Generate student numbers (SP-YYYY-NNNN) for prospective students.
+            </span>
           </p>
         </div>
 

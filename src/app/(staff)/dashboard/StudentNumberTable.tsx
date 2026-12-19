@@ -75,6 +75,7 @@ export function StudentNumberTable({ initialStudents }: Props) {
   return (
     <section
       aria-labelledby="student-intake-table-heading"
+      className="sp-snt-section"
       style={{
         backgroundColor: 'var(--color-roles-surface)',
         border: '1px solid var(--color-roles-outline-color)',
@@ -86,6 +87,50 @@ export function StudentNumberTable({ initialStudents }: Props) {
         gap: '16px',
       }}
     >
+      <style>{`
+        .sp-snt-m-only {
+          display: none;
+        }
+        .sp-snt-mobile-list {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-snt-section {
+            padding: 16px 14px !important;
+            gap: 12px !important;
+          }
+          .sp-snt-d-only {
+            display: none !important;
+          }
+          .sp-snt-m-only {
+            display: inline !important;
+          }
+          .sp-snt-toolbar {
+            width: 100% !important;
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 8px !important;
+          }
+          .sp-snt-search-wrap {
+            width: 100% !important;
+          }
+          .sp-snt-search-input {
+            width: 100% !important;
+            font-size: 13px !important;
+          }
+          .sp-snt-add-link {
+            font-size: 12.5px !important;
+            padding: 7px 12px !important;
+          }
+          .sp-snt-desktop-table {
+            display: none !important;
+          }
+          .sp-snt-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+          }
+        }
+      `}</style>
       {/* Table Header & Top-Right Search Toolbar */}
       <div
         style={{
@@ -117,12 +162,16 @@ export function StudentNumberTable({ initialStudents }: Props) {
               margin: '3px 0 0',
             }}
           >
-            Generated student numbers and intake records &bull; {initialStudents.length} record{initialStudents.length !== 1 ? 's' : ''} total
+            <span className="sp-snt-d-only">
+              Generated student numbers and intake records &bull;{' '}
+            </span>
+            {initialStudents.length} record{initialStudents.length !== 1 ? 's' : ''} total
           </p>
         </div>
 
         {/* Top-Right Toolbar: Search field & Register action */}
         <div
+          className="sp-snt-toolbar"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -132,6 +181,7 @@ export function StudentNumberTable({ initialStudents }: Props) {
         >
           {/* Search Input with inline Clear button */}
           <div
+            className="sp-snt-search-wrap"
             style={{
               position: 'relative',
               display: 'inline-flex',
@@ -144,6 +194,7 @@ export function StudentNumberTable({ initialStudents }: Props) {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search student number or name..."
               aria-label="Search generated student numbers"
+              className="sp-snt-search-input"
               style={{
                 padding: '8px 30px 8px 12px',
                 fontSize: '13px',
@@ -185,6 +236,7 @@ export function StudentNumberTable({ initialStudents }: Props) {
           {/* Quick link to Student Intake / Registration */}
           <Link
             href="/students"
+            className="sp-snt-add-link"
             style={{
               fontSize: '13px',
               fontWeight: 600,
@@ -308,7 +360,8 @@ export function StudentNumberTable({ initialStudents }: Props) {
           )}
         </div>
       ) : (
-        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <>
+        <div className="sp-snt-desktop-table" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <table
             style={{
               width: '100%',
@@ -539,6 +592,177 @@ export function StudentNumberTable({ initialStudents }: Props) {
             </tbody>
           </table>
         </div>
+
+        {/* Mobile Card List (replaces 6-column horizontal-scroll table on <= 640px) */}
+        <div className="sp-snt-mobile-list">
+          {filteredStudents.map((student, idx) => {
+            const dateStr = student.createdAt
+              ? new Date(student.createdAt).toLocaleDateString('en-GB', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })
+              : '—';
+            const statusStyle = getStatusBadgeStyle(student.status);
+            const isCopied = copiedNumber === student.studentNumber;
+            const isClaimed = student.isClaimed ?? (student.status !== 'Pre-Admission Intake');
+
+            return (
+              <div
+                key={student.id}
+                onClick={() => {
+                  if (isClaimed) {
+                    setSelectedStudent(student);
+                  }
+                }}
+                style={{
+                  padding: '12px 2px',
+                  borderBottom:
+                    idx < filteredStudents.length - 1
+                      ? '1px solid var(--color-roles-outline-variant)'
+                      : 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  cursor: isClaimed ? 'pointer' : 'default',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: '8px',
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div
+                      style={{
+                        fontWeight: 700,
+                        fontSize: '14px',
+                        color: 'var(--color-roles-on-surface)',
+                        lineHeight: 1.3,
+                      }}
+                    >
+                      {student.name}
+                    </div>
+                    {student.guardianName && (
+                      <div
+                        style={{
+                          fontSize: '11.5px',
+                          color: 'var(--color-roles-on-surface-variant)',
+                          marginTop: '2px',
+                        }}
+                      >
+                        Guardian: {student.guardianName}
+                      </div>
+                    )}
+                  </div>
+
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '10.5px',
+                      fontWeight: 600,
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      backgroundColor: statusStyle.backgroundColor,
+                      color: statusStyle.color,
+                      border: `1px solid ${statusStyle.borderColor}`,
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {student.status}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span
+                    style={{
+                      fontFamily: 'monospace',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      color: 'var(--color-roles-primary)',
+                      backgroundColor: 'var(--color-roles-surface-container, #f5f5f5)',
+                      padding: '3px 8px',
+                      borderRadius: '4px',
+                      border: '1px solid var(--color-roles-outline-variant, #e0e0e0)',
+                      letterSpacing: '0.02em',
+                    }}
+                  >
+                    {student.studentNumber}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCopy(student.studentNumber);
+                    }}
+                    aria-label={`Copy student number ${student.studentNumber}`}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontSize: '11.5px',
+                      color: isCopied ? '#2e7d32' : 'var(--color-roles-on-surface-variant)',
+                      padding: '2px 4px',
+                      fontWeight: isCopied ? 700 : 500,
+                    }}
+                  >
+                    {isCopied ? '✓ Copied' : 'Copy'}
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    fontSize: '12px',
+                    color: 'var(--color-roles-on-surface-variant)',
+                  }}
+                >
+                  <span>
+                    {student.intendedClass} &bull; {dateStr}
+                  </span>
+
+                  {isClaimed ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedStudent(student);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: 'var(--color-roles-primary)',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    >
+                      <span>View Details</span>
+                      <span>&rarr;</span>
+                    </button>
+                  ) : (
+                    <span style={{ fontSize: '11.5px' }}>Unclaimed</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        </>
       )}
 
       {/* Popup Modal for Claimed Student Details */}

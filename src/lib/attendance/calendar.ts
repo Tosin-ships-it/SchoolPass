@@ -350,3 +350,193 @@ export async function saveAcademicCalendar(
 
   return { success: true };
 }
+
+// ==========================================
+// Operational Settings (Server-Only Readers)
+// ==========================================
+
+export type WeekdayCode = 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN';
+
+const ALL_WEEKDAY_CODES: WeekdayCode[] = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+export interface SchoolHolidayEntry {
+  id: string;
+  label: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string;   // YYYY-MM-DD
+}
+
+export interface OperationalSettingsConfig {
+  supportEmail: string;
+  supportWhatsapp: string;
+  frontDeskEmail: string;
+  frontDeskWhatsapp: string;
+  arrivalWindowStart: string;
+  arrivalWindowEnd: string;
+  operatingDays: WeekdayCode[];
+  schoolHolidays: SchoolHolidayEntry[];
+  dailyAiQuestionLimit: number;
+  globalAiDailyCap: number;
+}
+
+const OPERATIONAL_SETTINGS_KEY = 'operational_settings';
+
+const DEFAULT_OPERATIONAL_SETTINGS: OperationalSettingsConfig = {
+  supportEmail: 'schoolpass511@gmail.com',
+  supportWhatsapp: '',
+  frontDeskEmail: '',
+  frontDeskWhatsapp:
+    process.env.NEXT_PUBLIC_FRONT_DESK_WHATSAPP || process.env.FRONT_DESK_WHATSAPP || '',
+  arrivalWindowStart: '06:30',
+  arrivalWindowEnd: '10:00',
+  operatingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+  schoolHolidays: [],
+  dailyAiQuestionLimit: 20,
+  globalAiDailyCap: 200,
+};
+
+function isValidOperationalCalendarDate(value: string): boolean {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  const d = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
+  return (
+    !Number.isNaN(d.getTime()) &&
+    d.getUTCFullYear() === year &&
+    d.getUTCMonth() === month - 1 &&
+    d.getUTCDate() === day
+  );
+}
+
+function normalizeOperatingDays(input: unknown): WeekdayCode[] {
+  if (!Array.isArray(input)) return DEFAULT_OPERATIONAL_SETTINGS.operatingDays;
+  const set = new Set<WeekdayCode>();
+  for (const item of input) {
+    if (typeof item === 'string' && ALL_WEEKDAY_CODES.includes(item as WeekdayCode)) {
+      set.add(item as WeekdayCode);
+    }
+  }
+  const ordered = ALL_WEEKDAY_CODES.filter((d) => set.has(d));
+  return ordered.length > 0 ? ordered : DEFAULT_OPERATIONAL_SETTINGS.operatingDays;
+}
+
+function normalizeSchoolHolidays(input: unknown): SchoolHolidayEntry[] {
+  if (!Array.isArray(input)) return [];
+  const valid: SchoolHolidayEntry[] = [];
+  for (let i = 0; i < input.length; i += 1) {
+    const raw = input[i] as Partial<SchoolHolidayEntry> | null;
+    if (!raw || typeof raw !== 'object') continue;
+    const label = typeof raw.label === 'string' ? raw.label.trim().slice(0, 80) : '';
+    const startDate = typeof raw.startDate === 'string' ? raw.startDate.trim() : '';
+    const endDate =
+      typeof raw.endDate === 'string' && raw.endDate.trim() ? raw.endDate.trim() : startDate;
+    if (
+      !label ||
+      !isValidOperationalCalendarDate(startDate) ||
+      !isValidOperationalCalendarDate(endDate) ||
+      startDate > endDate
+    ) {
+      continue;
+    }
+    const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `holiday_${i + 1}`;
+    valid.push({ id, label, startDate, endDate });
+  }
+  return valid;
+}
+
+/**
+ * Internal server-only reader for full OperationalSettingsConfig.
+ * Never exposed directly as a Next.js Server Action.
+ */
+export async function readOperationalSettings(): Promise<OperationalSettingsConfig> {
+  try {
+    const row = await prisma.schoolSetting.findUnique({
+      where: { key: OPERATIONAL_SETTINGS_KEY },
+    });
+    if (!row) return DEFAULT_OPERATIONAL_SETTINGS;
+    const parsed = JSON.parse(row.value) as Partial<OperationalSettingsConfig>;
+    return {
+      supportEmail:
+        typeof parsed.supportEmail === 'string' && parsed.supportEmail.trim()
+          ? parsed.supportEmail.trim()
+          : DEFAULT_OPERATIONAL_SETTINGS.supportEmail,
+      supportWhatsapp:
+        typeof parsed.supportWhatsapp === 'string'
+          ? parsed.supportWhatsapp.trim()
+          : DEFAULT_OPERATIONAL_SETTINGS.supportWhatsapp,
+      frontDeskEmail:
+        typeof parsed.frontDeskEmail === 'string'
+          ? parsed.frontDeskEmail.trim()
+          : DEFAULT_OPERATIONAL_SETTINGS.frontDeskEmail,
+      frontDeskWhatsapp:
+        typeof parsed.frontDeskWhatsapp === 'string'
+          ? parsed.frontDeskWhatsapp
+          : DEFAULT_OPERATIONAL_SETTINGS.frontDeskWhatsapp,
+      arrivalWindowStart:
+        typeof parsed.arrivalWindowStart === 'string' && parsed.arrivalWindowStart
+          ? parsed.arrivalWindowStart
+          : DEFAULT_OPERATIONAL_SETTINGS.arrivalWindowStart,
+      arrivalWindowEnd:
+        typeof parsed.arrivalWindowEnd === 'string' && parsed.arrivalWindowEnd
+          ? parsed.arrivalWindowEnd
+          : DEFAULT_OPERATIONAL_SETTINGS.arrivalWindowEnd,
+      operatingDays: normalizeOperatingDays(parsed.operatingDays),
+      schoolHolidays: normalizeSchoolHolidays(parsed.schoolHolidays),
+      dailyAiQuestionLimit:
+        typeof parsed.dailyAiQuestionLimit === 'number' && parsed.dailyAiQuestionLimit > 0
+          ? parsed.dailyAiQuestionLimit
+          : DEFAULT_OPERATIONAL_SETTINGS.dailyAiQuestionLimit,
+      globalAiDailyCap:
+        typeof parsed.globalAiDailyCap === 'number' &&
+        Number.isInteger(parsed.globalAiDailyCap) &&
+        parsed.globalAiDailyCap >= 0
+          ? parsed.globalAiDailyCap
+          : DEFAULT_OPERATIONAL_SETTINGS.globalAiDailyCap,
+    };
+  } catch {
+    return DEFAULT_OPERATIONAL_SETTINGS;
+  }
+}
+
+/**
+ * Public-safe server-only helper returning General School Support contacts.
+ */
+export async function getPublicSupportContacts(): Promise<{
+  supportEmail: string;
+  supportWhatsapp: string | null;
+}> {
+  const settings = await readOperationalSettings();
+  const supportEmail =
+    settings.supportEmail.trim() || DEFAULT_OPERATIONAL_SETTINGS.supportEmail;
+  const supportWhatsapp = settings.supportWhatsapp.trim() || null;
+  return { supportEmail, supportWhatsapp };
+}
+
+/**
+ * Server-only helper returning Front Desk contacts for parent-facing Office/Help flows.
+ */
+export async function getFrontDeskContacts(): Promise<{
+  frontDeskEmail: string | null;
+  frontDeskWhatsapp: string | null;
+}> {
+  const settings = await readOperationalSettings();
+  const frontDeskEmail = settings.frontDeskEmail.trim() || null;
+  const frontDeskWhatsapp =
+    (
+      settings.frontDeskWhatsapp ||
+      process.env.FRONT_DESK_WHATSAPP ||
+      process.env.NEXT_PUBLIC_FRONT_DESK_WHATSAPP ||
+      ''
+    ).trim() || null;
+  return { frontDeskEmail, frontDeskWhatsapp };
+}
+
+/**
+ * Public-safe server-only helper returning only the configured Front Desk WhatsApp number.
+ */
+export async function getPublicFrontDeskWhatsapp(): Promise<string | null> {
+  const { frontDeskWhatsapp } = await getFrontDeskContacts();
+  return frontDeskWhatsapp;
+}

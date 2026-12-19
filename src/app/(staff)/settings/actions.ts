@@ -6,26 +6,34 @@ import { assertAdminSession } from '@/lib/auth';
 import { logEvent } from '@/lib/logging';
 import {
   getAcademicCalendar,
+  readOperationalSettings,
   saveAcademicCalendar,
   type AcademicCalendarSetting,
+  type OperationalSettingsConfig,
+  type SchoolHolidayEntry,
+  type WeekdayCode,
 } from '@/lib/attendance/calendar';
 
-export interface OperationalSettingsConfig {
-  frontDeskWhatsapp: string;
-  arrivalWindowStart: string;
-  arrivalWindowEnd: string;
-  dailyAiQuestionLimit: number;
-}
+export type { OperationalSettingsConfig, SchoolHolidayEntry, WeekdayCode };
 
-const DEFAULT_OPERATIONAL_SETTINGS: OperationalSettingsConfig = {
-  frontDeskWhatsapp:
-    process.env.NEXT_PUBLIC_FRONT_DESK_WHATSAPP || process.env.FRONT_DESK_WHATSAPP || '',
-  arrivalWindowStart: '06:30',
-  arrivalWindowEnd: '09:30',
-  dailyAiQuestionLimit: 20,
-};
+const ALL_WEEKDAY_CODES: WeekdayCode[] = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
 const OPERATIONAL_SETTINGS_KEY = 'operational_settings';
+
+function isValidIsoCalendarDate(value: string): boolean {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  const d = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
+  return (
+    !Number.isNaN(d.getTime()) &&
+    d.getUTCFullYear() === year &&
+    d.getUTCMonth() === month - 1 &&
+    d.getUTCDate() === day
+  );
+}
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -90,34 +98,28 @@ export async function saveAcademicCalendarAction(
   return { success: true };
 }
 
-export async function getOperationalSettings(): Promise<OperationalSettingsConfig> {
-  try {
-    const row = await prisma.schoolSetting.findUnique({
-      where: { key: OPERATIONAL_SETTINGS_KEY },
-    });
-    if (!row) return DEFAULT_OPERATIONAL_SETTINGS;
-    const parsed = JSON.parse(row.value) as Partial<OperationalSettingsConfig>;
+export async function getOperationalSettingsAction(): Promise<
+  ActionResult<OperationalSettingsConfig>
+> {
+  const adminCheck = await assertAdminSession();
+  if (!adminCheck.authorized) {
     return {
-      frontDeskWhatsapp:
-        typeof parsed.frontDeskWhatsapp === 'string'
-          ? parsed.frontDeskWhatsapp
-          : DEFAULT_OPERATIONAL_SETTINGS.frontDeskWhatsapp,
-      arrivalWindowStart:
-        typeof parsed.arrivalWindowStart === 'string' && parsed.arrivalWindowStart
-          ? parsed.arrivalWindowStart
-          : DEFAULT_OPERATIONAL_SETTINGS.arrivalWindowStart,
-      arrivalWindowEnd:
-        typeof parsed.arrivalWindowEnd === 'string' && parsed.arrivalWindowEnd
-          ? parsed.arrivalWindowEnd
-          : DEFAULT_OPERATIONAL_SETTINGS.arrivalWindowEnd,
-      dailyAiQuestionLimit:
-        typeof parsed.dailyAiQuestionLimit === 'number' && parsed.dailyAiQuestionLimit > 0
-          ? parsed.dailyAiQuestionLimit
-          : DEFAULT_OPERATIONAL_SETTINGS.dailyAiQuestionLimit,
+      success: false,
+      errors: [adminCheck.error || 'Unauthorized. Admin privileges required.'],
     };
-  } catch {
-    return DEFAULT_OPERATIONAL_SETTINGS;
   }
+
+  const data = await readOperationalSettings();
+  return { success: true, data };
+}
+
+export async function getOperationalSettings(): Promise<OperationalSettingsConfig> {
+  const adminCheck = await assertAdminSession();
+  if (!adminCheck.authorized) {
+    throw new Error(adminCheck.error || 'Unauthorized. Admin privileges required.');
+  }
+
+  return readOperationalSettings();
 }
 
 export async function saveOperationalSettingsAction(
@@ -131,7 +133,33 @@ export async function saveOperationalSettingsAction(
     };
   }
 
-  const trimmedWhatsapp = input.frontDeskWhatsapp.trim();
+  const trimmedSupportEmail = (input.supportEmail ?? '').trim();
+  const trimmedSupportWhatsapp = (input.supportWhatsapp ?? '').trim();
+  const trimmedFrontDeskEmail = (input.frontDeskEmail ?? '').trim();
+  const trimmedWhatsapp = (input.frontDeskWhatsapp ?? '').trim();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!trimmedSupportEmail || trimmedSupportEmail.length > 255 || !emailRegex.test(trimmedSupportEmail)) {
+    return {
+      success: false,
+      errors: ['Enter a valid General School Support email address.'],
+    };
+  }
+
+  if (trimmedSupportWhatsapp && !/^\+?[0-9\s-]{8,20}$/.test(trimmedSupportWhatsapp)) {
+    return {
+      success: false,
+      errors: ['Enter a valid General School Support WhatsApp phone number (e.g. +2348012345678).'],
+    };
+  }
+
+  if (trimmedFrontDeskEmail && (trimmedFrontDeskEmail.length > 255 || !emailRegex.test(trimmedFrontDeskEmail))) {
+    return {
+      success: false,
+      errors: ['Enter a valid Front Desk email address.'],
+    };
+  }
+
   if (trimmedWhatsapp && !/^\+?[0-9\s-]{8,20}$/.test(trimmedWhatsapp)) {
     return {
       success: false,
@@ -162,11 +190,74 @@ export async function saveOperationalSettingsAction(
     };
   }
 
+  const globalCap = Number(input.globalAiDailyCap);
+  if (!Number.isInteger(globalCap) || globalCap < 0 || globalCap > 100000) {
+    return {
+      success: false,
+      errors: ['Global daily AI question cap must be a whole number between 0 and 100000.'],
+    };
+  }
+
+  const rawDays = Array.isArray(input.operatingDays) ? input.operatingDays : [];
+  const daySet = new Set<WeekdayCode>();
+  for (const d of rawDays) {
+    if (typeof d === 'string' && ALL_WEEKDAY_CODES.includes(d as WeekdayCode)) {
+      daySet.add(d as WeekdayCode);
+    }
+  }
+  const operatingDays = ALL_WEEKDAY_CODES.filter((d) => daySet.has(d));
+  if (operatingDays.length === 0) {
+    return {
+      success: false,
+      errors: ['Select at least one operating school day.'],
+    };
+  }
+
+  const rawHolidays = Array.isArray(input.schoolHolidays) ? input.schoolHolidays : [];
+  const schoolHolidays: SchoolHolidayEntry[] = [];
+  for (let i = 0; i < rawHolidays.length; i += 1) {
+    const h = rawHolidays[i];
+    const label = typeof h?.label === 'string' ? h.label.trim() : '';
+    const startDate = typeof h?.startDate === 'string' ? h.startDate.trim() : '';
+    const endDate = typeof h?.endDate === 'string' && h.endDate.trim() ? h.endDate.trim() : startDate;
+
+    if (!label || label.length > 80) {
+      return {
+        success: false,
+        errors: ['Each school holiday must have a label (1 to 80 characters).'],
+      };
+    }
+    if (!isValidIsoCalendarDate(startDate) || !isValidIsoCalendarDate(endDate)) {
+      return {
+        success: false,
+        errors: [`Holiday "${label}" has an invalid calendar date.`],
+      };
+    }
+    if (startDate > endDate) {
+      return {
+        success: false,
+        errors: [`Holiday "${label}" start date must be on or before its end date.`],
+      };
+    }
+    schoolHolidays.push({
+      id: typeof h?.id === 'string' && h.id.trim() ? h.id.trim() : `holiday_${i + 1}`,
+      label,
+      startDate,
+      endDate,
+    });
+  }
+
   const payload: OperationalSettingsConfig = {
+    supportEmail: trimmedSupportEmail,
+    supportWhatsapp: trimmedSupportWhatsapp,
+    frontDeskEmail: trimmedFrontDeskEmail,
     frontDeskWhatsapp: trimmedWhatsapp,
     arrivalWindowStart: input.arrivalWindowStart,
     arrivalWindowEnd: input.arrivalWindowEnd,
+    operatingDays,
+    schoolHolidays,
     dailyAiQuestionLimit: limit,
+    globalAiDailyCap: globalCap,
   };
 
   try {
@@ -188,6 +279,13 @@ export async function saveOperationalSettingsAction(
 
     revalidatePath('/settings');
     revalidatePath('/dashboard');
+    revalidatePath('/ask');
+    revalidatePath('/office');
+    revalidatePath('/arrival');
+    revalidatePath('/arrival-code');
+    revalidatePath('/attendance');
+    revalidatePath('/about');
+    revalidatePath('/for-schools');
     revalidatePath('/');
     return { success: true, data: payload };
   } catch {

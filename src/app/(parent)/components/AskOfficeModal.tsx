@@ -7,6 +7,7 @@ interface AskOfficeModalProps {
   isOpen: boolean;
   onClose: () => void;
   whatsappNumber: string | null;
+  frontDeskEmail?: string | null;
   initialQuestion?: string;
 }
 
@@ -14,6 +15,7 @@ export function AskOfficeModal({
   isOpen,
   onClose,
   whatsappNumber,
+  frontDeskEmail = null,
   initialQuestion = '',
 }: AskOfficeModalProps) {
   useEffect(() => {
@@ -137,6 +139,7 @@ export function AskOfficeModal({
         <AskOfficeClient
           key={initialQuestion}
           whatsappNumber={whatsappNumber}
+          frontDeskEmail={frontDeskEmail}
           initialQuestion={initialQuestion}
           onClose={onClose}
         />

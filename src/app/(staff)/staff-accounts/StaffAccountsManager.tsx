@@ -261,28 +261,52 @@ export function StaffAccountsManager({ initialAccounts, currentAdminId }: Props)
             }}
           />
 
-          <select
-            value={roleFilter}
-            onChange={(e) => {
-              setRoleFilter(e.target.value as RoleFilter);
-              setPage(1);
-            }}
-            aria-label="Filter by role"
-            style={{
-              height: '38px',
-              padding: '0 10px',
-              borderRadius: '8px',
-              border: '1px solid var(--color-roles-outline-color)',
-              backgroundColor: 'var(--color-roles-surface)',
-              color: 'var(--color-roles-on-surface)',
-              fontSize: '13px',
-            }}
-          >
-            <option value="ALL">All roles ({accounts.length})</option>
-            <option value="ADMIN">Admin</option>
-            <option value="FRONT_DESK">Front Desk</option>
-            <option value="STAFF">Teaching Staff</option>
-          </select>
+          <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+            <select
+              value={roleFilter}
+              onChange={(e) => {
+                setRoleFilter(e.target.value as RoleFilter);
+                setPage(1);
+              }}
+              aria-label="Filter by role"
+              style={{
+                height: '38px',
+                padding: '0 34px 0 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-surface)',
+                color: 'var(--color-roles-on-surface)',
+                fontSize: '13px',
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="ALL">All roles ({accounts.length})</option>
+              <option value="ADMIN">Admin</option>
+              <option value="FRONT_DESK">Front Desk</option>
+              <option value="STAFF">Teaching Staff</option>
+            </select>
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                position: 'absolute',
+                right: '12px',
+                pointerEvents: 'none',
+                color: 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
         </div>
 
         <button

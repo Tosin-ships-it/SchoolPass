@@ -297,3 +297,92 @@ test('Multi-Turn Context - Passes sanitized active-thread history to retrieval a
   );
 });
 
+test('handleChatRequest enforces configurable dailyAiQuestionLimit and globalAiDailyCap', async () => {
+  const makeReq = () =>
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'What time does school close?' }),
+    });
+
+  // 1. Global cap = 0 disables Ask the School before retrieval/LLM
+  let llmCalled = false;
+  const disabledPrisma = {
+    schoolSetting: {
+      findUnique: async () => ({
+        key: 'operational_settings',
+        value: JSON.stringify({ dailyAiQuestionLimit: 5, globalAiDailyCap: 0 }),
+      }),
+    },
+    aiStatsDaily: { upsert: async () => ({}) },
+  };
+  const disabledRes = await handleChatRequest(makeReq(), {
+    parentId: 'parent_1',
+    prismaClient: disabledPrisma,
+    retrievePassages: async () => ['passage'],
+    generateAnswer: async () => {
+      llmCalled = true;
+      return { answer: 'x', wordCount: 1, modelUsed: 'test', grounded: true };
+    },
+  });
+  const disabledBody = await disabledRes.json();
+  assert.equal(disabledBody.isFallback, true);
+  assert.equal(disabledBody.suggestedAction, 'office');
+  assert.equal(llmCalled, false);
+
+  // 2. Global cap reached blocks before per-parent check
+  const globalReachedPrisma = {
+    schoolSetting: {
+      findUnique: async () => ({
+        key: 'operational_settings',
+        value: JSON.stringify({ dailyAiQuestionLimit: 5, globalAiDailyCap: 50 }),
+      }),
+    },
+    aiUsageDaily: {
+      aggregate: async () => ({ _sum: { questionCount: 50 } }),
+    },
+    aiStatsDaily: { upsert: async () => ({}) },
+  };
+  const globalRes = await handleChatRequest(makeReq(), {
+    parentId: 'parent_1',
+    prismaClient: globalReachedPrisma,
+    retrievePassages: async () => ['passage'],
+    generateAnswer: async () => {
+      llmCalled = true;
+      return { answer: 'x', wordCount: 1, modelUsed: 'test', grounded: true };
+    },
+  });
+  const globalBody = await globalRes.json();
+  assert.equal(globalBody.isRateLimited, true);
+  assert.equal(globalBody.suggestedAction, 'office');
+  assert.equal(llmCalled, false);
+
+  // 3. Per-parent configured daily limit (e.g. 3) blocks when parent reached 3
+  const parentLimitPrisma = {
+    schoolSetting: {
+      findUnique: async () => ({
+        key: 'operational_settings',
+        value: JSON.stringify({ dailyAiQuestionLimit: 3, globalAiDailyCap: 50 }),
+      }),
+    },
+    aiUsageDaily: {
+      aggregate: async () => ({ _sum: { questionCount: 10 } }),
+      findUnique: async () => ({ questionCount: 3 }),
+    },
+    aiStatsDaily: { upsert: async () => ({}) },
+  };
+  const parentLimitRes = await handleChatRequest(makeReq(), {
+    parentId: 'parent_1',
+    prismaClient: parentLimitPrisma,
+    retrievePassages: async () => ['passage'],
+    generateAnswer: async () => {
+      llmCalled = true;
+      return { answer: 'x', wordCount: 1, modelUsed: 'test', grounded: true };
+    },
+  });
+  const parentLimitBody = await parentLimitRes.json();
+  assert.equal(parentLimitBody.isRateLimited, true);
+  assert.equal(parentLimitBody.suggestedAction, 'office');
+  assert.equal(llmCalled, false);
+});
+

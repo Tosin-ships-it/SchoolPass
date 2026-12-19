@@ -47,6 +47,7 @@ export type ChatMessageInput = z.infer<typeof ChatMessageInputSchema>;
 
 export interface ChatRequestContext {
   parentId?: string;
+  prismaClient?: typeof prisma;
   retrievePassages?: (query: string) => Promise<string[]>;
   generateAnswer?: typeof generateGroundedAnswer;
 }
@@ -126,21 +127,91 @@ export function isPrivateRecordInquiry(query: string): boolean {
   return false;
 }
 
-/**
- * Enforces daily rate limit for parent question asking.
- * RULES_AI.md Rule 9 & Rule 13: 20 questions per parent per day.
- */
-async function checkAndIncrementDailyUsage(
-  parentId: string
-): Promise<{ allowed: boolean; currentCount: number }> {
-  const DAILY_LIMIT = 20;
+const DEFAULT_DAILY_AI_LIMIT = 20;
+const DEFAULT_GLOBAL_AI_CAP = 200;
+
+async function loadAiLimitsFromSettings(
+  db: typeof prisma
+): Promise<{ dailyAiQuestionLimit: number; globalAiDailyCap: number }> {
+  try {
+    const row = await db.schoolSetting?.findUnique?.({
+      where: { key: 'operational_settings' },
+    });
+    if (!row?.value) {
+      return {
+        dailyAiQuestionLimit: DEFAULT_DAILY_AI_LIMIT,
+        globalAiDailyCap: DEFAULT_GLOBAL_AI_CAP,
+      };
+    }
+    const parsed = JSON.parse(row.value) as {
+      dailyAiQuestionLimit?: unknown;
+      globalAiDailyCap?: unknown;
+    };
+    const dailyAiQuestionLimit =
+      typeof parsed.dailyAiQuestionLimit === 'number' &&
+      Number.isInteger(parsed.dailyAiQuestionLimit) &&
+      parsed.dailyAiQuestionLimit >= 1
+        ? parsed.dailyAiQuestionLimit
+        : DEFAULT_DAILY_AI_LIMIT;
+    const globalAiDailyCap =
+      typeof parsed.globalAiDailyCap === 'number' &&
+      Number.isInteger(parsed.globalAiDailyCap) &&
+      parsed.globalAiDailyCap >= 0
+        ? parsed.globalAiDailyCap
+        : DEFAULT_GLOBAL_AI_CAP;
+    return { dailyAiQuestionLimit, globalAiDailyCap };
+  } catch {
+    return {
+      dailyAiQuestionLimit: DEFAULT_DAILY_AI_LIMIT,
+      globalAiDailyCap: DEFAULT_GLOBAL_AI_CAP,
+    };
+  }
+}
+
+async function checkGlobalDailyCap(
+  globalCap: number,
+  db: typeof prisma
+): Promise<{ allowed: boolean; disabled: boolean; currentTotal: number }> {
+  if (globalCap <= 0) {
+    return { allowed: false, disabled: true, currentTotal: 0 };
+  }
+
   const now = new Date();
   const todayUtc = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
   );
 
   try {
-    const existing = await prisma.aiUsageDaily.findUnique({
+    const agg = await db.aiUsageDaily?.aggregate?.({
+      where: { date: todayUtc },
+      _sum: { questionCount: true },
+    });
+    const currentTotal = agg?._sum?.questionCount ?? 0;
+    if (currentTotal >= globalCap) {
+      return { allowed: false, disabled: false, currentTotal };
+    }
+    return { allowed: true, disabled: false, currentTotal };
+  } catch {
+    return { allowed: true, disabled: false, currentTotal: 0 };
+  }
+}
+
+/**
+ * Enforces configurable daily rate limit for parent question asking.
+ * RULES_AI.md Rule 9 & Rule 13: configurable per-parent daily limit (default 20).
+ */
+async function checkAndIncrementDailyUsage(
+  parentId: string,
+  dailyLimit: number,
+  db: typeof prisma
+): Promise<{ allowed: boolean; currentCount: number }> {
+  const now = new Date();
+  const todayUtc = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  );
+
+  try {
+    const existing = await db.aiUsageDaily.findUnique({
       where: {
         parentId_date: {
           parentId,
@@ -150,11 +221,11 @@ async function checkAndIncrementDailyUsage(
     });
 
     const currentCount = existing?.questionCount ?? 0;
-    if (currentCount >= DAILY_LIMIT) {
+    if (currentCount >= dailyLimit) {
       return { allowed: false, currentCount };
     }
 
-    await prisma.aiUsageDaily.upsert({
+    await db.aiUsageDaily.upsert({
       where: {
         parentId_date: {
           parentId,
@@ -398,7 +469,7 @@ export function buildRetrievalQuery(
 ): string {
   const recentUserTurns = history
     .filter((turn) => turn.role === 'user' && !isPrivateRecordInquiry(turn.content))
-    .slice(-2)
+    .slice(-1)
     .map((turn) => turn.content.trim())
     .filter(Boolean);
 
@@ -502,9 +573,39 @@ export async function handleChatRequest(
     return Response.json(payload);
   }
 
-  // CHECK 2: Daily Rate Limit Check (20 questions / parent / day)
+  // CHECK 2: Global Daily AI Cap (Addendum §6.1) & Per-Parent Daily Rate Limit
+  const db = context?.prismaClient ?? prisma;
+  const aiLimits = await loadAiLimitsFromSettings(db);
+  const globalCheck = await checkGlobalDailyCap(aiLimits.globalAiDailyCap, db);
+
+  if (!globalCheck.allowed) {
+    logEvent({
+      level: 'warn',
+      event: globalCheck.disabled ? 'ai_disabled_by_global_cap' : 'ai_global_daily_cap_exceeded',
+      actorType: 'parent',
+      actorId: context?.parentId,
+      outcome: 'failure',
+    });
+
+    await recordAiStat(globalCheck.disabled ? 'unavailable' : 'limitReached');
+
+    const payload: ChatResponsePayload = {
+      success: true,
+      answer: ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK,
+      isRateLimited: !globalCheck.disabled,
+      isFallback: true,
+      suggestedAction: 'office',
+      wordCount: countWords(ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK),
+    };
+    return Response.json(payload);
+  }
+
   if (context?.parentId) {
-    const { allowed } = await checkAndIncrementDailyUsage(context.parentId);
+    const { allowed } = await checkAndIncrementDailyUsage(
+      context.parentId,
+      aiLimits.dailyAiQuestionLimit,
+      db
+    );
     if (!allowed) {
       logEvent({
         level: 'warn',

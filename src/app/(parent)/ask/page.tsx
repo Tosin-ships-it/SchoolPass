@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import React from 'react';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
+import { getFrontDeskContacts } from '@/lib/attendance/calendar';
 import { ParentDashboard } from './ParentDashboard';
 
 export const metadata: Metadata = {
@@ -16,17 +17,15 @@ export default async function AskPage() {
     redirect('/auth?view=login&returnUrl=/ask');
   }
 
-  const frontDeskWhatsapp =
-    process.env.FRONT_DESK_WHATSAPP ||
-    process.env.NEXT_PUBLIC_FRONT_DESK_WHATSAPP ||
-    null;
+  const frontDeskContacts = await getFrontDeskContacts().catch(() => null);
 
   return (
     <ParentDashboard
       parentName={session.user.name}
       parentEmail={session.user.email}
       isEmailVerified={session.isEmailVerified}
-      frontDeskWhatsapp={frontDeskWhatsapp}
+      frontDeskWhatsapp={frontDeskContacts?.frontDeskWhatsapp ?? null}
+      frontDeskEmail={frontDeskContacts?.frontDeskEmail ?? null}
     />
   );
 }

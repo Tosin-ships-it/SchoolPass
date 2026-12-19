@@ -22,6 +22,13 @@ export async function GET() {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  if (!session.isEmailVerified) {
+    return Response.json(
+      { error: 'Please verify your email address before requesting a student link.' },
+      { status: 403 }
+    );
+  }
+
   try {
     const [requests, activeLinks] = await Promise.all([
       getParentRequests(session.userId),
@@ -50,6 +57,13 @@ export async function POST(req: Request) {
 
   if (!session || session.role !== 'parent') {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (!session.isEmailVerified) {
+    return Response.json(
+      { error: 'Please verify your email address before requesting a student link.' },
+      { status: 403 }
+    );
   }
 
   try {
@@ -81,8 +95,6 @@ export async function POST(req: Request) {
       success: true,
       message: 'Your link request has been submitted and is pending staff approval.',
       requestId: result.requestId,
-      studentName: result.studentName,
-      className: result.className,
     });
   } catch {
     return Response.json(

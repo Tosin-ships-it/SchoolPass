@@ -11,8 +11,8 @@ import {
   validatePasswordStrengthAsync,
 } from './crypto';
 import {
-  checkIpRateLimit,
-  recordIpFailedAttempt,
+  checkPersistentIpRateLimit,
+  recordPersistentIpFailedAttempt,
 } from './rateLimit';
 import {
   findParentByEmail,
@@ -48,6 +48,7 @@ import {
   getAllParentStudentLinks,
   removeParentStudentLink,
   registerIntendingStudent,
+  updateIntendingStudent,
   getIntendingStudents,
   DEFAULT_SCHOOL_CLASSES,
   getConfiguredClasses,
@@ -421,8 +422,6 @@ export async function registerParent(params: {
         success: boolean;
         error?: string;
         requestId?: string;
-        studentName?: string;
-        className?: string;
       }
     | undefined = undefined;
 
@@ -578,7 +577,7 @@ export async function loginParent(
   const trimmedPassword = passwordInput.trim();
 
   
-  const rateCheck = checkIpRateLimit(ip, 'parent_auth');
+  const rateCheck = await checkPersistentIpRateLimit(ip, 'parent_auth');
   if (!rateCheck.allowed) {
     return {
       success: false,
@@ -589,7 +588,7 @@ export async function loginParent(
 
   const parent = await findParentByEmail(email);
   if (!parent) {
-    recordIpFailedAttempt(ip, 'parent_auth');
+    await recordPersistentIpFailedAttempt(ip, 'parent_auth');
     logEvent({
       level: 'warn',
       event: 'parent_login_failed',
@@ -615,7 +614,7 @@ export async function loginParent(
   }
 
   if (!passwordValid) {
-    recordIpFailedAttempt(ip, 'parent_auth');
+    await recordPersistentIpFailedAttempt(ip, 'parent_auth');
     logEvent({
       level: 'warn',
       event: 'parent_login_failed',
@@ -707,7 +706,7 @@ export async function loginStaff(
   const email = emailInput.trim().toLowerCase();
   const trimmedPassword = passwordInput.trim();
 
-  const rateCheck = checkIpRateLimit(ip, 'staff_auth');
+  const rateCheck = await checkPersistentIpRateLimit(ip, 'staff_auth');
   if (!rateCheck.allowed) {
     return {
       success: false,
@@ -718,7 +717,7 @@ export async function loginStaff(
 
   const staff = await findStaffByEmail(email);
   if (!staff) {
-    recordIpFailedAttempt(ip, 'staff_auth');
+    await recordPersistentIpFailedAttempt(ip, 'staff_auth');
     logEvent({
       level: 'warn',
       event: 'staff_login_failed',
@@ -743,7 +742,7 @@ export async function loginStaff(
   }
 
   if (!passwordValid) {
-    recordIpFailedAttempt(ip, 'staff_auth');
+    await recordPersistentIpFailedAttempt(ip, 'staff_auth');
     logEvent({
       level: 'warn',
       event: 'staff_login_failed',
@@ -973,8 +972,10 @@ export async function loginUnified(
   const email = emailInput.trim().toLowerCase();
   const trimmedPassword = passwordInput.trim();
 
-  const ipCheck = checkIpRateLimit(ip, UNIFIED_IP_RATE_SCOPE);
-  const accountCheck = checkIpRateLimit(email, UNIFIED_ACCOUNT_RATE_SCOPE);
+  const [ipCheck, accountCheck] = await Promise.all([
+    checkPersistentIpRateLimit(ip, UNIFIED_IP_RATE_SCOPE),
+    checkPersistentIpRateLimit(email, UNIFIED_ACCOUNT_RATE_SCOPE),
+  ]);
   if (!ipCheck.allowed || !accountCheck.allowed) {
     const retryAfterSeconds = Math.max(ipCheck.retryAfterSeconds ?? 0, accountCheck.retryAfterSeconds ?? 0);
     return {
@@ -995,9 +996,11 @@ export async function loginUnified(
   const parentMatched = Boolean(parent) && parentCheck.valid;
   const staffMatched = Boolean(staff) && staffCheck.valid;
 
-  const failGeneric = (): UnifiedLoginResult => {
-    recordIpFailedAttempt(ip, UNIFIED_IP_RATE_SCOPE);
-    recordIpFailedAttempt(email, UNIFIED_ACCOUNT_RATE_SCOPE);
+  const failGeneric = async (): Promise<UnifiedLoginResult> => {
+    await Promise.all([
+      recordPersistentIpFailedAttempt(ip, UNIFIED_IP_RATE_SCOPE),
+      recordPersistentIpFailedAttempt(email, UNIFIED_ACCOUNT_RATE_SCOPE),
+    ]);
 
     if (!parent && !staff) {
       logEvent({ level: 'warn', event: 'parent_login_failed', actorType: 'parent', outcome: 'failure' });
@@ -1024,7 +1027,7 @@ export async function loginUnified(
   };
 
   if (!parentMatched && !staffMatched) {
-    return failGeneric();
+    return await failGeneric();
   }
 
   // Password is valid for at least one account: status checks may now be disclosed.
@@ -1046,7 +1049,7 @@ export async function loginUnified(
   const staffUsable = staffMatched;
 
   if (!parentUsable && !staffUsable) {
-    return parentBlock ?? failGeneric();
+    return parentBlock ?? (await failGeneric());
   }
 
   let chosen: UnifiedPortal;
@@ -1058,7 +1061,7 @@ export async function loginUnified(
   } else {
     chosen = parentUsable ? 'parent' : 'staff';
     if (options.portalChoice && options.portalChoice !== chosen) {
-      return failGeneric();
+      return await failGeneric();
     }
   }
 
@@ -1109,7 +1112,7 @@ export async function loginUnified(
     };
   }
 
-  return failGeneric();
+  return await failGeneric();
 }
 
 /**
@@ -1403,8 +1406,6 @@ export async function submitStudentLinkRequest(
   success: boolean;
   error?: string;
   requestId?: string;
-  studentName?: string;
-  className?: string;
 }> {
   const result = await createStudentLinkRequest(parentId, studentNumber);
 
@@ -1428,7 +1429,11 @@ export async function submitStudentLinkRequest(
     });
   }
 
-  return result;
+  return {
+    success: result.success,
+    error: result.error,
+    requestId: result.requestId,
+  };
 }
 
 /**
@@ -1631,6 +1636,7 @@ export type {
 
 export {
   registerIntendingStudent,
+  updateIntendingStudent,
   getIntendingStudents,
   DEFAULT_SCHOOL_CLASSES,
   getConfiguredClasses,
@@ -1649,6 +1655,10 @@ export {
   checkIpRateLimit,
   recordIpFailedAttempt,
   resetIpRateLimit,
+  checkPersistentIpRateLimit,
+  recordPersistentIpFailedAttempt,
+  resetPersistentRateLimit,
+  checkPersistentActorRateLimit,
   extractClientIp,
   createRateLimitResponse,
   checkActorRateLimit,

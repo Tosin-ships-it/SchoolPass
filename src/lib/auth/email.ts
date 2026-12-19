@@ -101,9 +101,9 @@ interface SendMailOptions {
   subject: string;
   html: string;
   text: string;
-  actorType?: 'parent' | 'staff' | 'admin';
+  actorType?: 'parent' | 'staff' | 'admin' | 'system';
   userId?: string;
-  eventPrefix: 'welcome_email' | 'verification_email' | 'password_reset_email';
+  eventPrefix: 'welcome_email' | 'verification_email' | 'password_reset_email' | 'school_enquiry_email';
   tokenToSanitize?: string;
 }
 
@@ -911,6 +911,83 @@ export function triggerPasswordResetEmail(params: SendPasswordResetEmailParams):
 
   sendPasswordResetEmail(params).catch(() => {
     // Failure handled inside sendPasswordResetEmail
+  });
+}
+
+export interface SendSchoolEnquiryEmailParams {
+  schoolName: string;
+  contactName: string;
+  role: string;
+  email: string;
+  phone: string;
+  studentCount: string;
+  notes?: string;
+}
+
+const SCHOOL_ENQUIRY_RECIPIENT = 'Liasutosin@gmail.com';
+
+function escapeEnquiryHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+/**
+ * Sends a school adoption enquiry notification to the configured SchoolPass inbox.
+ */
+export async function sendSchoolEnquiryEmail(
+  params: SendSchoolEnquiryEmailParams
+): Promise<SendEmailResult> {
+  const safeSchool = escapeEnquiryHtml(params.schoolName);
+  const safeContact = escapeEnquiryHtml(params.contactName);
+  const safeRole = escapeEnquiryHtml(params.role);
+  const safeEmail = escapeEnquiryHtml(params.email);
+  const safePhone = escapeEnquiryHtml(params.phone);
+  const safeStudents = escapeEnquiryHtml(params.studentCount);
+  const safeNotes = params.notes?.trim() ? escapeEnquiryHtml(params.notes.trim()) : 'None provided';
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>New SchoolPass Enquiry</title></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; line-height: 1.6; padding: 24px;">
+  <div style="max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+    <h2 style="margin: 0 0 8px; color: #087e8b;">New SchoolPass School Enquiry</h2>
+    <p style="margin: 0 0 20px; color: #475569; font-size: 14px;">A school representative submitted an adoption enquiry via the For Schools page.</p>
+    <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+      <tr><td style="padding: 8px 0; font-weight: 600; width: 170px; color: #334155;">School Name</td><td style="padding: 8px 0;">${safeSchool}</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600; color: #334155;">Contact Name</td><td style="padding: 8px 0;">${safeContact}</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600; color: #334155;">Role / Title</td><td style="padding: 8px 0;">${safeRole}</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600; color: #334155;">Email</td><td style="padding: 8px 0;">${safeEmail}</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600; color: #334155;">Phone / WhatsApp</td><td style="padding: 8px 0;">${safePhone}</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600; color: #334155;">Approx. Students</td><td style="padding: 8px 0;">${safeStudents}</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600; vertical-align: top; color: #334155;">Notes</td><td style="padding: 8px 0; white-space: pre-wrap;">${safeNotes}</td></tr>
+    </table>
+  </div>
+</body>
+</html>`;
+
+  const text = [
+    'New SchoolPass School Enquiry',
+    '',
+    `School Name: ${params.schoolName}`,
+    `Contact Name: ${params.contactName}`,
+    `Role / Title: ${params.role}`,
+    `Email: ${params.email}`,
+    `Phone / WhatsApp: ${params.phone}`,
+    `Approx. Students: ${params.studentCount}`,
+    `Notes: ${params.notes?.trim() || 'None provided'}`,
+  ].join('\n');
+
+  return dispatchEmail({
+    to: SCHOOL_ENQUIRY_RECIPIENT,
+    subject: `SchoolPass Enquiry: ${params.schoolName}`,
+    html,
+    text,
+    actorType: 'system',
+    eventPrefix: 'school_enquiry_email',
   });
 }
 

@@ -37,9 +37,13 @@ describe('SchoolPass Admin & Staff Navigation Bar & Account Dropdown', () => {
       !navSource.includes('/arrival-code'),
       'StaffNav must not include Gate Arrival Codes as a separate navigation link'
     );
+    const destinationsSlice = navSource.slice(
+      navSource.indexOf('export function getStaffNavDestinations'),
+      navSource.indexOf('export function StaffNav(')
+    );
     assert.ok(
-      !navSource.includes('/settings'),
-      'StaffNav must not expose Settings outside the avatar dropdown'
+      !destinationsSlice.includes('/settings'),
+      'StaffNav primary destinations must not expose Settings outside the account menu'
     );
   });
 

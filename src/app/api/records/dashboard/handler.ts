@@ -99,9 +99,9 @@ export async function handleGetParentDashboard(
     ]);
     let requests = initialRequests;
 
-    // Resiliency: If parent has no active links and no requests, check if an intending student
+    // Resiliency: If a verified parent has no active links and no requests, check if an intending student
     // was registered with their guardian email and initialize the pending link request
-    if (activeLinks.length === 0 && requests.length === 0 && session.user?.email) {
+    if (session.isEmailVerified && activeLinks.length === 0 && requests.length === 0 && session.user?.email) {
       try {
         if (prisma.intendingStudent) {
           const normalizedEmail = session.user.email.trim().toLowerCase();

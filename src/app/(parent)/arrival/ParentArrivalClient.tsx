@@ -71,6 +71,31 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
 
     async function checkStatus() {
       try {
+        if (selectedStudentId === 'ALL' && students.length > 1) {
+          const responses = await Promise.all(
+            students.map((s) =>
+              fetch(`/api/arrival/status?studentId=${encodeURIComponent(s.id)}`)
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null)
+            )
+          );
+          if (!isMounted) return;
+          const valid = responses.filter((d) => d && d.success);
+          const allConfirmed =
+            valid.length === students.length &&
+            valid.every((d) => Boolean(d.confirmed && d.arrival));
+          if (allConfirmed && valid[0]?.arrival) {
+            setConfirmationSuccess({
+              message: `All ${students.length} wards are already confirmed today.`,
+              isAlreadyConfirmed: true,
+              timeFormatted: valid[0].arrival.timeFormatted,
+              method: valid[0].arrival.method === 'QR' ? 'Gate QR Code' : 'Manual Gate Code',
+              studentName: `All ${students.length} Wards`,
+            });
+          }
+          return;
+        }
+
         const res = await fetch(`/api/arrival/status?studentId=${encodeURIComponent(selectedStudentId)}`);
         const data = await res.json();
         if (isMounted && data.success) {
@@ -96,7 +121,7 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
     return () => {
       isMounted = false;
     };
-  }, [selectedStudentId, selectedStudent?.name]);
+  }, [selectedStudentId, selectedStudent?.name, students]);
 
   // 2. Camera scanner lifecycle
   const stopCamera = () => {
@@ -196,14 +221,23 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
     setError(null);
 
     try {
+      const isBatch = selectedStudentId === 'ALL' && students.length > 1;
       const res = await fetch('/api/arrival/confirm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentId: selectedStudentId,
-          code: cleanCode,
-          method: arrivalMethod,
-        }),
+        body: JSON.stringify(
+          isBatch
+            ? {
+                studentIds: students.map((s) => s.id),
+                code: cleanCode,
+                method: arrivalMethod,
+              }
+            : {
+                studentId: selectedStudentId,
+                code: cleanCode,
+                method: arrivalMethod,
+              }
+        ),
       });
 
       const data = await res.json();
@@ -225,7 +259,7 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
         isAlreadyConfirmed: Boolean(data.isAlreadyConfirmed),
         timeFormatted: recordedTime,
         method: arrivalMethod === 'QR' ? 'Gate QR Code' : 'Manual Gate Code',
-        studentName: selectedStudent?.name || 'Child',
+        studentName: isBatch ? `All ${students.length} Wards` : selectedStudent?.name || 'Child',
       });
       setManualCode('');
       setViewMode('IDLE');
@@ -332,6 +366,31 @@ function ArrivalContent({ students }: ParentArrivalClientProps) {
             Select Child Arriving:
           </label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedStudentId('ALL');
+                stopCamera();
+              }}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '6px',
+                border:
+                  selectedStudentId === 'ALL'
+                    ? '2px solid var(--color-roles-primary, #0284c7)'
+                    : '1px solid #cbd5e1',
+                backgroundColor: selectedStudentId === 'ALL' ? '#f0f9ff' : '#ffffff',
+                color: selectedStudentId === 'ALL' ? '#0369a1' : '#334155',
+                fontWeight: selectedStudentId === 'ALL' ? 700 : 500,
+                fontSize: '13px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <span>All {students.length} Wards (At Once)</span>
+            </button>
             {students.map((st) => {
               const isSelected = st.id === selectedStudentId;
               return (

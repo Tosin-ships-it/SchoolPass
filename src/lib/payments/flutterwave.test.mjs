@@ -10,7 +10,7 @@ import {
   MIN_ONLINE_PAYMENT_AMOUNT_NGN,
 } from './flutterwave.ts';
 import { initiateOnlinePayment } from './api/initiate.ts';
-import { verifyPaymentTransaction } from './api/verify.ts';
+import { verifyPaymentTransaction, handleVerifyPaymentRequest } from './api/verify.ts';
 import { handleFlutterwaveWebhook } from './api/webhook.ts';
 
 const FIXED_DATE = new Date('2026-10-15T10:00:00.000Z');
@@ -184,6 +184,7 @@ describe('SchoolPass Phase 4: Online payment initiation & authorization', () => 
     sessionId: 'session_parent_01',
     userId: 'cparent_001',
     role: 'parent',
+    isEmailVerified: true,
     user: { id: 'cparent_001', name: 'Fatima Bello', email: 'fatima@example.com' },
   };
 
@@ -253,6 +254,15 @@ describe('SchoolPass Phase 4: Online payment initiation & authorization', () => 
     );
     assert.equal(res.success, false);
     assert.equal(res.code, 'UNAUTHORIZED');
+  });
+
+  it('blocks unverified parent accounts from initiating payments', async () => {
+    const res = await initiateOnlinePayment(
+      { studentId: 'cstudent_active', amount: '10000' },
+      { session: { ...parentSession, isEmailVerified: false } }
+    );
+    assert.equal(res.success, false);
+    assert.equal(res.code, 'FORBIDDEN');
   });
 
   it('blocks staff and admin from initiating parent online checkout', async () => {
@@ -740,5 +750,396 @@ describe('SchoolPass Phase 4: Webhook handler & security', () => {
     assert.equal(body.alreadyProcessed, false);
     assert.equal(passedTxId, 888);
     assert.equal(passedRef, 'SP-PAY-WEBHOOK-001');
+  });
+});
+
+describe('SchoolPass P0-2: Payment Verification Hardening', () => {
+  const parentA = {
+    sessionId: 'sess_parent_a',
+    userId: 'cparent_a',
+    role: 'parent',
+    isEmailVerified: true,
+    user: { id: 'cparent_a', name: 'Parent A', email: 'a@example.com' },
+  };
+
+  const parentB = {
+    sessionId: 'sess_parent_b',
+    userId: 'cparent_b',
+    role: 'parent',
+    isEmailVerified: true,
+    user: { id: 'cparent_b', name: 'Parent B', email: 'b@example.com' },
+  };
+
+  const adminSession = {
+    sessionId: 'sess_admin_1',
+    userId: 'cadmin_1',
+    role: 'admin',
+    isEmailVerified: true,
+    user: { id: 'cadmin_1', name: 'Admin', email: 'admin@school.ng' },
+  };
+
+  const teachingStaffSession = {
+    sessionId: 'sess_staff_1',
+    userId: 'cstaff_1',
+    role: 'staff',
+    isEmailVerified: true,
+    user: { id: 'cstaff_1', name: 'Teacher', email: 'teacher@school.ng' },
+  };
+
+  function makeVerifyRequest(body) {
+    return new Request('http://localhost/api/payments/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  function makeVerifyPrisma(paymentRecord, onUpdate) {
+    return {
+      payment: {
+        findUnique: async ({ where }) =>
+          where?.internalReference === paymentRecord?.internalReference ? paymentRecord : null,
+        updateMany: async (args) => {
+          if (onUpdate) onUpdate(args);
+          if (args.where.status === paymentRecord.status) {
+            paymentRecord.status = args.data.status;
+            return { count: 1 };
+          }
+          return { count: 0 };
+        },
+      },
+      schoolSetting: {
+        findUnique: async () => null,
+      },
+    };
+  }
+
+  it('rejects unauthenticated callers on POST /api/payments/verify with 401', async () => {
+    const res = await handleVerifyPaymentRequest(
+      makeVerifyRequest({ transactionId: '12345', tx_ref: 'SP-PAY-1' }),
+      { session: null }
+    );
+    assert.equal(res.status, 401);
+  });
+
+  it('rejects general teaching staff (non-front-desk) with 403', async () => {
+    const res = await handleVerifyPaymentRequest(
+      makeVerifyRequest({ transactionId: '12345', tx_ref: 'SP-PAY-1' }),
+      {
+        session: teachingStaffSession,
+        checkFrontDeskFn: async () => ({ authorized: false }),
+      }
+    );
+    assert.equal(res.status, 403);
+  });
+
+  it('rejects non-numeric transactionId (e.g. txRef passed as transactionId) via Zod with 400', async () => {
+    const res = await handleVerifyPaymentRequest(
+      makeVerifyRequest({ transactionId: 'SP-PAY-20261015-ABCD1234', tx_ref: 'SP-PAY-20261015-ABCD1234' }),
+      { session: parentA }
+    );
+    assert.equal(res.status, 400);
+  });
+
+  it('blocks a parent from verifying another parent payment (403) before calling Flutterwave', async () => {
+    let gatewayCalled = false;
+    const payment = {
+      id: 'pay_owned_by_a',
+      amount: new Prisma.Decimal('25000.00'),
+      internalReference: 'SP-PAY-OWN-A',
+      status: PaymentStatus.PENDING,
+      studentId: 'student_1',
+      parentId: 'cparent_a',
+    };
+
+    const res = await handleVerifyPaymentRequest(
+      makeVerifyRequest({ transactionId: '999001', tx_ref: 'SP-PAY-OWN-A' }),
+      {
+        session: parentB,
+        prismaClient: makeVerifyPrisma(payment),
+        checkParentAuthFn: async () => true,
+        verifyCaller: async () => {
+          gatewayCalled = true;
+          return { status: 'error', message: 'should not be called' };
+        },
+      }
+    );
+
+    assert.equal(res.status, 403);
+    assert.equal(gatewayCalled, false);
+  });
+
+  it('allows owning parent with active link and admin to verify successfully', async () => {
+    const payment = {
+      id: 'pay_own_ok',
+      amount: new Prisma.Decimal('25000.00'),
+      internalReference: 'SP-PAY-OWN-OK',
+      status: PaymentStatus.PENDING,
+      studentId: 'student_1',
+      parentId: 'cparent_a',
+    };
+
+    const resParent = await handleVerifyPaymentRequest(
+      makeVerifyRequest({ transactionId: '999002', tx_ref: 'SP-PAY-OWN-OK' }),
+      {
+        session: parentA,
+        prismaClient: makeVerifyPrisma(payment),
+        checkParentAuthFn: async () => true,
+        verifyCaller: async () => ({
+          status: 'success',
+          data: {
+            id: 999002,
+            tx_ref: 'SP-PAY-OWN-OK',
+            amount: 25000,
+            currency: 'NGN',
+            status: 'successful',
+          },
+        }),
+      }
+    );
+    assert.equal(resParent.status, 200);
+    assert.equal(payment.status, PaymentStatus.SUCCESSFUL);
+
+    const resAdmin = await handleVerifyPaymentRequest(
+      makeVerifyRequest({ transactionId: '999002', tx_ref: 'SP-PAY-OWN-OK' }),
+      {
+        session: adminSession,
+        prismaClient: makeVerifyPrisma(payment),
+        verifyCaller: async () => ({
+          status: 'success',
+          data: {
+            id: 999002,
+            tx_ref: 'SP-PAY-OWN-OK',
+            amount: 25000,
+            currency: 'NGN',
+            status: 'successful',
+          },
+        }),
+      }
+    );
+    assert.equal(resAdmin.status, 200);
+    const adminBody = await resAdmin.json();
+    assert.equal(adminBody.alreadyProcessed, true);
+  });
+
+  it('keeps payment PENDING when gateway returns pending so a later webhook can complete it', async () => {
+    const payment = {
+      id: 'pay_pend_01',
+      amount: new Prisma.Decimal('25000.00'),
+      internalReference: 'SP-PAY-PEND-01',
+      status: PaymentStatus.PENDING,
+      studentId: 'student_1',
+      parentId: 'cparent_a',
+    };
+
+    const prisma = makeVerifyPrisma(payment);
+    const pendingRes = await verifyPaymentTransaction(999003, 'SP-PAY-PEND-01', {
+      prismaClient: prisma,
+      verifyCaller: async () => ({
+        status: 'success',
+        data: {
+          id: 999003,
+          tx_ref: 'SP-PAY-PEND-01',
+          amount: 25000,
+          currency: 'NGN',
+          status: 'pending',
+        },
+      }),
+    });
+
+    assert.equal(pendingRes.success, false);
+    assert.equal(pendingRes.code, 'TRANSACTION_PENDING');
+    assert.equal(pendingRes.status, PaymentStatus.PENDING);
+    assert.equal(payment.status, PaymentStatus.PENDING);
+
+    const webhookRes = await verifyPaymentTransaction(999003, 'SP-PAY-PEND-01', {
+      prismaClient: prisma,
+      verifyCaller: async () => ({
+        status: 'success',
+        data: {
+          id: 999003,
+          tx_ref: 'SP-PAY-PEND-01',
+          amount: 25000,
+          currency: 'NGN',
+          status: 'successful',
+        },
+      }),
+    });
+
+    assert.equal(webhookRes.success, true);
+    assert.equal(payment.status, PaymentStatus.SUCCESSFUL);
+  });
+
+  it('rejects non-finite amounts and overpayments when allowOverpayment is disabled', async () => {
+    const paymentNaN = {
+      id: 'pay_nan_01',
+      amount: new Prisma.Decimal('25000.00'),
+      internalReference: 'SP-PAY-NAN-01',
+      status: PaymentStatus.PENDING,
+      studentId: 'student_1',
+      parentId: 'cparent_a',
+    };
+
+    const nanRes = await verifyPaymentTransaction(999004, 'SP-PAY-NAN-01', {
+      prismaClient: makeVerifyPrisma(paymentNaN),
+      verifyCaller: async () => ({
+        status: 'success',
+        data: {
+          id: 999004,
+          tx_ref: 'SP-PAY-NAN-01',
+          amount: Number.NaN,
+          currency: 'NGN',
+          status: 'successful',
+        },
+      }),
+    });
+    assert.equal(nanRes.success, false);
+    assert.equal(nanRes.code, 'AMOUNT_MISMATCH');
+    assert.equal(paymentNaN.status, PaymentStatus.FAILED);
+
+    const paymentOver = {
+      id: 'pay_over_01',
+      amount: new Prisma.Decimal('25000.00'),
+      internalReference: 'SP-PAY-OVER-01',
+      status: PaymentStatus.PENDING,
+      studentId: 'student_1',
+      parentId: 'cparent_a',
+    };
+
+    const overRes = await verifyPaymentTransaction(999005, 'SP-PAY-OVER-01', {
+      prismaClient: makeVerifyPrisma(paymentOver),
+      allowOverpayment: false,
+      verifyCaller: async () => ({
+        status: 'success',
+        data: {
+          id: 999005,
+          tx_ref: 'SP-PAY-OVER-01',
+          amount: 30000,
+          currency: 'NGN',
+          status: 'successful',
+        },
+      }),
+    });
+    assert.equal(overRes.success, false);
+    assert.equal(overRes.code, 'AMOUNT_MISMATCH');
+    assert.equal(paymentOver.status, PaymentStatus.FAILED);
+  });
+
+  it('blocks FLWSECK_TEST- secret keys when NODE_ENV is production', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    let fetchCalled = false;
+    try {
+      process.env.NODE_ENV = 'production';
+
+      const initRes = await callFlutterwaveInitiatePayment(
+        {
+          tx_ref: 'SP-PAY-TESTKEY-01',
+          amount: '15000.00',
+          redirect_url: 'https://schoolpass.ng/pay/verify',
+          customer: { email: 'parent@example.com', name: 'Parent' },
+        },
+        {
+          secretKey: 'FLWSECK_TEST-abc123',
+          fetchImpl: async () => {
+            fetchCalled = true;
+            throw new Error('fetch should not be called');
+          },
+        }
+      );
+      assert.equal(initRes.status, 'error');
+      assert.match(initRes.message, /test secret keys cannot be used in production/i);
+
+      const verifyRes = await callFlutterwaveVerifyTransaction(12345, {
+        secretKey: 'FLWSECK_TEST-abc123',
+        fetchImpl: async () => {
+          fetchCalled = true;
+          throw new Error('fetch should not be called');
+        },
+      });
+      assert.equal(verifyRes.status, 'error');
+      assert.match(verifyRes.message, /test secret keys cannot be used in production/i);
+      assert.equal(fetchCalled, false);
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  it('requires NEXT_PUBLIC_APP_URL in production and rejects off-origin redirectUrl', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+
+    const mockPrisma = {
+      student: {
+        findUnique: async () => ({
+          id: 'student_1',
+          name: 'Student One',
+          studentNumber: 'SP-2026-0001',
+          leftAt: null,
+        }),
+      },
+      payment: {
+        findFirst: async () => null,
+        create: async ({ data }) => ({ id: 'pay_created', ...data }),
+      },
+    };
+
+    try {
+      process.env.NODE_ENV = 'production';
+      delete process.env.NEXT_PUBLIC_APP_URL;
+
+      const missingUrlRes = await initiateOnlinePayment(
+        { studentId: 'student_1', amount: '15000' },
+        {
+          session: parentA,
+          prismaClient: mockPrisma,
+          checkAuthorization: async () => true,
+          validateAmount: async () => ({ valid: true }),
+        }
+      );
+      assert.equal(missingUrlRes.success, false);
+      assert.equal(missingUrlRes.code, 'CONFIGURATION_ERROR');
+
+      process.env.NEXT_PUBLIC_APP_URL = 'https://portal.schoolpass.ng';
+      const offOriginRes = await initiateOnlinePayment(
+        {
+          studentId: 'student_1',
+          amount: '15000',
+          redirectUrl: 'https://evil.example/phish',
+        },
+        {
+          session: parentA,
+          prismaClient: mockPrisma,
+          checkAuthorization: async () => true,
+          validateAmount: async () => ({ valid: true }),
+        }
+      );
+      assert.equal(offOriginRes.success, false);
+      assert.equal(offOriginRes.code, 'INVALID_REDIRECT_URL');
+
+      let capturedRedirect = '';
+      const validOriginRes = await initiateOnlinePayment(
+        {
+          studentId: 'student_1',
+          amount: '15000',
+          redirectUrl: 'https://portal.schoolpass.ng/pay/verify?custom=1',
+        },
+        {
+          session: parentA,
+          prismaClient: mockPrisma,
+          checkAuthorization: async () => true,
+          validateAmount: async () => ({ valid: true }),
+          initiateCaller: async (payload) => {
+            capturedRedirect = payload.redirect_url;
+            return { status: 'success', data: { link: 'https://checkout.flutterwave.com/pay/xyz' } };
+          },
+        }
+      );
+      assert.equal(validOriginRes.success, true);
+      assert.equal(capturedRedirect, 'https://portal.schoolpass.ng/pay/verify?custom=1');
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+      if (prevAppUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = prevAppUrl;
+    }
   });
 });

@@ -2,11 +2,165 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { prisma } from '@/lib/db';
 import { logEvent } from '@/lib/logging';
+import {
+  checkPersistentIpRateLimit,
+  recordPersistentIpFailedAttempt,
+  resetPersistentRateLimit,
+} from '@/lib/auth/rateLimit';
 import { generateQrSvg } from './qr';
 
 export const LAGOS_TIMEZONE = 'Africa/Lagos';
 export const ARRIVAL_WINDOW_START_MINUTES = 6 * 60 + 30; // 06:30 AM
 export const ARRIVAL_WINDOW_END_MINUTES = 10 * 60;       // 10:00 AM
+
+export interface ArrivalScheduleHoliday {
+  startDate: string; // YYYY-MM-DD
+  endDate: string;   // YYYY-MM-DD
+}
+
+export interface ArrivalScheduleSettings {
+  arrivalWindowStart: string; // HH:MM
+  arrivalWindowEnd: string;   // HH:MM
+  operatingDays: string[];    // ['MON', 'TUE', ...]
+  schoolHolidays: ArrivalScheduleHoliday[];
+}
+
+export const DEFAULT_ARRIVAL_SCHEDULE_SETTINGS: ArrivalScheduleSettings = {
+  arrivalWindowStart: '06:30',
+  arrivalWindowEnd: '10:00',
+  operatingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+  schoolHolidays: [],
+};
+
+const WEEKDAY_MAP: Record<string, string> = {
+  Mon: 'MON',
+  Tue: 'TUE',
+  Wed: 'WED',
+  Thu: 'THU',
+  Fri: 'FRI',
+  Sat: 'SAT',
+  Sun: 'SUN',
+};
+
+function parseTimeToMinutes(hhmm: string, fallbackMinutes: number): number {
+  const match = hhmm.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  if (!match) return fallbackMinutes;
+  return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+}
+
+function formatTime12Hour(hhmm: string): string {
+  const match = hhmm.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  if (!match) return hhmm;
+  const hour24 = parseInt(match[1], 10);
+  const minute = match[2];
+  const suffix = hour24 >= 12 ? 'PM' : 'AM';
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${minute} ${suffix}`;
+}
+
+export function getLagosDateIso(d: Date = new Date()): string {
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: LAGOS_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const parts = formatter.formatToParts(d);
+  const year = parts.find((p) => p.type === 'year')!.value;
+  const month = parts.find((p) => p.type === 'month')!.value;
+  const day = parts.find((p) => p.type === 'day')!.value;
+  return `${year}-${month}-${day}`;
+}
+
+export function isSchoolDayWithSettings(
+  d: Date,
+  settings: Pick<ArrivalScheduleSettings, 'operatingDays' | 'schoolHolidays'>
+): boolean {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: LAGOS_TIMEZONE,
+    weekday: 'short',
+  });
+  const dayCode = WEEKDAY_MAP[formatter.format(d)] || '';
+  const operatingDays =
+    Array.isArray(settings.operatingDays) && settings.operatingDays.length > 0
+      ? settings.operatingDays
+      : DEFAULT_ARRIVAL_SCHEDULE_SETTINGS.operatingDays;
+
+  if (!operatingDays.includes(dayCode)) {
+    return false;
+  }
+
+  const dateIso = getLagosDateIso(d);
+  const holidays = Array.isArray(settings.schoolHolidays) ? settings.schoolHolidays : [];
+  for (const h of holidays) {
+    if (h?.startDate && h?.endDate && dateIso >= h.startDate && dateIso <= h.endDate) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function isWithinArrivalWindowWithSettings(
+  d: Date,
+  settings: Pick<ArrivalScheduleSettings, 'arrivalWindowStart' | 'arrivalWindowEnd'>
+): boolean {
+  const startMinutes = parseTimeToMinutes(
+    settings.arrivalWindowStart,
+    ARRIVAL_WINDOW_START_MINUTES
+  );
+  const endMinutes = parseTimeToMinutes(settings.arrivalWindowEnd, ARRIVAL_WINDOW_END_MINUTES);
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: LAGOS_TIMEZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const timeStr = formatter.format(d);
+  const [hour, minute] = timeStr.split(':').map(Number);
+  const totalMinutes = hour * 60 + minute;
+
+  return totalMinutes >= startMinutes && totalMinutes <= endMinutes;
+}
+
+export function getArrivalWindowExpiryWithSettings(
+  dateOnly: Date,
+  arrivalWindowEnd: string = DEFAULT_ARRIVAL_SCHEDULE_SETTINGS.arrivalWindowEnd
+): Date {
+  const endMinutes = parseTimeToMinutes(arrivalWindowEnd, ARRIVAL_WINDOW_END_MINUTES);
+  // Africa/Lagos is UTC+1 (60 minutes ahead of UTC)
+  const utcMs = dateOnly.getTime() + (endMinutes - 60) * 60 * 1000;
+  return new Date(utcMs);
+}
+
+export async function loadArrivalScheduleSettings(
+  db: typeof prisma
+): Promise<ArrivalScheduleSettings> {
+  try {
+    const row = await db.schoolSetting?.findUnique?.({
+      where: { key: 'operational_settings' },
+    });
+    if (!row?.value) return DEFAULT_ARRIVAL_SCHEDULE_SETTINGS;
+    const parsed = JSON.parse(row.value) as Partial<ArrivalScheduleSettings>;
+    return {
+      arrivalWindowStart:
+        typeof parsed.arrivalWindowStart === 'string' && parsed.arrivalWindowStart
+          ? parsed.arrivalWindowStart
+          : DEFAULT_ARRIVAL_SCHEDULE_SETTINGS.arrivalWindowStart,
+      arrivalWindowEnd:
+        typeof parsed.arrivalWindowEnd === 'string' && parsed.arrivalWindowEnd
+          ? parsed.arrivalWindowEnd
+          : DEFAULT_ARRIVAL_SCHEDULE_SETTINGS.arrivalWindowEnd,
+      operatingDays:
+        Array.isArray(parsed.operatingDays) && parsed.operatingDays.length > 0
+          ? parsed.operatingDays
+          : DEFAULT_ARRIVAL_SCHEDULE_SETTINGS.operatingDays,
+      schoolHolidays: Array.isArray(parsed.schoolHolidays) ? parsed.schoolHolidays : [],
+    };
+  } catch {
+    return DEFAULT_ARRIVAL_SCHEDULE_SETTINGS;
+  }
+}
 
 // In-memory rate limiting for manual code attempts (5 attempts per parent per 15 minutes)
 const failedAttemptsMap = new Map<string, { count: number; resetAt: number }>();
@@ -151,8 +305,12 @@ export async function getOrCreateDailyArrivalCode(options?: {
 }): Promise<DailyArrivalCodeData> {
   const db = options?.prismaClient ?? prisma;
   const now = options?.now ?? new Date();
+  const schedule = await loadArrivalScheduleSettings(db);
   const dateOnly = getCalendarDateUtc(now);
-  const expiresAt = getArrivalWindowExpiry(dateOnly);
+  const expiresAt = getArrivalWindowExpiryWithSettings(dateOnly, schedule.arrivalWindowEnd);
+  const onSchoolDay = isSchoolDayWithSettings(now, schedule);
+  const inWindow = isWithinArrivalWindowWithSettings(now, schedule);
+  const formattedWindow = `${formatTime12Hour(schedule.arrivalWindowStart)} – ${formatTime12Hour(schedule.arrivalWindowEnd)}`;
 
   // If not regenerating, check for existing code for today
   if (!options?.regenerate) {
@@ -169,10 +327,10 @@ export async function getOrCreateDailyArrivalCode(options?: {
         manualCode: existing.manualCode,
         createdAt: existing.createdAt.toISOString(),
         expiresAt: existing.expiresAt.toISOString(),
-        isSchoolDay: isSchoolDay(now),
-        isWithinArrivalWindow: isWithinArrivalWindow(now),
+        isSchoolDay: onSchoolDay,
+        isWithinArrivalWindow: inWindow,
         formattedDate: formatLagosDate(now),
-        formattedWindow: '6:30 AM – 10:00 AM',
+        formattedWindow,
       };
     }
   }
@@ -218,10 +376,10 @@ export async function getOrCreateDailyArrivalCode(options?: {
     manualCode: codeRecord.manualCode,
     createdAt: codeRecord.createdAt.toISOString(),
     expiresAt: codeRecord.expiresAt.toISOString(),
-    isSchoolDay: isSchoolDay(now),
-    isWithinArrivalWindow: isWithinArrivalWindow(now),
+    isSchoolDay: onSchoolDay,
+    isWithinArrivalWindow: inWindow,
     formattedDate: formatLagosDate(now),
-    formattedWindow: '6:30 AM – 10:00 AM',
+    formattedWindow,
   };
 }
 
@@ -266,16 +424,16 @@ export async function validateArrivalCode(
   const db = options?.prismaClient ?? prisma;
   const now = options?.now ?? new Date();
 
-  // 1. Non-school day rule (PRD §11.9)
-  if (!options?.bypassSchoolDayCheck && !isSchoolDay(now)) {
+  // 1. Non-school day rule (PRD §11.9) & Arrival window rule (PRD §11.2, §11.18)
+  const schedule = await loadArrivalScheduleSettings(db);
+  if (!options?.bypassSchoolDayCheck && !isSchoolDayWithSettings(now, schedule)) {
     return { valid: false, error: 'There is no school today.' };
   }
 
-  // 2. Arrival window rule (PRD §11.2, §11.18)
-  if (!options?.bypassWindowCheck && !isWithinArrivalWindow(now)) {
+  if (!options?.bypassWindowCheck && !isWithinArrivalWindowWithSettings(now, schedule)) {
     return {
       valid: false,
-      error: 'The arrival window is closed for today. Arrival can only be confirmed between 6:30 AM and 10:00 AM.',
+      error: `The arrival window is closed for today. Arrival can only be confirmed between ${formatTime12Hour(schedule.arrivalWindowStart)} and ${formatTime12Hour(schedule.arrivalWindowEnd)}.`,
     };
   }
 
@@ -354,10 +512,12 @@ export async function confirmStudentArrival(params: {
   const now = options?.now ?? new Date();
   const dateOnly = getCalendarDateUtc(now);
 
-  // Rate limit check for parent session
-  const rateLimitKey = `rate_limit:arrival:${parentId}`;
-  const rateLimit = checkRateLimit(rateLimitKey);
-  if (rateLimit.isBlocked) {
+  // Persistent rate limit check for parent session (backed by Prisma RateLimit)
+  const rateLimit = await checkPersistentIpRateLimit(parentId, 'arrival_manual', {
+    prismaClient: db as never,
+    now,
+  });
+  if (!rateLimit.allowed) {
     return {
       success: false,
       status: 429,
@@ -386,7 +546,7 @@ export async function confirmStudentArrival(params: {
     },
   });
 
-  if (!link || link.student.leftAt !== null) {
+  if (!link || Boolean(link.student.leftAt)) {
     logEvent({
       level: 'warn',
       event: 'arrival_auth_failed',
@@ -413,7 +573,10 @@ export async function confirmStudentArrival(params: {
 
   if (!validation.valid) {
     if (method === 'MANUAL_CODE') {
-      recordFailedAttempt(rateLimitKey);
+      await recordPersistentIpFailedAttempt(parentId, 'arrival_manual', {
+        prismaClient: db as never,
+        now,
+      });
     }
     logEvent({
       level: 'warn',
@@ -432,8 +595,10 @@ export async function confirmStudentArrival(params: {
     };
   }
 
-  // Clear rate limits on valid code
-  clearRateLimit(rateLimitKey);
+  // Clear persistent rate limits on valid code
+  await resetPersistentRateLimit(parentId, 'arrival_manual', {
+    prismaClient: db as never,
+  });
 
   // 3. Duplicate Prevention: Check if arrival already confirmed today (PRD §11.12)
   const existingConfirmation = await db.arrivalConfirmation.findUnique({
@@ -574,21 +739,45 @@ export async function getStudentArrivalStatus(
           name: true,
           studentNumber: true,
           className: true,
+          leftAt: true,
         },
       },
     },
   });
 
-  if (!link) {
+  const schedule = await loadArrivalScheduleSettings(db);
+  const onSchoolDay = isSchoolDayWithSettings(now, schedule);
+  const inWindow = isWithinArrivalWindowWithSettings(now, schedule);
+
+  if (!link || Boolean(link.student.leftAt)) {
+    logEvent({
+      level: 'warn',
+      event: 'arrival_status_unauthorized',
+      actorType: 'parent',
+      actorId: parentId,
+      entityType: 'student',
+      entityId: studentId,
+      outcome: 'failure',
+      details: {
+        reason: !link ? 'no_active_link' : 'student_departed',
+      },
+    });
     return {
       success: false,
       status: 403,
       confirmed: false,
-      isSchoolDay: isSchoolDay(now),
-      isWithinArrivalWindow: isWithinArrivalWindow(now),
+      isSchoolDay: onSchoolDay,
+      isWithinArrivalWindow: inWindow,
       error: 'Access denied: You are not authorized to view records for this student.',
     };
   }
+
+  const studentSummary: ArrivalStudentSummary = {
+    id: link.student.id,
+    name: link.student.name,
+    studentNumber: link.student.studentNumber,
+    className: link.student.className,
+  };
 
   const arrival = await db.arrivalConfirmation.findUnique({
     where: {
@@ -598,9 +787,6 @@ export async function getStudentArrivalStatus(
       },
     },
   });
-
-  const onSchoolDay = isSchoolDay(now);
-  const inWindow = isWithinArrivalWindow(now);
 
   if (arrival) {
     const formattedTime = formatLagosTime(new Date(arrival.time));
@@ -616,7 +802,7 @@ export async function getStudentArrivalStatus(
         method: arrival.method,
         status: arrival.status,
       },
-      student: link.student,
+      student: studentSummary,
       isSchoolDay: onSchoolDay,
       isWithinArrivalWindow: inWindow,
     };
@@ -626,7 +812,7 @@ export async function getStudentArrivalStatus(
     success: true,
     status: 200,
     confirmed: false,
-    student: link.student,
+    student: studentSummary,
     isSchoolDay: onSchoolDay,
     isWithinArrivalWindow: inWindow,
   };

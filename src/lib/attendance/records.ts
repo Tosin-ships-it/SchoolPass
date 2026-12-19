@@ -1,6 +1,10 @@
 import 'server-only';
 import { prisma } from '@/lib/db';
 import { logEvent } from '@/lib/logging';
+import {
+  isSchoolDayWithSettings,
+  loadArrivalScheduleSettings,
+} from '@/lib/arrival/checkinService';
 
 const LAGOS_TIMEZONE = 'Africa/Lagos';
 
@@ -12,7 +16,7 @@ export interface AttendanceSheetRow {
   studentNumber: string;
   studentName: string;
   className: string;
-  status: AttendanceMarkStatus | null;
+  status: AttendanceMarkStatus;
   source: AttendanceRecordSource | null;
   parentConfirmedTime: string | null;
   recordedByStaffName: string | null;
@@ -29,7 +33,6 @@ export interface AttendanceSheetResult {
     total: number;
     present: number;
     absent: number;
-    unresolved: number;
   };
 }
 
@@ -144,7 +147,8 @@ function formatUtcDateDisplay(dateUtc: Date): string {
 
 /**
  * Load active students and their attendance status for a single date.
- * Students without an AttendanceRecord remain unresolved (status: null).
+ * Gate arrivals (parent confirmation or staff sign-in) establish PRESENT;
+ * students who have not signed in are ABSENT for the day.
  */
 export async function loadAttendanceSheet(options?: {
   dateIso?: string;
@@ -229,17 +233,25 @@ export async function loadAttendanceSheet(options?: {
 
   let present = 0;
   let absent = 0;
-  let unresolved = 0;
 
   const rows: AttendanceSheetRow[] = students.map(
     (s: { id: string; studentNumber: string; name: string; className: string }) => {
       const rec = recordMap.get(s.id);
       const confirmationTime = confirmationMap.get(s.id);
 
-      const status = rec?.status ?? null;
+      const hasGateConfirmation = Boolean(confirmationTime);
+      const status: AttendanceMarkStatus = hasGateConfirmation
+        ? 'PRESENT'
+        : rec?.status === 'PRESENT'
+          ? 'PRESENT'
+          : 'ABSENT';
+
+      const source: AttendanceRecordSource | null = hasGateConfirmation
+        ? 'PARENT_CONFIRMATION'
+        : rec?.source ?? null;
+
       if (status === 'PRESENT') present += 1;
-      else if (status === 'ABSENT') absent += 1;
-      else unresolved += 1;
+      else absent += 1;
 
       return {
         studentId: s.id,
@@ -247,17 +259,20 @@ export async function loadAttendanceSheet(options?: {
         studentName: s.name,
         className: s.className,
         status,
-        source: rec?.source ?? null,
+        source,
         parentConfirmedTime: confirmationTime ? formatLagosTime(confirmationTime) : null,
         recordedByStaffName: rec?.staffName ?? null,
       };
     }
   );
 
+  const scheduleSettings = await loadArrivalScheduleSettings(db);
+  const isConfiguredSchoolDay = isSchoolDayWithSettings(parsed.dateUtc, scheduleSettings);
+
   return {
     dateIso: parsed.dateIso,
     formattedDate: parsed.formattedDate,
-    isSchoolDay: parsed.isSchoolDay,
+    isSchoolDay: isConfiguredSchoolDay,
     isFutureDate: parsed.isFutureDate,
     classes,
     rows,
@@ -265,7 +280,6 @@ export async function loadAttendanceSheet(options?: {
       total: rows.length,
       present,
       absent,
-      unresolved,
     },
   };
 }
@@ -390,7 +404,7 @@ function optionsOrDb(client?: typeof prisma) {
   return client ?? prisma;
 }
 
-export type ParentAttendanceStatus = 'PRESENT' | 'ABSENT' | 'UNRESOLVED';
+export type ParentAttendanceStatus = 'PRESENT' | 'ABSENT';
 
 export interface ParentAttendanceHistoryRow {
   id: string;
@@ -420,9 +434,9 @@ export interface BuildParentAttendanceHistoryInput {
 }
 
 /**
- * Builds parent-facing attendance history across started terms, filling eligible past
- * weekdays (Mon-Fri up to today in Africa/Lagos) without a record as 'UNRESOLVED'
- * ('Not recorded yet') and excluding weekends and future dates.
+ * Builds parent-facing attendance history across started terms, marking eligible past
+ * weekdays (Mon-Fri up to today in Africa/Lagos) without a sign-in record as 'ABSENT'
+ * and excluding weekends and future dates.
  */
 export function buildParentAttendanceHistory(
   input: BuildParentAttendanceHistoryInput
@@ -483,9 +497,9 @@ export function buildParentAttendanceHistory(
             });
           } else {
             rows.push({
-              id: `unresolved-${dateKey}`,
+              id: `absent-${dateKey}`,
               date: cursor.toISOString(),
-              status: 'UNRESOLVED',
+              status: 'ABSENT',
               time: null,
               source: null,
               sourceLabel: '—',

@@ -52,7 +52,7 @@ function formatNaira(raw: string): string {
 
 const ATTENDANCE_PAGE_SIZE = 10;
 
-type AttendanceStatusFilter = 'ALL' | 'PRESENT' | 'ABSENT' | 'UNRESOLVED';
+type AttendanceStatusFilter = 'ALL' | 'PRESENT' | 'ABSENT';
 
 export function StudentRecordsPanel() {
   const [loading, setLoading] = useState(true);
@@ -168,12 +168,7 @@ export function StudentRecordsPanel() {
     if (!trimmedSearch) return true;
     const dateDisplay = formatAttendanceDate(row.date).toLowerCase();
     const isoDate = row.date.slice(0, 10).toLowerCase();
-    const statusText =
-      row.status === 'PRESENT'
-        ? 'present'
-        : row.status === 'UNRESOLVED'
-        ? 'not recorded yet'
-        : 'absent';
+    const statusText = row.status === 'PRESENT' ? 'present' : 'absent';
     const sourceText = row.sourceLabel.toLowerCase();
     return (
       dateDisplay.includes(trimmedSearch) ||
@@ -571,7 +566,6 @@ export function StudentRecordsPanel() {
                 { value: 'ALL', label: 'All' },
                 { value: 'PRESENT', label: 'Present' },
                 { value: 'ABSENT', label: 'Absent' },
-                { value: 'UNRESOLVED', label: 'Not recorded yet' },
               ] as const
             ).map((opt) => {
               const active = attendanceStatusFilter === opt.value;
@@ -646,12 +640,7 @@ export function StudentRecordsPanel() {
               <tbody>
                 {visibleAttendance.map((row) => {
                   const isPresent = row.status === 'PRESENT';
-                  const isUnresolved = row.status === 'UNRESOLVED';
-                  const statusLabel = isPresent
-                    ? 'Present'
-                    : isUnresolved
-                    ? 'Not recorded yet'
-                    : 'Absent';
+                  const statusLabel = isPresent ? 'Present' : 'Absent';
                   return (
                     <tr
                       key={row.id}
@@ -673,17 +662,8 @@ export function StudentRecordsPanel() {
                             fontWeight: 700,
                             backgroundColor: isPresent
                               ? 'rgba(5, 150, 105, 0.1)'
-                              : isUnresolved
-                              ? 'var(--color-roles-background)'
                               : 'rgba(220, 38, 38, 0.1)',
-                            color: isPresent
-                              ? '#047857'
-                              : isUnresolved
-                              ? 'var(--color-roles-on-surface-variant)'
-                              : '#b91c1c',
-                            border: isUnresolved
-                              ? '1px solid var(--color-roles-outline-variant)'
-                              : 'none',
+                            color: isPresent ? '#047857' : '#b91c1c',
                           }}
                         >
                           {statusLabel}

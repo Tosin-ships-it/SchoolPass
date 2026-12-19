@@ -6,7 +6,19 @@ import {
   saveAcademicCalendarAction,
   saveOperationalSettingsAction,
   type OperationalSettingsConfig,
+  type SchoolHolidayEntry,
+  type WeekdayCode,
 } from './actions';
+
+const WEEKDAY_OPTIONS: { code: WeekdayCode; label: string }[] = [
+  { code: 'MON', label: 'Mon' },
+  { code: 'TUE', label: 'Tue' },
+  { code: 'WED', label: 'Wed' },
+  { code: 'THU', label: 'Thu' },
+  { code: 'FRI', label: 'Fri' },
+  { code: 'SAT', label: 'Sat' },
+  { code: 'SUN', label: 'Sun' },
+];
 
 interface SettingsManagerProps {
   initialCalendar: AcademicCalendarSetting;
@@ -21,6 +33,10 @@ export function SettingsManager({
   const [operational, setOperational] = useState<OperationalSettingsConfig>(
     initialOperationalSettings
   );
+  const [holidayLabel, setHolidayLabel] = useState('');
+  const [holidayStartDate, setHolidayStartDate] = useState('');
+  const [holidayEndDate, setHolidayEndDate] = useState('');
+  const [editingHolidayId, setEditingHolidayId] = useState<string | null>(null);
   const [operationalErrors, setOperationalErrors] = useState<string[]>([]);
   const [operationalSuccess, setOperationalSuccess] = useState<string | null>(null);
   const [isSavingOperational, startOperationalTransition] = useTransition();
@@ -542,7 +558,7 @@ export function SettingsManager({
               margin: '0 0 6px 0',
             }}
           >
-            Front Desk Contact &amp; Operational Settings
+            Contact &amp; Operational Settings
           </h2>
           <p
             style={{
@@ -551,7 +567,7 @@ export function SettingsManager({
               margin: 0,
             }}
           >
-            Configure the Front Desk Officer WhatsApp number for Ask the Office escalations, daily gate arrival window, and parent AI question limits.
+            Manage public support and Front Desk contact channels, gate arrival schedules, operating days, holidays, and AI usage limits.
           </p>
         </div>
 
@@ -590,109 +606,607 @@ export function SettingsManager({
           </div>
         )}
 
+        {/* Row 1: Separate Contact Channels */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
             gap: '16px',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label htmlFor="front-desk-whatsapp" style={{ fontSize: '13px', fontWeight: 600 }}>
-              Front Desk Officer WhatsApp Number
-            </label>
-            <input
-              id="front-desk-whatsapp"
-              type="tel"
-              value={operational.frontDeskWhatsapp}
-              onChange={(e) =>
-                setOperational((prev) => ({ ...prev, frontDeskWhatsapp: e.target.value }))
-              }
-              placeholder="+2348012345678"
-              style={{
-                height: '40px',
-                padding: '0 12px',
-                borderRadius: '6px',
-                border: '1px solid var(--color-roles-outline-color)',
-                backgroundColor: 'var(--color-roles-background)',
-                fontSize: '13.5px',
-              }}
-            />
+          {/* General School Support */}
+          <div
+            style={{
+              padding: '18px 20px',
+              borderRadius: '10px',
+              border: '1px solid var(--color-roles-outline-variant)',
+              backgroundColor: 'var(--color-roles-background)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-roles-on-surface)' }}>
+                General School Support
+              </span>
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  color: 'var(--color-roles-primary)',
+                  backgroundColor: 'var(--color-roles-primary-container)',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                }}
+              >
+                Public website &amp; help
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label htmlFor="support-email" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Support Email Address
+              </label>
+              <input
+                id="support-email"
+                type="email"
+                value={operational.supportEmail}
+                onChange={(e) =>
+                  setOperational((prev) => ({ ...prev, supportEmail: e.target.value }))
+                }
+                placeholder="schoolpass511@gmail.com"
+                style={{
+                  height: '40px',
+                  padding: '0 12px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13.5px',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label htmlFor="support-whatsapp" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Support WhatsApp Number
+              </label>
+              <input
+                id="support-whatsapp"
+                type="tel"
+                value={operational.supportWhatsapp}
+                onChange={(e) =>
+                  setOperational((prev) => ({ ...prev, supportWhatsapp: e.target.value }))
+                }
+                placeholder="+2348012345678"
+                style={{
+                  height: '40px',
+                  padding: '0 12px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13.5px',
+                }}
+              />
+            </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label htmlFor="arrival-window-start" style={{ fontSize: '13px', fontWeight: 600 }}>
-              Gate Arrival Window Start
-            </label>
-            <input
-              id="arrival-window-start"
-              type="time"
-              value={operational.arrivalWindowStart}
-              onChange={(e) =>
-                setOperational((prev) => ({ ...prev, arrivalWindowStart: e.target.value }))
-              }
-              style={{
-                height: '40px',
-                padding: '0 12px',
-                borderRadius: '6px',
-                border: '1px solid var(--color-roles-outline-color)',
-                backgroundColor: 'var(--color-roles-background)',
-                fontSize: '13.5px',
-              }}
-            />
-          </div>
+          {/* Front Desk */}
+          <div
+            style={{
+              padding: '18px 20px',
+              borderRadius: '10px',
+              border: '1px solid var(--color-roles-outline-variant)',
+              backgroundColor: 'var(--color-roles-background)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-roles-on-surface)' }}>
+                Front Desk Officer
+              </span>
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  color: 'var(--color-roles-on-surface-variant)',
+                  backgroundColor: 'var(--color-roles-surface-variant)',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                }}
+              >
+                Parent Office &amp; escalations
+              </span>
+            </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label htmlFor="arrival-window-end" style={{ fontSize: '13px', fontWeight: 600 }}>
-              Gate Arrival Window End
-            </label>
-            <input
-              id="arrival-window-end"
-              type="time"
-              value={operational.arrivalWindowEnd}
-              onChange={(e) =>
-                setOperational((prev) => ({ ...prev, arrivalWindowEnd: e.target.value }))
-              }
-              style={{
-                height: '40px',
-                padding: '0 12px',
-                borderRadius: '6px',
-                border: '1px solid var(--color-roles-outline-color)',
-                backgroundColor: 'var(--color-roles-background)',
-                fontSize: '13.5px',
-              }}
-            />
-          </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label htmlFor="front-desk-email" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Front Desk Email Address
+              </label>
+              <input
+                id="front-desk-email"
+                type="email"
+                value={operational.frontDeskEmail}
+                onChange={(e) =>
+                  setOperational((prev) => ({ ...prev, frontDeskEmail: e.target.value }))
+                }
+                placeholder="frontdesk@school.ng"
+                style={{
+                  height: '40px',
+                  padding: '0 12px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13.5px',
+                }}
+              />
+            </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label htmlFor="daily-ai-limit" style={{ fontSize: '13px', fontWeight: 600 }}>
-              Daily AI Questions per Parent
-            </label>
-            <input
-              id="daily-ai-limit"
-              type="number"
-              min={1}
-              max={200}
-              value={operational.dailyAiQuestionLimit}
-              onChange={(e) =>
-                setOperational((prev) => ({
-                  ...prev,
-                  dailyAiQuestionLimit: Number(e.target.value) || 20,
-                }))
-              }
-              style={{
-                height: '40px',
-                padding: '0 12px',
-                borderRadius: '6px',
-                border: '1px solid var(--color-roles-outline-color)',
-                backgroundColor: 'var(--color-roles-background)',
-                fontSize: '13.5px',
-              }}
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label htmlFor="front-desk-whatsapp" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Front Desk WhatsApp Number
+              </label>
+              <input
+                id="front-desk-whatsapp"
+                type="tel"
+                value={operational.frontDeskWhatsapp}
+                onChange={(e) =>
+                  setOperational((prev) => ({ ...prev, frontDeskWhatsapp: e.target.value }))
+                }
+                placeholder="+2348012345678"
+                style={{
+                  height: '40px',
+                  padding: '0 12px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13.5px',
+                }}
+              />
+            </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        {/* Row 2: Gate Arrival Schedule & AI Usage Limits */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '16px',
+          }}
+        >
+          {/* Gate Arrival Schedule */}
+          <div
+            style={{
+              padding: '18px 20px',
+              borderRadius: '10px',
+              border: '1px solid var(--color-roles-outline-variant)',
+              backgroundColor: 'var(--color-roles-background)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+          >
+            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-roles-on-surface)' }}>
+              Gate Arrival Schedule
+            </span>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <label htmlFor="arrival-window-start" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                  Window Start
+                </label>
+                <input
+                  id="arrival-window-start"
+                  type="time"
+                  value={operational.arrivalWindowStart}
+                  onChange={(e) =>
+                    setOperational((prev) => ({ ...prev, arrivalWindowStart: e.target.value }))
+                  }
+                  style={{
+                    height: '40px',
+                    padding: '0 12px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--color-roles-outline-color)',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    fontSize: '13.5px',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <label htmlFor="arrival-window-end" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                  Window End
+                </label>
+                <input
+                  id="arrival-window-end"
+                  type="time"
+                  value={operational.arrivalWindowEnd}
+                  onChange={(e) =>
+                    setOperational((prev) => ({ ...prev, arrivalWindowEnd: e.target.value }))
+                  }
+                  style={{
+                    height: '40px',
+                    padding: '0 12px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--color-roles-outline-color)',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    fontSize: '13.5px',
+                  }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Operating School Days
+              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {WEEKDAY_OPTIONS.map((day) => {
+                  const checked = operational.operatingDays.includes(day.code);
+                  return (
+                    <label
+                      key={day.code}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        border: checked
+                          ? '1px solid var(--color-roles-primary)'
+                          : '1px solid var(--color-roles-outline-color)',
+                        backgroundColor: checked
+                          ? 'var(--color-roles-primary-container)'
+                          : 'var(--color-roles-surface)',
+                        color: checked
+                          ? 'var(--color-roles-primary)'
+                          : 'var(--color-roles-on-surface-variant)',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setOperational((prev) => {
+                            const exists = prev.operatingDays.includes(day.code);
+                            const nextDays = exists
+                              ? prev.operatingDays.filter((d) => d !== day.code)
+                              : [...prev.operatingDays, day.code];
+                            return { ...prev, operatingDays: nextDays };
+                          });
+                        }}
+                      />
+                      {day.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Ask the School AI Limits */}
+          <div
+            style={{
+              padding: '18px 20px',
+              borderRadius: '10px',
+              border: '1px solid var(--color-roles-outline-variant)',
+              backgroundColor: 'var(--color-roles-background)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+          >
+            <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-roles-on-surface)' }}>
+              Ask the School AI Limits
+            </span>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label htmlFor="daily-ai-limit" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Daily Questions per Parent
+              </label>
+              <input
+                id="daily-ai-limit"
+                type="number"
+                min={1}
+                max={200}
+                value={operational.dailyAiQuestionLimit}
+                onChange={(e) =>
+                  setOperational((prev) => ({
+                    ...prev,
+                    dailyAiQuestionLimit: Number(e.target.value) || 20,
+                  }))
+                }
+                style={{
+                  height: '40px',
+                  padding: '0 12px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13.5px',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label htmlFor="global-ai-cap" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Global Daily AI Cap
+              </label>
+              <input
+                id="global-ai-cap"
+                type="number"
+                min={0}
+                max={100000}
+                value={operational.globalAiDailyCap}
+                onChange={(e) => {
+                  const parsed = Number(e.target.value);
+                  setOperational((prev) => ({
+                    ...prev,
+                    globalAiDailyCap: Number.isNaN(parsed) ? 0 : Math.max(0, parsed),
+                  }));
+                }}
+                style={{
+                  height: '40px',
+                  padding: '0 12px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13.5px',
+                }}
+              />
+              <span style={{ fontSize: '12px', color: 'var(--color-roles-on-surface-variant)' }}>
+                Shared daily cap across all parents. Set to 0 to temporarily disable Ask the School.
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 3: School Holidays & Non-School Days */}
+        <div
+          style={{
+            padding: '18px 20px',
+            borderRadius: '10px',
+            border: '1px solid var(--color-roles-outline-variant)',
+            backgroundColor: 'var(--color-roles-background)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+          }}
+        >
+          <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-roles-on-surface)' }}>
+            School Holidays &amp; Non-School Dates
+          </span>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '10px',
+              alignItems: 'end',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label htmlFor="holiday-label" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Holiday Name
+              </label>
+              <input
+                id="holiday-label"
+                type="text"
+                value={holidayLabel}
+                onChange={(e) => setHolidayLabel(e.target.value)}
+                placeholder="Mid-Term Break"
+                maxLength={80}
+                style={{
+                  height: '38px',
+                  padding: '0 10px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13px',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label htmlFor="holiday-start" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                Start Date
+              </label>
+              <input
+                id="holiday-start"
+                type="date"
+                value={holidayStartDate}
+                onChange={(e) => setHolidayStartDate(e.target.value)}
+                style={{
+                  height: '38px',
+                  padding: '0 10px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13px',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label htmlFor="holiday-end" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-roles-on-surface-variant)' }}>
+                End Date (optional)
+              </label>
+              <input
+                id="holiday-end"
+                type="date"
+                value={holidayEndDate}
+                onChange={(e) => setHolidayEndDate(e.target.value)}
+                style={{
+                  height: '38px',
+                  padding: '0 10px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  fontSize: '13px',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const label = holidayLabel.trim();
+                  const startDate = holidayStartDate.trim();
+                  const endDate = holidayEndDate.trim() || startDate;
+                  if (!label || !startDate) {
+                    setOperationalErrors(['Enter a holiday name and start date.']);
+                    return;
+                  }
+                  if (startDate > endDate) {
+                    setOperationalErrors(['Holiday start date must be on or before end date.']);
+                    return;
+                  }
+                  setOperationalErrors([]);
+                  const entry: SchoolHolidayEntry = {
+                    id: editingHolidayId ?? `holiday_${Date.now()}`,
+                    label,
+                    startDate,
+                    endDate,
+                  };
+                  setOperational((prev) => ({
+                    ...prev,
+                    schoolHolidays: editingHolidayId
+                      ? prev.schoolHolidays.map((h) => (h.id === editingHolidayId ? entry : h))
+                      : [...prev.schoolHolidays, entry],
+                  }));
+                  setHolidayLabel('');
+                  setHolidayStartDate('');
+                  setHolidayEndDate('');
+                  setEditingHolidayId(null);
+                }}
+                style={{
+                  height: '38px',
+                  padding: '0 14px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-roles-primary)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  color: 'var(--color-roles-primary)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {editingHolidayId ? 'Update Holiday' : 'Add Holiday'}
+              </button>
+              {editingHolidayId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHolidayLabel('');
+                    setHolidayStartDate('');
+                    setHolidayEndDate('');
+                    setEditingHolidayId(null);
+                  }}
+                  style={{
+                    height: '38px',
+                    padding: '0 12px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--color-roles-outline-color)',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </div>
+
+          {operational.schoolHolidays.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' }}>
+              {operational.schoolHolidays.map((holiday) => (
+                <div
+                  key={holiday.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--color-roles-outline-color)',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    fontSize: '13px',
+                  }}
+                >
+                  <span>
+                    <strong>{holiday.label}</strong> &middot;{' '}
+                    {holiday.startDate === holiday.endDate
+                      ? holiday.startDate
+                      : `${holiday.startDate} to ${holiday.endDate}`}
+                  </span>
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingHolidayId(holiday.id);
+                        setHolidayLabel(holiday.label);
+                        setHolidayStartDate(holiday.startDate);
+                        setHolidayEndDate(holiday.endDate);
+                      }}
+                      style={{
+                        border: 'none',
+                        background: 'none',
+                        color: 'var(--color-roles-primary)',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOperational((prev) => ({
+                          ...prev,
+                          schoolHolidays: prev.schoolHolidays.filter((h) => h.id !== holiday.id),
+                        }));
+                        if (editingHolidayId === holiday.id) {
+                          setEditingHolidayId(null);
+                          setHolidayLabel('');
+                          setHolidayStartDate('');
+                          setHolidayEndDate('');
+                        }
+                      }}
+                      style={{
+                        border: 'none',
+                        background: 'none',
+                        color: '#b91c1c',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            paddingTop: '8px',
+            borderTop: '1px solid var(--color-roles-outline-variant)',
+          }}
+        >
           <button
             type="button"
             disabled={isSavingOperational}

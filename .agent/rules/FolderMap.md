@@ -89,7 +89,8 @@ src/
 │   │   │   ├── dashboard/
 │   │   │   ├── details/
 │   │   │   └── link-requests/
-│   │   └── reports/
+│   │   ├── reports/
+│   │   └── school-enquiry/
 │   ├── auth/
 │   │   ├── components/
 │   │   ├── forgot-password/
@@ -97,6 +98,8 @@ src/
 │   │   ├── register/
 │   │   ├── reset-password/
 │   │   └── verify-email/
+│   ├── about/
+│   ├── for-schools/
 │   ├── privacy/
 │   ├── terms/
 │   ├── layout.tsx
@@ -142,7 +145,10 @@ src/
 | `src/app/api/arrival/` | Daily arrival code, confirm, and status routes (`code/`, `confirm/`, `status/`). Thin re-exports. |
 | `src/app/api/payments/` | Payment initiation, verification, webhook, portal, and receipt routes. Thin re-exports. |
 | `src/app/api/reports/` | Wrong answer reports route. |
+| `src/app/api/school-enquiry/` | Public school adoption enquiry submission route. |
 | `src/app/auth/` | Unified sign-in (`/auth?view=login`, served by `login/LoginForm.tsx`; `/auth/staff-login` is only a redirect alias), registration, email verification, and password reset pages. |
+| `src/app/about/` | Public About Us page. |
+| `src/app/for-schools/` | Public For Schools page for school owners and administrators. |
 | `src/app/privacy/` | Public privacy notice page. |
 | `src/app/terms/` | Public terms of use page. |
 | `src/lib/ai/` | Chunking (`chunker.ts`), embeddings, pgvector retrieval, and grounded answer generation. |

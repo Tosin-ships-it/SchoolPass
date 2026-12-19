@@ -302,3 +302,239 @@ export function _clearRateLimitsForTesting(): void {
   actorStore.clear();
 }
 
+export interface PersistentRateLimitOptions {
+  prismaClient?: {
+    $queryRaw?: <T = unknown>(strings: TemplateStringsArray, ...values: unknown[]) => Promise<T>;
+    rateLimit?: {
+      findUnique: (args: { where: { key: string } }) => Promise<{
+        key: string;
+        attempts: number;
+        blockedUntil: Date | null;
+        updatedAt: Date;
+      } | null>;
+      upsert?: (args: {
+        where: { key: string };
+        create: { key: string; attempts: number; blockedUntil: Date | null; updatedAt?: Date };
+        update: { attempts: number; blockedUntil: Date | null; updatedAt?: Date };
+      }) => Promise<{
+        key: string;
+        attempts: number;
+        blockedUntil: Date | null;
+        updatedAt: Date;
+      }>;
+      delete?: (args: { where: { key: string } }) => Promise<unknown>;
+      deleteMany?: (args: { where: { key: string } }) => Promise<unknown>;
+    };
+  };
+  now?: Date;
+}
+
+async function resolveRateLimitClient(options?: PersistentRateLimitOptions) {
+  if (options?.prismaClient) return options.prismaClient;
+  try {
+    const { prisma } = await import('@/lib/db');
+    return prisma as unknown as PersistentRateLimitOptions['prismaClient'];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Persistent, serverless-safe IP/account rate limit check backed by Prisma RateLimit.
+ * Falls back to in-memory ipStore only when no database client is available.
+ */
+export async function checkPersistentIpRateLimit(
+  identifier: string,
+  scope = 'auth',
+  options?: PersistentRateLimitOptions
+): Promise<{ allowed: boolean; retryAfterSeconds?: number; attempts: number }> {
+  const key = `${scope}:${identifier}`;
+  const now = options?.now ?? new Date();
+  const db = await resolveRateLimitClient(options);
+
+  if (!db?.rateLimit) {
+    return checkIpRateLimit(identifier, scope);
+  }
+
+  try {
+    const entry = await db.rateLimit.findUnique({ where: { key } });
+    if (!entry) {
+      return { allowed: true, attempts: 0 };
+    }
+
+    if (entry.blockedUntil && entry.blockedUntil.getTime() > now.getTime()) {
+      const retryAfterSeconds = Math.ceil((entry.blockedUntil.getTime() - now.getTime()) / 1000);
+      return { allowed: false, retryAfterSeconds, attempts: entry.attempts };
+    }
+
+    const isBlockExpired = entry.blockedUntil !== null && entry.blockedUntil.getTime() <= now.getTime();
+    const isWindowExpired =
+      entry.blockedUntil === null && now.getTime() - entry.updatedAt.getTime() > WINDOW_MS;
+
+    if (isBlockExpired || isWindowExpired) {
+      await db.rateLimit.delete?.({ where: { key } }).catch(() => {});
+      return { allowed: true, attempts: 0 };
+    }
+
+    return { allowed: true, attempts: entry.attempts };
+  } catch {
+    return checkIpRateLimit(identifier, scope);
+  }
+}
+
+/**
+ * Persistent, atomic failed-attempt recorder backed by Prisma RateLimit.
+ * Uses a single PostgreSQL INSERT ... ON CONFLICT DO UPDATE statement when $queryRaw is available.
+ */
+export async function recordPersistentIpFailedAttempt(
+  identifier: string,
+  scope = 'auth',
+  options?: PersistentRateLimitOptions
+): Promise<{ blocked: boolean; attempts: number; retryAfterSeconds?: number }> {
+  const key = `${scope}:${identifier}`;
+  const now = options?.now ?? new Date();
+  const windowCutoff = new Date(now.getTime() - WINDOW_MS);
+  const blockUntil = new Date(now.getTime() + BLOCK_DURATION_MS);
+  const db = await resolveRateLimitClient(options);
+
+  if (!db?.rateLimit) {
+    return recordIpFailedAttempt(identifier, scope);
+  }
+
+  try {
+    if (typeof db.$queryRaw === 'function') {
+      const rows = await db.$queryRaw<Array<{ attempts: number; blockedUntil: Date | null }>>`
+        INSERT INTO "rate_limits" ("key", "attempts", "blockedUntil", "updatedAt")
+        VALUES (${key}, 1, NULL, ${now})
+        ON CONFLICT ("key") DO UPDATE SET
+          "attempts" = CASE
+            WHEN ("rate_limits"."blockedUntil" IS NOT NULL AND "rate_limits"."blockedUntil" <= ${now})
+              OR ("rate_limits"."blockedUntil" IS NULL AND "rate_limits"."updatedAt" < ${windowCutoff})
+            THEN 1
+            ELSE "rate_limits"."attempts" + 1
+          END,
+          "blockedUntil" = CASE
+            WHEN (
+              CASE
+                WHEN ("rate_limits"."blockedUntil" IS NOT NULL AND "rate_limits"."blockedUntil" <= ${now})
+                  OR ("rate_limits"."blockedUntil" IS NULL AND "rate_limits"."updatedAt" < ${windowCutoff})
+                THEN 1
+                ELSE "rate_limits"."attempts" + 1
+              END
+            ) >= ${MAX_FAILED_ATTEMPTS}
+            THEN ${blockUntil}
+            ELSE NULL
+          END,
+          "updatedAt" = ${now}
+        RETURNING "attempts", "blockedUntil";
+      `;
+
+      const row = rows[0];
+      const attempts = Number(row?.attempts ?? 1);
+      const blocked = Boolean(row?.blockedUntil && row.blockedUntil.getTime() > now.getTime());
+      return {
+        blocked,
+        attempts,
+        ...(blocked ? { retryAfterSeconds: Math.ceil(BLOCK_DURATION_MS / 1000) } : {}),
+      };
+    }
+
+    if (typeof db.rateLimit.upsert === 'function') {
+      const existing = await db.rateLimit.findUnique({ where: { key } });
+      const isExpired =
+        !existing ||
+        (existing.blockedUntil !== null && existing.blockedUntil.getTime() <= now.getTime()) ||
+        (existing.blockedUntil === null && now.getTime() - existing.updatedAt.getTime() > WINDOW_MS);
+      const attempts = isExpired ? 1 : existing.attempts + 1;
+      const nextBlockedUntil = attempts >= MAX_FAILED_ATTEMPTS ? blockUntil : null;
+
+      await db.rateLimit.upsert({
+        where: { key },
+        create: { key, attempts, blockedUntil: nextBlockedUntil, updatedAt: now },
+        update: { attempts, blockedUntil: nextBlockedUntil, updatedAt: now },
+      });
+
+      const blocked = nextBlockedUntil !== null;
+      return {
+        blocked,
+        attempts,
+        ...(blocked ? { retryAfterSeconds: Math.ceil(BLOCK_DURATION_MS / 1000) } : {}),
+      };
+    }
+
+    return recordIpFailedAttempt(identifier, scope);
+  } catch {
+    return recordIpFailedAttempt(identifier, scope);
+  }
+}
+
+export async function resetPersistentRateLimit(
+  identifier: string,
+  scope = 'auth',
+  options?: PersistentRateLimitOptions
+): Promise<void> {
+  const key = `${scope}:${identifier}`;
+  resetIpRateLimit(identifier, scope);
+  const db = await resolveRateLimitClient(options);
+  if (!db?.rateLimit) return;
+  try {
+    await db.rateLimit.deleteMany?.({ where: { key } });
+  } catch {
+    // Non-blocking cleanup
+  }
+}
+
+/**
+ * Persistent fixed-window rate limit for authenticated actors backed by Prisma RateLimit.
+ */
+export async function checkPersistentActorRateLimit(
+  actorId: string,
+  scope: string,
+  maxRequests = 30,
+  windowMs = 60 * 1000,
+  options?: PersistentRateLimitOptions
+): Promise<{ allowed: boolean; retryAfterSeconds?: number; remaining: number }> {
+  const key = `actor:${scope}:${actorId}`;
+  const now = options?.now ?? new Date();
+  const windowCutoff = new Date(now.getTime() - windowMs);
+  const db = await resolveRateLimitClient(options);
+
+  if (!db?.rateLimit) {
+    return checkActorRateLimit(actorId, scope, maxRequests, windowMs);
+  }
+
+  try {
+    if (typeof db.$queryRaw === 'function') {
+      const rows = await db.$queryRaw<Array<{ attempts: number; updatedAt: Date }>>`
+        INSERT INTO "rate_limits" ("key", "attempts", "blockedUntil", "updatedAt")
+        VALUES (${key}, 1, NULL, ${now})
+        ON CONFLICT ("key") DO UPDATE SET
+          "attempts" = CASE
+            WHEN "rate_limits"."updatedAt" <= ${windowCutoff} THEN 1
+            ELSE "rate_limits"."attempts" + 1
+          END,
+          "updatedAt" = CASE
+            WHEN "rate_limits"."updatedAt" <= ${windowCutoff} THEN ${now}
+            ELSE "rate_limits"."updatedAt"
+          END
+        RETURNING "attempts", "updatedAt";
+      `;
+      const row = rows[0];
+      const count = Number(row?.attempts ?? 1);
+      if (count > maxRequests) {
+        const windowStartMs = row?.updatedAt ? new Date(row.updatedAt).getTime() : now.getTime();
+        const retryAfterSeconds = Math.max(
+          1,
+          Math.ceil((windowStartMs + windowMs - now.getTime()) / 1000)
+        );
+        return { allowed: false, retryAfterSeconds, remaining: 0 };
+      }
+      return { allowed: true, remaining: Math.max(0, maxRequests - count) };
+    }
+
+    return checkActorRateLimit(actorId, scope, maxRequests, windowMs);
+  } catch {
+    return checkActorRateLimit(actorId, scope, maxRequests, windowMs);
+  }
+}
+

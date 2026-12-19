@@ -522,5 +522,147 @@ describe('SchoolPass Daily Arrival Check-in: PRD v6 & Addendum v6.1 Implementati
       assert.strictEqual(status.arrival.method, 'QR');
       assert.ok(status.arrival.timeFormatted);
     });
+
+    it('denies arrival status with 403 for departed students (leftAt set)', async () => {
+      const mockPrisma = createMockArrivalPrisma({
+        parentStudentLinks: [
+          {
+            ...validLink,
+            student: {
+              ...validLink.student,
+              leftAt: new Date('2026-09-01T00:00:00.000Z'),
+            },
+          },
+        ],
+      });
+
+      const status = await getStudentArrivalStatus(studentId, parentId, {
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      assert.strictEqual(status.success, false);
+      assert.strictEqual(status.status, 403);
+      assert.strictEqual(status.confirmed, false);
+    });
+
+    it('respects configured arrivalWindowStart/End, operatingDays, and schoolHolidays from operational_settings', async () => {
+      const configuredSettings = {
+        arrivalWindowStart: '07:00',
+        arrivalWindowEnd: '08:30',
+        operatingDays: ['MON', 'TUE', 'WED', 'THU', 'SAT'],
+        schoolHolidays: [
+          { id: 'h1', label: 'Founders Day', startDate: '2026-11-28', endDate: '2026-11-28' },
+          { id: 'h2', label: 'Break', startDate: '2026-12-01', endDate: '2026-12-03' },
+        ],
+      };
+
+      const basePrisma = createMockArrivalPrisma({ parentStudentLinks: [validLink] });
+      basePrisma.schoolSetting = {
+        findUnique: async ({ where }) =>
+          where?.key === 'operational_settings'
+            ? { key: 'operational_settings', value: JSON.stringify(configuredSettings) }
+            : null,
+      };
+
+      // Friday 2026-11-27 07:30 Lagos is NOT in operatingDays
+      const fridayStatus = await getStudentArrivalStatus(studentId, parentId, {
+        prismaClient: basePrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+      assert.strictEqual(fridayStatus.isSchoolDay, false);
+
+      // Saturday 2026-11-28 is in operatingDays, but is a single-day holiday
+      const holidayStatus = await getStudentArrivalStatus(studentId, parentId, {
+        prismaClient: basePrisma,
+        now: WEEKEND_DAY,
+      });
+      assert.strictEqual(holidayStatus.isSchoolDay, false);
+
+      // Wednesday 2026-12-02 07:30 Lagos is inside the Dec 1-3 holiday range
+      const rangeHolidayStatus = await getStudentArrivalStatus(studentId, parentId, {
+        prismaClient: basePrisma,
+        now: new Date('2026-12-02T06:30:00.000Z'),
+      });
+      assert.strictEqual(rangeHolidayStatus.isSchoolDay, false);
+
+      // Monday 2026-11-30 07:30 Lagos (06:30 UTC) is an operating day & inside 07:00-08:30
+      const mondayOpen = new Date('2026-11-30T06:30:00.000Z');
+      const codeData = await getOrCreateDailyArrivalCode({
+        prismaClient: basePrisma,
+        now: mondayOpen,
+      });
+      assert.strictEqual(codeData.isSchoolDay, true);
+      assert.strictEqual(codeData.isWithinArrivalWindow, true);
+      assert.strictEqual(codeData.formattedWindow, '7:00 AM – 8:30 AM');
+
+      // Monday 2026-11-30 09:00 Lagos (08:00 UTC) is outside configured 07:00-08:30 window
+      const mondayLate = new Date('2026-11-30T08:00:00.000Z');
+      const lateValidation = await validateArrivalCode(codeData.manualCode, 'MANUAL_CODE', {
+        prismaClient: basePrisma,
+        now: mondayLate,
+      });
+      assert.strictEqual(lateValidation.valid, false);
+      assert.match(lateValidation.error, /7:00 AM and 8:30 AM/);
+    });
+
+    it('persists manual arrival code rate limits in Prisma RateLimit across cold starts and clears on success', async () => {
+      const rateLimitStore = new Map();
+      const mockPrisma = createMockArrivalPrisma({ parentStudentLinks: [validLink] });
+      mockPrisma.rateLimit = {
+        findUnique: async ({ where }) => rateLimitStore.get(where.key) ?? null,
+        upsert: async ({ where, create, update }) => {
+          const existing = rateLimitStore.get(where.key);
+          const record = existing
+            ? { ...existing, ...update, key: where.key }
+            : { ...create, key: where.key };
+          rateLimitStore.set(where.key, record);
+          return record;
+        },
+        delete: async ({ where }) => {
+          rateLimitStore.delete(where.key);
+        },
+        deleteMany: async ({ where }) => {
+          rateLimitStore.delete(where.key);
+        },
+      };
+
+      const codeData = await getOrCreateDailyArrivalCode({
+        prismaClient: mockPrisma,
+        now: SCHOOL_DAY_WINDOW_OPEN,
+      });
+
+      for (let i = 0; i < 5; i += 1) {
+        const res = await confirmStudentArrival({
+          parentId,
+          studentId,
+          code: '000000',
+          method: 'MANUAL_CODE',
+          options: { prismaClient: mockPrisma, now: SCHOOL_DAY_WINDOW_OPEN },
+        });
+        assert.strictEqual(res.status, 400);
+      }
+
+      const blockedRes = await confirmStudentArrival({
+        parentId,
+        studentId,
+        code: codeData.manualCode,
+        method: 'MANUAL_CODE',
+        options: { prismaClient: mockPrisma, now: SCHOOL_DAY_WINDOW_OPEN },
+      });
+      assert.strictEqual(blockedRes.status, 429);
+
+      // After 16 minutes, block expires and valid manual code succeeds & clears counter
+      const afterExpiry = new Date(SCHOOL_DAY_WINDOW_OPEN.getTime() + 16 * 60 * 1000);
+      const okRes = await confirmStudentArrival({
+        parentId,
+        studentId,
+        code: codeData.manualCode,
+        method: 'MANUAL_CODE',
+        options: { prismaClient: mockPrisma, now: afterExpiry },
+      });
+      assert.strictEqual(okRes.status, 200);
+      assert.strictEqual(rateLimitStore.size, 0);
+    });
   });
 });

@@ -33,10 +33,31 @@ export function SchoolInfoWorkspace({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div className="sp-info-workspace" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <style>{`
+        @media (max-width: 640px) {
+          .sp-info-workspace {
+            gap: 14px !important;
+          }
+          .sp-info-tablist {
+            width: 100% !important;
+            box-sizing: border-box !important;
+            gap: 4px !important;
+          }
+          .sp-info-tab {
+            flex: 1 1 0 !important;
+            justify-content: center !important;
+            padding: 7px 10px !important;
+            font-size: 12px !important;
+            gap: 6px !important;
+            white-space: nowrap !important;
+          }
+        }
+      `}</style>
       <div
         role="tablist"
         aria-label="School information sections"
+        className="sp-info-tablist"
         style={{
           display: 'inline-flex',
           gap: '8px',
@@ -52,6 +73,7 @@ export function SchoolInfoWorkspace({
           type="button"
           role="tab"
           aria-selected={activeTab === 'info'}
+          className="sp-info-tab"
           onClick={() => handleSelectTab('info')}
           style={{
             padding: '8px 16px',
@@ -74,6 +96,7 @@ export function SchoolInfoWorkspace({
           type="button"
           role="tab"
           aria-selected={activeTab === 'reports'}
+          className="sp-info-tab"
           onClick={() => handleSelectTab('reports')}
           style={{
             display: 'inline-flex',

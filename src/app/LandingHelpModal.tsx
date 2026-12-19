@@ -19,7 +19,7 @@ interface LandingHelpModalProps {
 }
 
 export function LandingHelpModal({
-  whatsappNumber = SUPPORT_CONFIG.WHATSAPP_NUMBER,
+  whatsappNumber,
   schoolEmail = SUPPORT_CONFIG.SCHOOL_EMAIL,
 }: LandingHelpModalProps) {
   const activeEmail = schoolEmail || SUPPORT_CONFIG.SCHOOL_EMAIL;

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { StaffAccountDropdown } from './StaffAccountDropdown';
+import { getInitials } from '@/app/(parent)/components/account';
 
 export interface StaffNavProps {
   staffName: string;
@@ -139,6 +140,40 @@ const ICONS = {
       <line x1="4" y1="22" x2="4" y2="15" />
     </svg>
   ),
+  settings: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  ),
+  staffAccounts: (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  ),
 };
 
 export function getStaffNavDestinations(
@@ -254,12 +289,25 @@ export function StaffNav({
         .sp-staff-nav-mobile-toggle {
           display: none !important;
         }
+        .sp-staff-account-desktop {
+          display: inline-flex;
+        }
         @media (max-width: 900px) {
           .sp-staff-nav-desktop {
             display: none !important;
           }
           .sp-staff-nav-mobile-toggle {
             display: inline-flex !important;
+          }
+          .sp-staff-account-desktop {
+            display: none !important;
+          }
+          .sp-staff-brand-text {
+            font-size: 18px !important;
+            letter-spacing: -0.05em !important;
+          }
+          .sp-staff-role-desktop {
+            display: none !important;
           }
         }
         @keyframes spStaffDrawerFadeIn {
@@ -294,6 +342,7 @@ export function StaffNav({
             aria-label="SchoolPass Staff Portal Dashboard"
           >
             <span
+              className="sp-staff-brand-text"
               style={{
                 fontFamily: 'var(--typography-title-large-fontfamily)',
                 fontSize: 'var(--typography-title-large-fontsize)',
@@ -307,6 +356,7 @@ export function StaffNav({
           </Link>
           <span
             aria-hidden="true"
+            className="sp-staff-role-desktop"
             style={{
               width: '1px',
               height: '16px',
@@ -314,6 +364,7 @@ export function StaffNav({
             }}
           />
           <span
+            className="sp-staff-role-desktop"
             style={{
               fontSize: '11px',
               color: 'var(--color-roles-on-surface-variant)',
@@ -379,14 +430,16 @@ export function StaffNav({
           })}
         </nav>
 
-        {/* RIGHT: Initials Avatar Dropdown & Mobile Hamburger */}
+        {/* RIGHT: Initials Avatar Dropdown (Desktop) & Mobile Hamburger */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-          <StaffAccountDropdown
-            staffName={staffName}
-            staffEmail={staffEmail}
-            roleBadgeText={roleBadgeText}
-            isAdmin={isAdmin}
-          />
+          <div className="sp-staff-account-desktop">
+            <StaffAccountDropdown
+              staffName={staffName}
+              staffEmail={staffEmail}
+              roleBadgeText={roleBadgeText}
+              isAdmin={isAdmin}
+            />
+          </div>
 
           <button
             ref={hamburgerButtonRef}
@@ -461,12 +514,13 @@ export function StaffNav({
               bottom: 0,
               width: '290px',
               maxWidth: '85vw',
-              height: '100vh',
+              height: '100dvh',
               backgroundColor: 'var(--color-roles-surface)',
               zIndex: 9001,
               boxShadow: '4px 0 24px rgba(0, 0, 0, 0.2)',
               display: 'flex',
               flexDirection: 'column',
+              overflow: 'hidden',
               boxSizing: 'border-box',
               animation: 'spStaffDrawerFadeIn 0.2s ease-out',
             }}
@@ -477,12 +531,14 @@ export function StaffNav({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '16px 20px',
+                padding: '14px 18px',
                 borderBottom: '1px solid var(--color-roles-outline-variant)',
+                flexShrink: 0,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span
+                  className="sp-staff-brand-text"
                   style={{
                     fontFamily: 'var(--typography-title-large-fontfamily)',
                     fontSize: 'var(--typography-title-large-fontsize)',
@@ -549,15 +605,33 @@ export function StaffNav({
             <nav
               aria-label="Mobile navigation links"
               style={{
-                padding: '16px 12px',
+                padding: '12px',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '8px',
-                flex: 1,
+                gap: '4px',
+                flex: '1 1 auto',
+                minHeight: 0,
                 overflowY: 'auto',
               }}
             >
-              {destinations.map((item) => {
+              {(isAdmin
+                ? [
+                    ...destinations,
+                    {
+                      label: 'Settings',
+                      href: '/settings',
+                      exact: false,
+                      icon: ICONS.settings,
+                    },
+                    {
+                      label: 'Staff Accounts',
+                      href: '/staff-accounts',
+                      exact: false,
+                      icon: ICONS.staffAccounts,
+                    },
+                  ]
+                : destinations
+              ).map((item) => {
                 const active = isNavActive(item);
                 return (
                   <Link
@@ -569,10 +643,10 @@ export function StaffNav({
                       display: 'flex',
                       alignItems: 'center',
                       gap: '12px',
-                      padding: '12px 16px',
+                      padding: '10px 14px',
                       borderRadius: '8px',
                       textDecoration: 'none',
-                      fontSize: '15px',
+                      fontSize: '14.5px',
                       fontWeight: active ? 700 : 500,
                       color: active
                         ? 'var(--color-roles-primary)'
@@ -600,40 +674,101 @@ export function StaffNav({
               })}
             </nav>
 
-            {/* Drawer Footer with Authenticated User Details */}
+            {/* Drawer Footer with Account Details & Actions (moved from navbar popup on mobile) */}
             <div
               style={{
-                padding: '16px 20px',
+                padding: '14px 16px',
                 borderTop: '1px solid var(--color-roles-outline-variant)',
                 backgroundColor: 'var(--color-roles-surface-variant)',
-                fontSize: '12px',
-                color: 'var(--color-roles-on-surface-variant)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                flexShrink: 0,
               }}
             >
-              <div
-                style={{
-                  fontWeight: 600,
-                  color: 'var(--color-roles-on-surface)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-                title={staffName}
-              >
-                {staffName || roleBadgeText}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div
+                  style={{
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--color-roles-primary)',
+                    color: 'var(--color-roles-on-primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                    fontSize: '13px',
+                    flexShrink: 0,
+                  }}
+                  aria-hidden="true"
+                >
+                  {getInitials(staffName, staffEmail)}
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div
+                    style={{
+                      fontSize: '13.5px',
+                      fontWeight: 700,
+                      color: 'var(--color-roles-on-surface)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={staffName}
+                  >
+                    {staffName || roleBadgeText}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '11.5px',
+                      color: 'var(--color-roles-on-surface-variant)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={staffEmail}
+                  >
+                    {staffEmail}
+                  </div>
+                </div>
               </div>
-              <div
-                style={{
-                  fontSize: '11px',
-                  marginTop: '2px',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-                title={staffEmail}
-              >
-                {staffEmail}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '2px 8px',
+                    borderRadius: '4px',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    color: 'var(--color-roles-primary)',
+                    border: '1px solid var(--color-roles-outline-variant)',
+                  }}
+                >
+                  {roleBadgeText}
+                </span>
               </div>
+
+              <form action="/api/auth/logout" method="POST" style={{ margin: 0, padding: 0 }}>
+                <button
+                  type="submit"
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(220, 38, 38, 0.25)',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    color: 'var(--color-roles-error)',
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                  }}
+                >
+                  Sign Out
+                </button>
+              </form>
             </div>
           </div>
         </>

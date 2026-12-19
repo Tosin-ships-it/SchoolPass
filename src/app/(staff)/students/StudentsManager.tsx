@@ -7,8 +7,18 @@ import {
   registerIntendingStudentAction,
   searchIntendingStudentsAction,
   toggleStaffFrontDeskAction,
+  updateIntendingStudentAction,
   type IntakeErrorCode,
 } from './actions';
+import { updateStaffAccountAccessAction } from '../staff-accounts/actions';
+
+type StaffPermissionRole = 'STAFF' | 'FRONT_DESK' | 'ADMIN';
+
+function getStaffPermissionLabel(role: StaffPermissionRole): string {
+  if (role === 'ADMIN') return 'Admin';
+  if (role === 'FRONT_DESK') return 'Front Desk';
+  return 'Staff';
+}
 import {
   INTAKE_FIELD_NAMES,
   firstIntakeErrorField,
@@ -329,6 +339,22 @@ export function StudentsManager({
   const [fieldErrors, setFieldErrors] = useState<IntakeFieldErrors>({});
   const [focusedField, setFocusedField] = useState<IntakeFieldName | null>(null);
   const [lastRegistered, setLastRegistered] = useState<IntendingStudentRecord | null>(null);
+  const [selectedDirectoryStudent, setSelectedDirectoryStudent] =
+    useState<IntendingStudentRecord | null>(null);
+  const [editingDirectoryStudent, setEditingDirectoryStudent] =
+    useState<IntendingStudentRecord | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    intendedClass: '',
+    sessionYear: '',
+    guardianName: '',
+    guardianPhone: '',
+    guardianEmail: '',
+    notes: '',
+  });
+  const [editFieldErrors, setEditFieldErrors] = useState<IntakeFieldErrors>({});
+  const [editError, setEditError] = useState<string | null>(null);
+  const [prefilledParentLabel, setPrefilledParentLabel] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const [failureModal, setFailureModal] = useState<IntakeFailureState | null>(null);
   const submitButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -536,26 +562,160 @@ export function StudentsManager({
     }
   };
 
-  const handleTogglePermission = (staffId: string, currentStatus: boolean) => {
+  const handleAddAnotherWard = (source: IntendingStudentRecord) => {
+    setFormData({
+      name: '',
+      intendedClass: availableClasses.length === 1 ? availableClasses[0] : '',
+      sessionYear: availableSessions.includes(source.sessionYear)
+        ? source.sessionYear
+        : defaultSessionYear,
+      guardianName: source.guardianName ?? '',
+      guardianPhone: source.guardianPhone ?? '',
+      guardianEmail: source.guardianEmail ?? '',
+      notes: '',
+    });
+    setFieldErrors({});
+    setFeedback(null);
+    submissionIdRef.current = null;
+    setPrefilledParentLabel(
+      source.guardianName || source.guardianEmail || source.guardianPhone || source.studentNumber
+    );
+    setSelectedDirectoryStudent(null);
+    setLastRegistered(null);
+    setCopyStatus('idle');
+    setActiveTab('register');
+  };
+
+  const openEditDirectoryStudent = (student: IntendingStudentRecord) => {
+    setSelectedDirectoryStudent(null);
+    setEditingDirectoryStudent(student);
+    setEditFormData({
+      name: student.name,
+      intendedClass: student.intendedClass,
+      sessionYear: student.sessionYear,
+      guardianName: student.guardianName ?? '',
+      guardianPhone: student.guardianPhone ?? '',
+      guardianEmail: student.guardianEmail ?? '',
+      notes: student.notes ?? '',
+    });
+    setEditFieldErrors({});
+    setEditError(null);
+  };
+
+  const handleEditDirectorySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDirectoryStudent) return;
+
+    const clientErrors = validateIntakeForm(editFormData, {
+      availableClasses,
+      availableSessions,
+    });
+    if (Object.keys(clientErrors).length > 0) {
+      setEditFieldErrors(clientErrors);
+      setEditError('Please correct the highlighted fields and try again.');
+      return;
+    }
+
+    setEditFieldErrors({});
+    setEditError(null);
+    const targetId = editingDirectoryStudent.id;
+
+    startTransition(async () => {
+      try {
+        const res = await updateIntendingStudentAction(targetId, editFormData);
+        if (res.success && res.student) {
+          const updatedStudent = res.student;
+          setStudents((prev) =>
+            prev.map((item) => (item.id === targetId ? updatedStudent : item))
+          );
+          setEditingDirectoryStudent(null);
+          setFeedback({
+            type: 'success',
+            text: `Updated intake record for ${updatedStudent.name} (${updatedStudent.studentNumber}).`,
+          });
+        } else {
+          if (res.fieldErrors) {
+            setEditFieldErrors(normalizeIntakeFieldErrors(res.fieldErrors));
+          }
+          setEditError(res.error || 'Unable to update intake record.');
+        }
+      } catch {
+        setEditError('Unable to update intake record. Please try again.');
+      }
+    });
+  };
+
+  const handleClearPrefilledParent = () => {
+    setFormData({
+      name: '',
+      intendedClass: availableClasses.length === 1 ? availableClasses[0] : '',
+      sessionYear: defaultSessionYear,
+      guardianName: '',
+      guardianPhone: '',
+      guardianEmail: '',
+      notes: '',
+    });
+    setFieldErrors({});
+    setPrefilledParentLabel(null);
+  };
+
+  const handleRevokeFrontDesk = (staffId: string) => {
     setFeedback(null);
     startTransition(async () => {
       try {
-        const res = await toggleStaffFrontDeskAction(staffId, !currentStatus);
+        const res = await toggleStaffFrontDeskAction(staffId, false);
         if (res.success && res.staff) {
           setStaffAccounts((prev) =>
-            prev.map((s) => (s.id === staffId ? { ...s, isFrontDesk: !currentStatus } : s))
+            prev.map((s) => (s.id === staffId ? { ...s, isFrontDesk: false } : s))
           );
           setFeedback({
             type: 'success',
-            text: `Front-desk permission ${!currentStatus ? 'granted' : 'revoked'} for ${res.staff.name}.`,
+            text: `Front-desk permission revoked for ${res.staff.name}.`,
           });
         } else {
-          setFeedback({ type: 'error', text: res.error || 'Failed to update permission.' });
+          setFeedback({ type: 'error', text: res.error || 'Failed to revoke permission.' });
         }
       } catch {
         setFeedback({
           type: 'error',
-          text: 'Failed to update staff permission. Please try again.',
+          text: 'Failed to revoke staff permission. Please try again.',
+        });
+      }
+    });
+  };
+
+  const handleAssignRole = (account: StaffSummary, nextPermissionRole: StaffPermissionRole) => {
+    if (nextPermissionRole === 'STAFF') return;
+    setFeedback(null);
+    const nextRole: 'STAFF' | 'ADMIN' = nextPermissionRole === 'ADMIN' ? 'ADMIN' : 'STAFF';
+    const nextFrontDesk = nextPermissionRole === 'FRONT_DESK';
+
+    startTransition(async () => {
+      try {
+        const res = await updateStaffAccountAccessAction({
+          staffId: account.id,
+          role: nextRole,
+          isFrontDesk: nextFrontDesk,
+        });
+        if (res.success) {
+          setStaffAccounts((prev) =>
+            prev.map((s) =>
+              s.id === account.id
+                ? { ...s, role: nextRole, isFrontDesk: nextFrontDesk }
+                : s
+            )
+          );
+          setFeedback({
+            type: 'success',
+            text: `${account.name} updated to ${getStaffPermissionLabel(nextPermissionRole)}.`,
+          });
+        } else {
+          setFeedback({ type: 'error', text: res.error || 'Failed to update staff role.' });
+        }
+      } catch {
+        setFeedback({
+          type: 'error',
+          text: 'Failed to update staff role. Please try again.',
         });
       }
     });
@@ -600,7 +760,116 @@ export function StudentsManager({
         : 'Close';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div className="sp-stu-manager" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <style>{`
+        .sp-stu-mgr-m-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-stu-manager {
+            gap: 14px !important;
+          }
+          .sp-stu-mgr-d-only {
+            display: none !important;
+          }
+          .sp-stu-mgr-m-only {
+            display: inline !important;
+          }
+          .sp-stu-tabs {
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+          }
+          .sp-stu-tab {
+            padding: 7px 11px !important;
+            font-size: 12.5px !important;
+          }
+          .sp-stu-form-card {
+            padding: 16px 14px !important;
+            gap: 14px !important;
+          }
+          .sp-stu-form-grid {
+            grid-template-columns: 1fr !important;
+            gap: 12px !important;
+          }
+          .sp-stu-submit-row {
+            justify-content: flex-start !important;
+          }
+          .sp-stu-submit-btn {
+            width: 100% !important;
+            justify-content: center !important;
+          }
+          .sp-stu-dir-search-form {
+            gap: 8px !important;
+          }
+          .sp-stu-dir-search-input {
+            min-width: 0 !important;
+            font-size: 13px !important;
+            padding: 9px 12px !important;
+          }
+          .sp-stu-dir-search-btn {
+            padding: 9px 14px !important;
+            font-size: 13px !important;
+            flex-shrink: 0 !important;
+          }
+          .sp-stu-dir-card {
+            padding: 14px !important;
+            gap: 8px !important;
+          }
+          .sp-stu-dir-num {
+            font-size: 15px !important;
+            padding: 3px 8px !important;
+          }
+          .sp-stu-dir-name {
+            font-size: 14.5px !important;
+          }
+          .sp-stu-dir-meta {
+            gap: 6px 14px !important;
+            word-break: break-word !important;
+          }
+          .sp-stu-perm-card {
+            padding: 14px !important;
+            gap: 12px !important;
+          }
+          .sp-stu-perm-title {
+            font-size: 15.5px !important;
+          }
+          .sp-stu-perm-subtitle {
+            font-size: 12.5px !important;
+            line-height: 1.4 !important;
+          }
+          .sp-stu-perm-search {
+            max-width: none !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+            font-size: 13px !important;
+          }
+          .sp-stu-perm-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            padding: 12px !important;
+            gap: 10px !important;
+          }
+          .sp-stu-perm-info {
+            min-width: 0 !important;
+            width: 100% !important;
+            word-break: break-word !important;
+          }
+          .sp-stu-perm-btn {
+            min-width: 132px !important;
+            height: 32px !important;
+            font-size: 12px !important;
+          }
+          .sp-stu-perm-pagination {
+            gap: 8px !important;
+            font-size: 12px !important;
+          }
+          .sp-stu-perm-page-btn {
+            padding: 5px 10px !important;
+            font-size: 11.5px !important;
+          }
+        }
+      `}</style>
       {/* Feedback Banner */}
       {feedback && (
         <div
@@ -632,6 +901,7 @@ export function StudentsManager({
       {/* Navigation Tabs */}
       <nav
         aria-label="Front-desk sections"
+        className="sp-stu-tabs"
         style={{
           display: 'flex',
           gap: '8px',
@@ -641,6 +911,7 @@ export function StudentsManager({
       >
         <button
           type="button"
+          className="sp-stu-tab"
           onClick={() => setActiveTab('register')}
           style={{
             padding: '8px 16px',
@@ -661,11 +932,13 @@ export function StudentsManager({
             transition: 'background-color 0.2s',
           }}
         >
-          Generate Student Number
+          <span className="sp-stu-mgr-d-only">Generate Student Number</span>
+          <span className="sp-stu-mgr-m-only">Generate Number</span>
         </button>
 
         <button
           type="button"
+          className="sp-stu-tab"
           onClick={() => setActiveTab('directory')}
           style={{
             padding: '8px 16px',
@@ -686,12 +959,14 @@ export function StudentsManager({
             transition: 'background-color 0.2s',
           }}
         >
-          Intake Directory ({students.length})
+          <span className="sp-stu-mgr-d-only">Intake Directory ({students.length})</span>
+          <span className="sp-stu-mgr-m-only">Directory ({students.length})</span>
         </button>
 
         {staffRole === 'admin' && (
           <button
             type="button"
+            className="sp-stu-tab"
             onClick={() => setActiveTab('permissions')}
             style={{
               padding: '8px 16px',
@@ -712,7 +987,8 @@ export function StudentsManager({
               transition: 'background-color 0.2s',
             }}
           >
-            Staff Permissions
+            <span className="sp-stu-mgr-d-only">Staff Permissions</span>
+            <span className="sp-stu-mgr-m-only">Permissions</span>
           </button>
         )}
       </nav>
@@ -725,6 +1001,7 @@ export function StudentsManager({
             onSubmit={handleRegisterSubmit}
             noValidate
             aria-busy={isPending}
+            className="sp-stu-form-card"
             style={{
               backgroundColor: 'var(--color-roles-surface-container)',
               borderRadius: '12px',
@@ -752,11 +1029,56 @@ export function StudentsManager({
                   margin: 0,
                 }}
               >
-                Enter the applicant details. The system will atomically generate an official student identifier in format SP-YYYY-NNNN.
+                <span className="sp-stu-mgr-d-only">
+                  Enter the applicant details. The system will atomically generate an official student identifier in format SP-YYYY-NNNN.
+                </span>
+                <span className="sp-stu-mgr-m-only">
+                  Enter applicant details to generate a student number.
+                </span>
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+            {prefilledParentLabel && (
+              <div
+                role="status"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  backgroundColor: 'rgba(8, 126, 139, 0.08)',
+                  border: '1px solid rgba(8, 126, 139, 0.25)',
+                  fontSize: '12.5px',
+                  color: 'var(--color-roles-on-surface)',
+                }}
+              >
+                <span>
+                  Adding another ward for parent/guardian{' '}
+                  <strong>{prefilledParentLabel}</strong>. Parent details are pre-filled.
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearPrefilledParent}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--color-roles-primary)',
+                    fontWeight: 700,
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                    padding: 0,
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Clear parent details
+                </button>
+              </div>
+            )}
+
+            <div className="sp-stu-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
               <div>
                 <label
                   htmlFor="name"
@@ -976,7 +1298,7 @@ export function StudentsManager({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+            <div className="sp-stu-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
               <div>
                 <label
                   htmlFor="guardianName"
@@ -1106,12 +1428,13 @@ export function StudentsManager({
               <FieldError id={fieldErrorId('notes')} message={fieldErrors.notes} />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
+            <div className="sp-stu-submit-row" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
               <button
                 ref={submitButtonRef}
                 type="submit"
                 disabled={isPending}
                 aria-busy={isPending}
+                className="sp-stu-submit-btn"
                 style={{
                   padding: '12px 24px',
                   backgroundColor: 'var(--color-roles-primary)',
@@ -1141,6 +1464,7 @@ export function StudentsManager({
           {/* Search Form */}
           <form
             onSubmit={handleSearch}
+            className="sp-stu-dir-search-form"
             style={{
               display: 'flex',
               gap: '10px',
@@ -1151,6 +1475,7 @@ export function StudentsManager({
               placeholder="Search by student number, name, class, or guardian phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              className="sp-stu-dir-search-input"
               style={{
                 flex: 1,
                 padding: '10px 14px',
@@ -1164,6 +1489,7 @@ export function StudentsManager({
             <button
               type="submit"
               disabled={isPending}
+              className="sp-stu-dir-search-btn"
               style={{
                 padding: '10px 20px',
                 backgroundColor: 'var(--color-roles-primary)',
@@ -1193,119 +1519,272 @@ export function StudentsManager({
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {students.map((student) => (
-                <div
-                  key={student.id}
-                  style={{
-                    backgroundColor: 'var(--color-roles-surface-container)',
-                    border: '1px solid var(--color-roles-outline-variant)',
-                    borderRadius: '10px',
-                    padding: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
-                  }}
-                >
+              {(() => {
+                type ParentGroup = {
+                  key: string;
+                  guardianName: string | null;
+                  guardianPhone: string | null;
+                  guardianEmail: string | null;
+                  wards: IntendingStudentRecord[];
+                };
+                const groups: ParentGroup[] = [];
+                const groupMap = new Map<string, ParentGroup>();
+
+                for (const student of students) {
+                  const emailKey = student.guardianEmail?.trim().toLowerCase();
+                  const phoneKey = student.guardianPhone?.trim().replace(/\s+/g, '');
+                  const nameKey = student.guardianName?.trim().toLowerCase();
+                  const groupKey = emailKey
+                    ? `email:${emailKey}`
+                    : phoneKey
+                    ? `phone:${phoneKey}`
+                    : nameKey
+                    ? `name:${nameKey}`
+                    : `individual:${student.id}`;
+
+                  let group = groupMap.get(groupKey);
+                  if (!group) {
+                    group = {
+                      key: groupKey,
+                      guardianName: student.guardianName || null,
+                      guardianPhone: student.guardianPhone || null,
+                      guardianEmail: student.guardianEmail || null,
+                      wards: [],
+                    };
+                    groupMap.set(groupKey, group);
+                    groups.push(group);
+                  } else {
+                    if (!group.guardianName && student.guardianName) {
+                      group.guardianName = student.guardianName;
+                    }
+                    if (!group.guardianPhone && student.guardianPhone) {
+                      group.guardianPhone = student.guardianPhone;
+                    }
+                    if (!group.guardianEmail && student.guardianEmail) {
+                      group.guardianEmail = student.guardianEmail;
+                    }
+                  }
+                  group.wards.push(student);
+                }
+
+                return groups.map((group) => (
                   <div
+                    key={group.key}
+                    className="sp-stu-dir-card"
                     style={{
+                      backgroundColor: 'var(--color-roles-surface-container)',
+                      border: '1px solid var(--color-roles-outline-variant)',
+                      borderRadius: '10px',
+                      padding: '16px',
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '8px',
+                      flexDirection: 'column',
+                      gap: '12px',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span
-                        style={{
-                          fontFamily: 'monospace',
-                          fontSize: '18px',
-                          fontWeight: 700,
-                          color: 'var(--color-roles-primary)',
-                          backgroundColor: 'var(--color-roles-surface)',
-                          padding: '4px 10px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--color-roles-outline-variant)',
-                        }}
-                      >
-                        {student.studentNumber}
-                      </span>
-                      <strong style={{ fontSize: '16px' }}>{student.name}</strong>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span
-                        style={{
-                          fontSize: 'var(--typography-label-small-fontsize)',
-                          backgroundColor: 'var(--color-roles-surface-container-highest)',
-                          color: 'var(--color-roles-on-surface-variant)',
-                          padding: '4px 8px',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        Class: {student.intendedClass}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 'var(--typography-label-small-fontsize)',
-                          backgroundColor: 'var(--color-roles-surface-container-highest)',
-                          color: 'var(--color-roles-on-surface-variant)',
-                          padding: '4px 8px',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        Session: {student.sessionYear}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '16px',
-                      fontSize: 'var(--typography-body-small-fontsize)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                    }}
-                  >
-                    {student.guardianName && (
-                      <div>
-                        Guardian: <strong style={{ color: 'var(--color-roles-on-surface)' }}>{student.guardianName}</strong>
-                      </div>
-                    )}
-                    {student.guardianPhone && (
-                      <div>
-                        Phone: <strong style={{ color: 'var(--color-roles-on-surface)' }}>{student.guardianPhone}</strong>
-                      </div>
-                    )}
-                    {student.guardianEmail && (
-                      <div>
-                        Email: <strong style={{ color: 'var(--color-roles-on-surface)' }}>{student.guardianEmail}</strong>
-                      </div>
-                    )}
-                    <div>
-                      Registered:{' '}
-                      <strong>{new Date(student.createdAt).toLocaleDateString()}</strong>
-                      {student.registeredByName && ` by ${student.registeredByName}`}
-                    </div>
-                  </div>
-
-                  {student.notes && (
+                    {/* Parent / Guardian Header */}
                     <div
                       style={{
-                        fontSize: 'var(--typography-body-small-fontsize)',
-                        color: 'var(--color-roles-on-surface-variant)',
-                        fontStyle: 'italic',
-                        backgroundColor: 'var(--color-roles-surface)',
-                        padding: '6px 10px',
-                        borderRadius: '4px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        flexWrap: 'wrap',
+                        gap: '8px',
+                        paddingBottom: '10px',
+                        borderBottom: '1px solid var(--color-roles-outline-variant)',
                       }}
                     >
-                      Note: {student.notes}
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: '15.5px', color: 'var(--color-roles-on-surface)' }}>
+                            {group.guardianName || 'No Guardian Listed'}
+                          </strong>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(8, 126, 139, 0.1)',
+                              color: 'var(--color-roles-primary)',
+                            }}
+                          >
+                            {group.wards.length} ward{group.wards.length === 1 ? '' : 's'}
+                          </span>
+                        </div>
+                        {(group.guardianPhone || group.guardianEmail) && (
+                          <div
+                            className="sp-stu-dir-meta"
+                            style={{
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              gap: '4px 14px',
+                              fontSize: '12.5px',
+                              color: 'var(--color-roles-on-surface-variant)',
+                              marginTop: '3px',
+                            }}
+                          >
+                            {group.guardianPhone && <span>{group.guardianPhone}</span>}
+                            {group.guardianEmail && <span>{group.guardianEmail}</span>}
+                          </div>
+                        )}
+                      </div>
+
+                      {(group.guardianName || group.guardianPhone || group.guardianEmail) && (
+                        <button
+                          type="button"
+                          onClick={() => handleAddAnotherWard(group.wards[0])}
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--color-roles-primary)',
+                            backgroundColor: 'transparent',
+                            color: 'var(--color-roles-primary)',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          + Add Ward
+                        </button>
+                      )}
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {/* Wards under this Parent */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {group.wards.map((student) => (
+                        <div
+                          key={student.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`View intake details for ${student.name} (${student.studentNumber})`}
+                          onClick={() => {
+                            setCopyStatus('idle');
+                            setSelectedDirectoryStudent(student);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setCopyStatus('idle');
+                              setSelectedDirectoryStudent(student);
+                            }
+                          }}
+                          style={{
+                            backgroundColor: 'var(--color-roles-surface)',
+                            border: '1px solid var(--color-roles-outline-variant)',
+                            borderRadius: '8px',
+                            padding: '12px 14px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              flexWrap: 'wrap',
+                              gap: '8px',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                              <span
+                                className="sp-stu-dir-num"
+                                style={{
+                                  fontFamily: 'monospace',
+                                  fontSize: '15px',
+                                  fontWeight: 700,
+                                  color: 'var(--color-roles-primary)',
+                                  backgroundColor: 'var(--color-roles-surface-container)',
+                                  padding: '3px 8px',
+                                  borderRadius: '6px',
+                                  border: '1px solid var(--color-roles-outline-variant)',
+                                }}
+                              >
+                                {student.studentNumber}
+                              </span>
+                              <strong className="sp-stu-dir-name" style={{ fontSize: '15px' }}>
+                                {student.name}
+                              </strong>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span
+                                style={{
+                                  fontSize: 'var(--typography-label-small-fontsize)',
+                                  backgroundColor: 'var(--color-roles-surface-container-highest)',
+                                  color: 'var(--color-roles-on-surface-variant)',
+                                  padding: '3px 8px',
+                                  borderRadius: '4px',
+                                }}
+                              >
+                                Class: {student.intendedClass}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 'var(--typography-label-small-fontsize)',
+                                  backgroundColor: 'var(--color-roles-surface-container-highest)',
+                                  color: 'var(--color-roles-on-surface-variant)',
+                                  padding: '3px 8px',
+                                  borderRadius: '4px',
+                                }}
+                              >
+                                Session: {student.sessionYear}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              flexWrap: 'wrap',
+                              gap: '8px',
+                              fontSize: '12px',
+                              color: 'var(--color-roles-on-surface-variant)',
+                            }}
+                          >
+                            <span>
+                              Registered:{' '}
+                              <strong>{new Date(student.createdAt).toLocaleDateString()}</strong>
+                              {student.registeredByName && ` by ${student.registeredByName}`}
+                            </span>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                              {staffRole === 'admin' && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEditDirectoryStudent(student);
+                                  }}
+                                  style={{
+                                    padding: '4px 10px',
+                                    borderRadius: '6px',
+                                    border: '1px solid var(--color-roles-outline-color)',
+                                    backgroundColor: 'var(--color-roles-surface-container)',
+                                    color: 'var(--color-roles-on-surface)',
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                              )}
+                              <span style={{ fontWeight: 600, color: 'var(--color-roles-primary)' }}>
+                                View details &rarr;
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ));
+              })()}
             </div>
           )}
         </div>
@@ -1314,6 +1793,7 @@ export function StudentsManager({
       {/* Tab 3: Staff Permissions (Admin Only) */}
       {activeTab === 'permissions' && staffRole === 'admin' && (
         <div
+          className="sp-stu-perm-card"
           style={{
             backgroundColor: 'var(--color-roles-surface-container)',
             borderRadius: '12px',
@@ -1326,22 +1806,30 @@ export function StudentsManager({
         >
           <div>
             <h2
+              className="sp-stu-perm-title"
               style={{
                 fontSize: 'var(--typography-title-medium-fontsize)',
                 fontWeight: 700,
                 margin: '0 0 4px 0',
               }}
             >
-              Front-Desk Role Administration
+              <span className="sp-stu-mgr-d-only">Role Administration</span>
+              <span className="sp-stu-mgr-m-only">Role Administration</span>
             </h2>
             <p
+              className="sp-stu-perm-subtitle"
               style={{
                 fontSize: 'var(--typography-body-small-fontsize)',
                 color: 'var(--color-roles-on-surface-variant)',
                 margin: 0,
               }}
             >
-              Teaching staff are denied front-desk intake privileges by default. Grant or revoke explicit front-desk access below.
+              <span className="sp-stu-mgr-d-only">
+                Teaching staff have standard classroom access by default. Assign Front Desk or Admin roles, or revoke elevated access below.
+              </span>
+              <span className="sp-stu-mgr-m-only">
+                Assign Front Desk or Admin roles, or revoke access.
+              </span>
             </p>
           </div>
 
@@ -1363,6 +1851,7 @@ export function StudentsManager({
               }}
               placeholder="Search staff by name, email, or role..."
               aria-label="Search staff permissions"
+              className="sp-stu-perm-search"
               style={{
                 flex: '1 1 240px',
                 maxWidth: '340px',
@@ -1411,82 +1900,145 @@ export function StudentsManager({
                       No staff accounts match your search.
                     </div>
                   ) : (
-                    pagedStaff.map((account) => (
-              <div
-                key={account.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 16px',
-                  borderRadius: '8px',
-                  backgroundColor: 'var(--color-roles-surface)',
-                  border: '1px solid var(--color-roles-outline-variant)',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 600 }}>{account.name}</div>
-                  <div
-                    style={{
-                      fontSize: 'var(--typography-body-small-fontsize)',
-                      color: 'var(--color-roles-on-surface-variant)',
-                    }}
-                  >
-                    {account.email} &bull; Role: <strong>{account.role}</strong>
-                  </div>
-                </div>
+                    pagedStaff.map((account) => {
+                      const roleLabel =
+                        account.role === 'ADMIN'
+                          ? 'ADMIN'
+                          : account.isFrontDesk
+                            ? 'Front Desk'
+                            : 'STAFF';
+                      return (
+                        <div
+                          key={account.id}
+                          className="sp-stu-perm-row"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '12px 16px',
+                            borderRadius: '8px',
+                            backgroundColor: 'var(--color-roles-surface)',
+                            border: '1px solid var(--color-roles-outline-variant)',
+                          }}
+                        >
+                          <div className="sp-stu-perm-info">
+                            <div style={{ fontWeight: 600 }}>{account.name}</div>
+                            <div
+                              style={{
+                                fontSize: 'var(--typography-body-small-fontsize)',
+                                color: 'var(--color-roles-on-surface-variant)',
+                              }}
+                            >
+                              {account.email} &bull; Role: <strong>{roleLabel}</strong>
+                            </div>
+                          </div>
 
-                <div>
-                  {account.role === 'ADMIN' ? (
-                    <span
-                      style={{
-                        fontSize: 'var(--typography-label-small-fontsize)',
-                        color: 'var(--color-roles-primary)',
-                        backgroundColor: 'var(--color-roles-primary-container)',
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        fontWeight: 600,
-                      }}
-                    >
-                      Admin (Implicit Access)
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => handleTogglePermission(account.id, account.isFrontDesk)}
-                      style={{
-                        minWidth: '140px',
-                        height: '34px',
-                        padding: '0 14px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: '6px',
-                        border: 'none',
-                        fontSize: 'var(--typography-label-medium-fontsize)',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        backgroundColor: account.isFrontDesk
-                          ? 'var(--color-roles-error-container)'
-                          : 'var(--color-roles-primary)',
-                        color: account.isFrontDesk
-                          ? 'var(--color-roles-on-error-container)'
-                          : 'var(--color-roles-on-primary)',
-                      }}
-                    >
-                      {account.isFrontDesk ? 'Revoke Access' : 'Grant Front-Desk'}
-                    </button>
-                  )}
-                </div>
-              </div>
-                    ))
+                          <div>
+                            {account.role === 'ADMIN' ? (
+                              <span
+                                style={{
+                                  fontSize: 'var(--typography-label-small-fontsize)',
+                                  color: 'var(--color-roles-primary)',
+                                  backgroundColor: 'var(--color-roles-primary-container)',
+                                  padding: '4px 8px',
+                                  borderRadius: '4px',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                Admin (Implicit Access)
+                              </span>
+                            ) : account.isFrontDesk ? (
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                className="sp-stu-perm-btn"
+                                onClick={() => handleRevokeFrontDesk(account.id)}
+                                style={{
+                                  width: '150px',
+                                  height: '34px',
+                                  padding: '0 14px',
+                                  boxSizing: 'border-box',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  fontSize: 'var(--typography-label-medium-fontsize)',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                  backgroundColor: 'var(--color-roles-error-container)',
+                                  color: 'var(--color-roles-on-error-container)',
+                                }}
+                              >
+                                Revoke Access
+                              </button>
+                            ) : (
+                              <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+                                <select
+                                  aria-label={`Assign role for ${account.name}`}
+                                  className="sp-stu-perm-btn"
+                                  disabled={isPending}
+                                  value="STAFF"
+                                  onChange={(event) =>
+                                    handleAssignRole(account, event.target.value as StaffPermissionRole)
+                                  }
+                                  style={{
+                                    appearance: 'none',
+                                    WebkitAppearance: 'none',
+                                    width: '150px',
+                                    height: '34px',
+                                    padding: '0 32px 0 12px',
+                                    boxSizing: 'border-box',
+                                    borderRadius: '6px',
+                                    border: '1px solid var(--color-roles-outline-color)',
+                                    backgroundColor: 'var(--color-roles-primary)',
+                                    color: 'var(--color-roles-on-primary)',
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    cursor: isPending ? 'wait' : 'pointer',
+                                  }}
+                                >
+                                  <option value="STAFF" style={{ color: '#0f172a', backgroundColor: '#ffffff' }}>
+                                    Staff
+                                  </option>
+                                  <option value="FRONT_DESK" style={{ color: '#0f172a', backgroundColor: '#ffffff' }}>
+                                    Front Desk
+                                  </option>
+                                  <option value="ADMIN" style={{ color: '#0f172a', backgroundColor: '#ffffff' }}>
+                                    Admin
+                                  </option>
+                                </select>
+                                <svg
+                                  width="14"
+                                  height="14"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="var(--color-roles-on-primary)"
+                                  strokeWidth="2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                  style={{
+                                    position: 'absolute',
+                                    right: '11px',
+                                    pointerEvents: 'none',
+                                  }}
+                                >
+                                  <polyline points="6 9 12 15 18 9" />
+                                </svg>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
 
                 {filteredStaff.length > STAFF_PAGE_SIZE && (
                   <div
+                    className="sp-stu-perm-pagination"
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -1506,6 +2058,7 @@ export function StudentsManager({
                       <button
                         type="button"
                         disabled={currentStaffPage <= 1}
+                        className="sp-stu-perm-page-btn"
                         onClick={() => setStaffPage((p) => Math.max(1, p - 1))}
                         style={{
                           padding: '6px 12px',
@@ -1527,6 +2080,7 @@ export function StudentsManager({
                       <button
                         type="button"
                         disabled={currentStaffPage >= totalStaffPages}
+                        className="sp-stu-perm-page-btn"
                         onClick={() => setStaffPage((p) => Math.min(totalStaffPages, p + 1))}
                         style={{
                           padding: '6px 12px',
@@ -1724,7 +2278,24 @@ export function StudentsManager({
             This intake record is isolated from active attendance and fee records.
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => handleAddAnotherWard(lastRegistered)}
+              style={{
+                padding: '10px 16px',
+                backgroundColor: 'transparent',
+                color: 'var(--color-roles-primary)',
+                border: '1px solid var(--color-roles-primary)',
+                borderRadius: '8px',
+                fontFamily: 'var(--typography-label-large-fontfamily)',
+                fontSize: 'var(--typography-label-large-fontsize)',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              + Add Another Ward
+            </button>
             <button
               type="button"
               onClick={closeSuccessModal}
@@ -1743,6 +2314,458 @@ export function StudentsManager({
               Done
             </button>
           </div>
+        </IntakeModal>
+      )}
+
+      {selectedDirectoryStudent && (
+        <IntakeModal
+          open
+          variant="success"
+          titleId="intake-directory-detail-title"
+          onClose={() => setSelectedDirectoryStudent(null)}
+        >
+          <div>
+            <p
+              style={{
+                margin: '0 0 4px 0',
+                fontSize: 'var(--typography-label-small-fontsize)',
+                fontWeight: 700,
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
+                color: 'var(--color-roles-primary)',
+              }}
+            >
+              Intake Record Details
+            </p>
+            <h2
+              id="intake-directory-detail-title"
+              data-modal-autofocus
+              tabIndex={-1}
+              style={{
+                margin: 0,
+                fontSize: 'var(--typography-headline-small-fontsize)',
+                color: 'var(--color-roles-on-surface)',
+              }}
+            >
+              {selectedDirectoryStudent.name}
+            </h2>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap',
+              backgroundColor: 'var(--color-roles-surface-container)',
+              border: '1px solid var(--color-roles-outline-variant)',
+              borderRadius: '10px',
+              padding: '14px 16px',
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  fontSize: 'var(--typography-label-medium-fontsize)',
+                  color: 'var(--color-roles-on-surface-variant)',
+                  marginBottom: '4px',
+                }}
+              >
+                Student Number
+              </div>
+              <div
+                style={{
+                  fontFamily: 'monospace',
+                  fontSize: '24px',
+                  fontWeight: 800,
+                  color: 'var(--color-roles-primary)',
+                  letterSpacing: '1px',
+                }}
+              >
+                {selectedDirectoryStudent.studentNumber}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleCopyNumber(selectedDirectoryStudent.studentNumber)}
+              style={{
+                padding: '9px 14px',
+                backgroundColor:
+                  copyStatus === 'copied'
+                    ? 'var(--color-roles-secondary)'
+                    : 'var(--color-roles-primary)',
+                color: 'var(--color-roles-on-primary)',
+                border: 'none',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {copyStatus === 'copied' ? 'Copied' : 'Copy number'}
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+              gap: '12px',
+              fontSize: '13.5px',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)' }}>
+                Intended Class
+              </div>
+              <strong>{selectedDirectoryStudent.intendedClass}</strong>
+            </div>
+            <div>
+              <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)' }}>
+                Academic Session
+              </div>
+              <strong>{selectedDirectoryStudent.sessionYear}</strong>
+            </div>
+            <div>
+              <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)' }}>
+                Guardian Full Name
+              </div>
+              <strong>{selectedDirectoryStudent.guardianName || 'Not provided'}</strong>
+            </div>
+            <div>
+              <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)' }}>
+                Guardian Phone
+              </div>
+              <strong>{selectedDirectoryStudent.guardianPhone || 'Not provided'}</strong>
+            </div>
+            <div style={{ wordBreak: 'break-word' }}>
+              <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)' }}>
+                Guardian Email
+              </div>
+              <strong>{selectedDirectoryStudent.guardianEmail || 'Not provided'}</strong>
+            </div>
+            <div>
+              <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)' }}>
+                Registered
+              </div>
+              <strong>
+                {new Date(selectedDirectoryStudent.createdAt).toLocaleString()}
+                {selectedDirectoryStudent.registeredByName
+                  ? ` by ${selectedDirectoryStudent.registeredByName}`
+                  : ''}
+              </strong>
+            </div>
+          </div>
+
+          <div
+            style={{
+              backgroundColor: 'var(--color-roles-surface-container)',
+              border: '1px solid var(--color-roles-outline-variant)',
+              borderRadius: '8px',
+              padding: '10px 12px',
+              fontSize: '13px',
+            }}
+          >
+            <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)', marginBottom: '2px' }}>
+              Notes
+            </div>
+            <div>{selectedDirectoryStudent.notes || 'None'}</div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+            {staffRole === 'admin' && (
+              <button
+                type="button"
+                onClick={() => openEditDirectoryStudent(selectedDirectoryStudent)}
+                style={{
+                  padding: '10px 16px',
+                  backgroundColor: 'transparent',
+                  color: 'var(--color-roles-on-surface)',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  borderRadius: '8px',
+                  fontSize: '13.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Edit
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleAddAnotherWard(selectedDirectoryStudent)}
+              style={{
+                padding: '10px 16px',
+                backgroundColor: 'var(--color-roles-primary)',
+                color: 'var(--color-roles-on-primary)',
+                border: 'none',
+                borderRadius: '8px',
+                fontSize: '13.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              + Add Another Ward
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedDirectoryStudent(null)}
+              style={{
+                padding: '10px 18px',
+                backgroundColor: 'transparent',
+                color: 'var(--color-roles-on-surface)',
+                border: '1px solid var(--color-roles-outline-color)',
+                borderRadius: '8px',
+                fontSize: '13.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </IntakeModal>
+      )}
+
+      {editingDirectoryStudent && (
+        <IntakeModal
+          open
+          variant="success"
+          titleId="intake-directory-edit-title"
+          onClose={() => setEditingDirectoryStudent(null)}
+        >
+          <div>
+            <p
+              style={{
+                margin: '0 0 4px 0',
+                fontSize: 'var(--typography-label-small-fontsize)',
+                fontWeight: 700,
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
+                color: 'var(--color-roles-primary)',
+              }}
+            >
+              Edit Intake Record
+            </p>
+            <h2
+              id="intake-directory-edit-title"
+              data-modal-autofocus
+              tabIndex={-1}
+              style={{
+                margin: 0,
+                fontSize: 'var(--typography-headline-small-fontsize)',
+                color: 'var(--color-roles-on-surface)',
+              }}
+            >
+              {editingDirectoryStudent.studentNumber}
+            </h2>
+            <p
+              style={{
+                margin: '6px 0 0 0',
+                fontSize: '12.5px',
+                color: 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              Student number and registration audit details cannot be modified.
+            </p>
+          </div>
+
+          {editError && (
+            <div
+              role="alert"
+              style={{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                backgroundColor: 'var(--color-roles-error-container)',
+                color: 'var(--color-roles-on-error-container)',
+                fontSize: '12.5px',
+                fontWeight: 600,
+              }}
+            >
+              {editError}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleEditDirectorySubmit}
+            noValidate
+            style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+          >
+            <div>
+              <label
+                htmlFor="edit-intake-name"
+                style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}
+              >
+                Student Full Name
+              </label>
+              <input
+                id="edit-intake-name"
+                type="text"
+                value={editFormData.name}
+                onChange={(e) => setEditFormData((p) => ({ ...p, name: e.target.value }))}
+                style={getFieldStyle('name')}
+              />
+              <FieldError id="edit-intake-name-err" message={editFieldErrors.name} />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+              <div>
+                <label
+                  htmlFor="edit-intake-class"
+                  style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}
+                >
+                  Intended Class
+                </label>
+                <select
+                  id="edit-intake-class"
+                  value={editFormData.intendedClass}
+                  onChange={(e) => setEditFormData((p) => ({ ...p, intendedClass: e.target.value }))}
+                  style={getFieldStyle('intendedClass')}
+                >
+                  <option value="">Select class...</option>
+                  {availableClasses.map((cls) => (
+                    <option key={cls} value={cls}>
+                      {cls}
+                    </option>
+                  ))}
+                </select>
+                <FieldError id="edit-intake-class-err" message={editFieldErrors.intendedClass} />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-intake-session"
+                  style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}
+                >
+                  Academic Session
+                </label>
+                <select
+                  id="edit-intake-session"
+                  value={editFormData.sessionYear}
+                  onChange={(e) => setEditFormData((p) => ({ ...p, sessionYear: e.target.value }))}
+                  style={getFieldStyle('sessionYear')}
+                >
+                  {availableSessions.map((sess) => (
+                    <option key={sess} value={sess}>
+                      {sess}
+                    </option>
+                  ))}
+                </select>
+                <FieldError id="edit-intake-session-err" message={editFieldErrors.sessionYear} />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="edit-intake-guardian-name"
+                style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}
+              >
+                Parent/Guardian Full Name
+              </label>
+              <input
+                id="edit-intake-guardian-name"
+                type="text"
+                value={editFormData.guardianName}
+                onChange={(e) => setEditFormData((p) => ({ ...p, guardianName: e.target.value }))}
+                style={getFieldStyle('guardianName')}
+              />
+              <FieldError id="edit-intake-gname-err" message={editFieldErrors.guardianName} />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+              <div>
+                <label
+                  htmlFor="edit-intake-guardian-phone"
+                  style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}
+                >
+                  Guardian Phone
+                </label>
+                <input
+                  id="edit-intake-guardian-phone"
+                  type="tel"
+                  value={editFormData.guardianPhone}
+                  onChange={(e) => setEditFormData((p) => ({ ...p, guardianPhone: e.target.value }))}
+                  style={getFieldStyle('guardianPhone')}
+                />
+                <FieldError id="edit-intake-gphone-err" message={editFieldErrors.guardianPhone} />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-intake-guardian-email"
+                  style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}
+                >
+                  Guardian Email
+                </label>
+                <input
+                  id="edit-intake-guardian-email"
+                  type="email"
+                  value={editFormData.guardianEmail}
+                  onChange={(e) =>
+                    setEditFormData((p) => ({ ...p, guardianEmail: e.target.value.toLowerCase() }))
+                  }
+                  style={getFieldStyle('guardianEmail')}
+                />
+                <FieldError id="edit-intake-gemail-err" message={editFieldErrors.guardianEmail} />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="edit-intake-notes"
+                style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '4px' }}
+              >
+                Notes
+              </label>
+              <textarea
+                id="edit-intake-notes"
+                rows={2}
+                maxLength={500}
+                value={editFormData.notes}
+                onChange={(e) => setEditFormData((p) => ({ ...p, notes: e.target.value }))}
+                style={{ ...getFieldStyle('notes'), resize: 'vertical' }}
+              />
+              <FieldError id="edit-intake-notes-err" message={editFieldErrors.notes} />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => setEditingDirectoryStudent(null)}
+                style={{
+                  padding: '10px 18px',
+                  backgroundColor: 'transparent',
+                  color: 'var(--color-roles-on-surface)',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  borderRadius: '8px',
+                  fontSize: '13.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                style={{
+                  padding: '10px 18px',
+                  backgroundColor: 'var(--color-roles-primary)',
+                  color: 'var(--color-roles-on-primary)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: isPending ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {isPending ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
         </IntakeModal>
       )}
 

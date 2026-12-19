@@ -2,12 +2,23 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 
+interface StudentCheckinSummary {
+  studentId: string;
+  studentName: string;
+  studentNumber: string;
+}
+
 interface StudentCheckinCardProps {
   studentId: string;
   studentName: string;
   studentNumber: string;
   parentEmail?: string;
+  allStudents?: StudentCheckinSummary[];
   onArrivalConfirmed?: () => void;
+  scope?: 'SINGLE' | 'ALL';
+  onScopeChange?: (scope: 'SINGLE' | 'ALL') => void;
+  onSelectStudent?: (studentId: string) => void;
+  hideWardSelector?: boolean;
 }
 
 interface ArrivalStatusData {
@@ -28,10 +39,30 @@ type CheckinViewMode = 'IDLE' | 'SCANNING' | 'MANUAL';
 
 export function StudentCheckinCard({
   studentId,
+  allStudents,
   onArrivalConfirmed,
+  scope: controlledScope,
+  onScopeChange,
+  onSelectStudent,
+  hideWardSelector = false,
 }: StudentCheckinCardProps) {
+  const hasMultipleWards = Boolean(allStudents && allStudents.length > 1);
+  const [selectedWardId, setSelectedWardId] = useState<string>(studentId);
+  const [internalScope, setInternalScope] = useState<'SINGLE' | 'ALL'>('SINGLE');
+  const scope = controlledScope ?? internalScope;
+  const setScope = (next: 'SINGLE' | 'ALL') => {
+    if (controlledScope === undefined) {
+      setInternalScope(next);
+    }
+    onScopeChange?.(next);
+  };
+  const [batchMessage, setBatchMessage] = useState<string | null>(null);
   const [status, setStatus] = useState<ArrivalStatusData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    setSelectedWardId(studentId);
+  }, [studentId]);
 
   // View mode: 'IDLE' (default button), 'SCANNING' (camera viewfinder), 'MANUAL' (6-digit input)
   const [viewMode, setViewMode] = useState<CheckinViewMode>('IDLE');
@@ -49,17 +80,46 @@ export function StudentCheckinCard({
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<number | null>(null);
 
-  // 1. Fetch arrival status on mount and when studentId changes
+  // 1. Fetch arrival status on mount and when studentId or scope changes
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
     setError(null);
+    setBatchMessage(null);
     setViewMode('IDLE');
     setManualCode('');
 
     async function fetchStatus() {
       try {
-        const res = await fetch(`/api/arrival/status?studentId=${encodeURIComponent(studentId)}`);
+        if (scope === 'ALL' && allStudents && allStudents.length > 1) {
+          const responses = await Promise.all(
+            allStudents.map((s) =>
+              fetch(`/api/arrival/status?studentId=${encodeURIComponent(s.studentId)}`)
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null)
+            )
+          );
+          if (!isMounted) return;
+          const valid = responses.filter((d) => d && d.success);
+          if (valid.length > 0) {
+            const allConfirmed =
+              valid.length === allStudents.length &&
+              valid.every((d) => Boolean(d.confirmed && d.arrival));
+            const first = valid[0];
+            setStatus({
+              confirmed: allConfirmed,
+              arrival: allConfirmed ? first.arrival : undefined,
+              isSchoolDay: first.isSchoolDay,
+              isWithinArrivalWindow: first.isWithinArrivalWindow,
+            });
+            if (allConfirmed) {
+              setBatchMessage(`All ${allStudents.length} wards are confirmed for today.`);
+            }
+          }
+          return;
+        }
+
+        const res = await fetch(`/api/arrival/status?studentId=${encodeURIComponent(selectedWardId)}`);
         if (!res.ok) return;
         const data = await res.json();
         if (isMounted && data.success) {
@@ -77,7 +137,7 @@ export function StudentCheckinCard({
     return () => {
       isMounted = false;
     };
-  }, [studentId]);
+  }, [selectedWardId, scope, allStudents]);
 
   // 2. Camera scanner management
   const stopCamera = () => {
@@ -171,14 +231,23 @@ export function StudentCheckinCard({
     setError(null);
 
     try {
+      const isBatch = scope === 'ALL' && allStudents && allStudents.length > 1;
       const res = await fetch('/api/arrival/confirm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentId,
-          code: cleanCode,
-          method,
-        }),
+        body: JSON.stringify(
+          isBatch
+            ? {
+                studentIds: allStudents.map((s) => s.studentId),
+                code: cleanCode,
+                method,
+              }
+            : {
+                studentId: selectedWardId,
+                code: cleanCode,
+                method,
+              }
+        ),
       });
 
       const data = await res.json();
@@ -189,11 +258,17 @@ export function StudentCheckinCard({
 
       const recordedTime = data.arrival?.time
         ? new Date(data.arrival.time).toLocaleTimeString('en-US', {
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true,
-          })
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true,
+        })
         : 'now';
+
+      if (isBatch && data.message) {
+        setBatchMessage(data.message);
+      } else {
+        setBatchMessage(null);
+      }
 
       // Update state to confirmed
       setStatus({
@@ -237,6 +312,7 @@ export function StudentCheckinCard({
   if (isConfirmed && status?.arrival) {
     return (
       <div
+        className="sp-checkin-confirmed"
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -247,6 +323,18 @@ export function StudentCheckinCard({
           border: '1px solid rgba(5, 150, 105, 0.22)',
         }}
       >
+        <style>{`
+          @media (max-width: 640px) {
+            .sp-checkin-confirmed {
+              padding: 12px 14px !important;
+              gap: 6px !important;
+            }
+            .sp-checkin-confirmed-note {
+              padding-left: 0 !important;
+              font-size: 12px !important;
+            }
+          }
+        `}</style>
         <div
           style={{
             display: 'flex',
@@ -305,9 +393,73 @@ export function StudentCheckinCard({
           </span>
         </div>
 
-        <div style={{ fontSize: '12.5px', color: '#047857', paddingLeft: '30px' }}>
-          Official attendance recorded as Present for today.
+        <div className="sp-checkin-confirmed-note" style={{ fontSize: '12.5px', color: '#047857', paddingLeft: '30px' }}>
+          {batchMessage || 'Official attendance recorded as Present for today.'}
         </div>
+
+        {hasMultipleWards && allStudents && !hideWardSelector && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', paddingLeft: '30px', marginTop: '2px' }}>
+            <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+              <select
+                aria-label="Select ward"
+                value={selectedWardId}
+                onChange={(e) => {
+                  setSelectedWardId(e.target.value);
+                  setScope('SINGLE');
+                  onSelectStudent?.(e.target.value);
+                }}
+                style={{
+                  appearance: 'none',
+                  WebkitAppearance: 'none',
+                  padding: '4px 28px 4px 10px',
+                  borderRadius: '999px',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  border: scope === 'SINGLE' ? '1px solid #047857' : '1px solid rgba(5, 150, 105, 0.28)',
+                  backgroundColor: scope === 'SINGLE' ? '#047857' : '#ffffff',
+                  color: scope === 'SINGLE' ? '#ffffff' : '#065f46',
+                }}
+              >
+                {allStudents.map((s) => (
+                  <option key={s.studentId} value={s.studentId} style={{ color: '#0f172a', backgroundColor: '#ffffff' }}>
+                    {s.studentName}
+                  </option>
+                ))}
+              </select>
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke={scope === 'SINGLE' ? '#ffffff' : '#065f46'}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ position: 'absolute', right: '10px', pointerEvents: 'none' }}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
+            <button
+              type="button"
+              onClick={() => setScope('ALL')}
+              style={{
+                padding: '4px 10px',
+                borderRadius: '999px',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                border: scope === 'ALL' ? '1px solid #047857' : '1px solid rgba(5, 150, 105, 0.28)',
+                backgroundColor: scope === 'ALL' ? '#047857' : '#ffffff',
+                color: scope === 'ALL' ? '#ffffff' : '#065f46',
+              }}
+            >
+              All {allStudents.length} wards at once
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -317,6 +469,7 @@ export function StudentCheckinCard({
   // ========================================================
   return (
     <div
+      className="sp-checkin-box"
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -327,8 +480,51 @@ export function StudentCheckinCard({
         gap: '16px',
       }}
     >
+      <style>{`
+        .sp-checkin-m-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-checkin-box {
+            padding: 14px !important;
+            gap: 10px !important;
+          }
+          .sp-checkin-d-only {
+            display: none !important;
+          }
+          .sp-checkin-m-only {
+            display: inline !important;
+          }
+          .sp-checkin-header {
+            align-items: center !important;
+            gap: 8px !important;
+          }
+          .sp-checkin-status-pill {
+            padding: 2px 8px !important;
+            font-size: 11px !important;
+          }
+          .sp-checkin-idle {
+            padding: 14px 12px !important;
+            gap: 10px !important;
+          }
+          .sp-checkin-qr-badge {
+            width: 42px !important;
+            height: 42px !important;
+            border-radius: 10px !important;
+          }
+          .sp-checkin-idle-desc {
+            display: none !important;
+          }
+          .sp-checkin-scan-btn {
+            max-width: none !important;
+            padding: 10px 16px !important;
+            font-size: 13px !important;
+          }
+        }
+      `}</style>
       {/* Header Row: Title & Status Badge */}
       <div
+        className="sp-checkin-header"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -349,6 +545,7 @@ export function StudentCheckinCard({
             Confirm Gate Arrival
           </span>
           <span
+            className="sp-checkin-d-only"
             style={{
               fontSize: '12px',
               color: 'var(--color-roles-on-surface-variant)',
@@ -361,6 +558,7 @@ export function StudentCheckinCard({
 
         {loading ? (
           <span
+            className="sp-checkin-status-pill"
             style={{
               fontSize: '11.5px',
               fontWeight: 500,
@@ -372,10 +570,12 @@ export function StudentCheckinCard({
               whiteSpace: 'nowrap',
             }}
           >
-            Checking status...
+            <span className="sp-checkin-d-only">Checking status...</span>
+            <span className="sp-checkin-m-only">Checking...</span>
           </span>
         ) : (
           <span
+            className="sp-checkin-status-pill"
             style={{
               fontSize: '11.5px',
               fontWeight: 600,
@@ -398,10 +598,113 @@ export function StudentCheckinCard({
                 backgroundColor: '#94a3b8',
               }}
             />
-            Not checked in today
+            <span className="sp-checkin-d-only">Not checked in today</span>
+            <span className="sp-checkin-m-only">Not checked in</span>
           </span>
         )}
       </div>
+
+      {hasMultipleWards && allStudents && !hideWardSelector && (
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+            <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+              <select
+                aria-label="Select ward"
+                value={selectedWardId}
+                onChange={(e) => {
+                  setSelectedWardId(e.target.value);
+                  setScope('SINGLE');
+                  onSelectStudent?.(e.target.value);
+                }}
+                style={{
+                  appearance: 'none',
+                  WebkitAppearance: 'none',
+                  padding: '5px 30px 5px 12px',
+                  borderRadius: '999px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  border:
+                    scope === 'SINGLE'
+                      ? '1px solid var(--color-roles-primary)'
+                      : '1px solid var(--color-roles-outline-variant)',
+                  backgroundColor:
+                    scope === 'SINGLE'
+                      ? 'rgba(8, 126, 139, 0.1)'
+                      : 'var(--color-roles-surface)',
+                  color:
+                    scope === 'SINGLE'
+                      ? 'var(--color-roles-primary)'
+                      : 'var(--color-roles-on-surface-variant)',
+                }}
+              >
+                {allStudents.map((s) => (
+                  <option key={s.studentId} value={s.studentId} style={{ color: '#0f172a', backgroundColor: '#ffffff' }}>
+                    {s.studentName}
+                  </option>
+                ))}
+              </select>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke={scope === 'SINGLE' ? 'var(--color-roles-primary)' : 'var(--color-roles-on-surface-variant)'}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ position: 'absolute', right: '11px', pointerEvents: 'none' }}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
+            <button
+              type="button"
+              onClick={() => setScope('ALL')}
+              style={{
+                padding: '5px 12px',
+                borderRadius: '999px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                border:
+                  scope === 'ALL'
+                    ? '1px solid var(--color-roles-primary)'
+                    : '1px solid var(--color-roles-outline-variant)',
+                backgroundColor:
+                  scope === 'ALL'
+                    ? 'rgba(8, 126, 139, 0.1)'
+                    : 'var(--color-roles-surface)',
+                color:
+                  scope === 'ALL'
+                    ? 'var(--color-roles-primary)'
+                    : 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              All {allStudents.length} wards at once
+            </button>
+          </div>
+          {scope === 'ALL' && (
+            <span
+              style={{
+                fontSize: '11.5px',
+                color: 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              Signing in: {allStudents.map((s) => s.studentName).join(', ')}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Error Banner */}
       {error && (
@@ -426,6 +729,7 @@ export function StudentCheckinCard({
       {/* VIEW 1: IDLE (Default Primary Action) */}
       {viewMode === 'IDLE' && (
         <div
+          className="sp-checkin-idle"
           style={{
             display: 'flex',
             flexDirection: 'column',
@@ -440,6 +744,7 @@ export function StudentCheckinCard({
         >
           {/* QR Icon Badge */}
           <div
+            className="sp-checkin-qr-badge"
             style={{
               width: '50px',
               height: '50px',
@@ -479,6 +784,7 @@ export function StudentCheckinCard({
           </div>
 
           <div
+            className="sp-checkin-idle-desc"
             style={{
               fontSize: '13px',
               color: 'var(--color-roles-on-surface-variant)',
@@ -492,6 +798,7 @@ export function StudentCheckinCard({
           <button
             type="button"
             disabled={loading}
+            className="sp-checkin-scan-btn"
             onClick={() => {
               setError(null);
               setViewMode('SCANNING');
@@ -551,7 +858,7 @@ export function StudentCheckinCard({
               cursor: 'pointer',
             }}
           >
-            Can&apos;t scan the QR code?{' '}
+            <span className="sp-checkin-d-only">Can&apos;t scan the QR code?{' '}</span>
             <span
               style={{
                 textDecoration: 'underline',
@@ -560,7 +867,8 @@ export function StudentCheckinCard({
                 color: 'var(--color-roles-primary)',
               }}
             >
-              Enter code instead
+              <span className="sp-checkin-d-only">Enter code instead</span>
+              <span className="sp-checkin-m-only">Enter 6-digit code</span>
             </span>
           </button>
         </div>

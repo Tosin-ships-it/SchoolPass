@@ -82,7 +82,7 @@ describe('Staff Attendance Recording (RULES_ATTENDANCE & PRD Addendum §2.1)', (
     assert.equal(weekend.isSchoolDay, false);
   });
 
-  it('shows unresolved students as status: null and retains parent confirmation time marker', async () => {
+  it('marks signed-in students as PRESENT and students without sign-in as ABSENT', async () => {
     const dateUtc = new Date('2026-12-01T00:00:00.000Z');
     const mockDb = createMockAttendanceDb({
       students: [
@@ -109,16 +109,16 @@ describe('Staff Attendance Recording (RULES_ATTENDANCE & PRD Addendum §2.1)', (
     const sheet = await loadAttendanceSheet({ dateIso: '2026-12-01', prismaClient: mockDb, now: NOW });
     assert.equal(sheet.counts.total, 2, 'Excludes departed students');
     assert.equal(sheet.counts.present, 1);
-    assert.equal(sheet.counts.absent, 0);
-    assert.equal(sheet.counts.unresolved, 1);
+    assert.equal(sheet.counts.absent, 1);
 
     const s1 = sheet.rows.find((r) => r.studentId === 'stu_1');
     const s2 = sheet.rows.find((r) => r.studentId === 'stu_2');
     assert.ok(s1);
     assert.ok(s2);
+    assert.equal(s1.status, 'PRESENT');
     assert.equal(s1.source, 'PARENT_CONFIRMATION');
     assert.ok(s1.parentConfirmedTime, 'Parent confirmation time should be displayed');
-    assert.equal(s2.status, null, 'Unresolved student must remain null, never auto-ABSENT');
+    assert.equal(s2.status, 'ABSENT', 'Student without gate or staff sign-in is ABSENT');
   });
 
   it('staff mark overrides PARENT_CONFIRMATION with source STAFF while preserving arrival time or null', async () => {
@@ -207,7 +207,7 @@ describe('Staff Attendance Recording (RULES_ATTENDANCE & PRD Addendum §2.1)', (
     assert.equal(badStatusRes.success, false);
   });
 
-  it('7. buildParentAttendanceHistory: fills unresolved past weekdays as UNRESOLVED without weekends, future dates, or counting them as ABSENT', () => {
+  it('7. buildParentAttendanceHistory: marks past weekdays without sign-in as ABSENT without weekends or future dates', () => {
     // Reference: Wed 2026-09-09 12:00 UTC (1:00 PM Lagos)
     const refNow = new Date('2026-09-09T12:00:00Z');
     const result = buildParentAttendanceHistory({
@@ -236,15 +236,15 @@ describe('Staff Attendance Recording (RULES_ATTENDANCE & PRD Addendum §2.1)', (
     });
 
     assert.equal(result.presentCount, 1);
-    assert.equal(result.absentCount, 1);
-    // Expected weekdays: Sep 9 (UNRESOLVED), Sep 8 (ABSENT), Sep 7 (UNRESOLVED), Sep 4 (PRESENT)
+    assert.equal(result.absentCount, 3);
+    // Expected weekdays: Sep 9 (ABSENT), Sep 8 (ABSENT), Sep 7 (ABSENT), Sep 4 (PRESENT)
     assert.equal(result.records.length, 4);
     assert.deepEqual(
       result.records.map((r) => ({ date: r.date.slice(0, 10), status: r.status })),
       [
-        { date: '2026-09-09', status: 'UNRESOLVED' },
+        { date: '2026-09-09', status: 'ABSENT' },
         { date: '2026-09-08', status: 'ABSENT' },
-        { date: '2026-09-07', status: 'UNRESOLVED' },
+        { date: '2026-09-07', status: 'ABSENT' },
         { date: '2026-09-04', status: 'PRESENT' },
       ]
     );

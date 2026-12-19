@@ -194,6 +194,52 @@ export function ApprovedInfoManager({ initialItems }: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <style>{`
+        .sp-aim-m-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-aim-d-only {
+            display: none !important;
+          }
+          .sp-aim-m-only {
+            display: inline !important;
+          }
+          .sp-aim-filters {
+            flex: 1 1 100% !important;
+            gap: 8px !important;
+          }
+          .sp-aim-search {
+            flex: 1 1 100% !important;
+            max-width: none !important;
+            font-size: 13px !important;
+          }
+          .sp-aim-select {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+            font-size: 12.5px !important;
+          }
+          .sp-aim-add-btn {
+            padding: 0 14px !important;
+            font-size: 12.5px !important;
+          }
+          .sp-aim-card {
+            padding: 14px !important;
+          }
+          .sp-aim-card-body {
+            flex: 1 1 100% !important;
+            min-width: 0 !important;
+          }
+          .sp-aim-card-preview {
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+          }
+          .sp-aim-card-actions {
+            justify-content: flex-start !important;
+            flex-wrap: wrap !important;
+          }
+        }
+      `}</style>
       {feedback && (
         <div
           role="status"
@@ -231,6 +277,7 @@ export function ApprovedInfoManager({ initialItems }: Props) {
         }}
       >
         <div
+          className="sp-aim-filters"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -248,6 +295,7 @@ export function ApprovedInfoManager({ initialItems }: Props) {
             }}
             placeholder="Search by title, category, or content..."
             aria-label="Search approved school information"
+            className="sp-aim-search"
             style={{
               flex: '1 1 220px',
               maxWidth: '300px',
@@ -261,56 +309,107 @@ export function ApprovedInfoManager({ initialItems }: Props) {
             }}
           />
 
-          <select
-            value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Filter by category"
-            style={{
-              height: '38px',
-              padding: '0 10px',
-              borderRadius: '8px',
-              border: '1px solid var(--color-roles-outline-color)',
-              backgroundColor: 'var(--color-roles-surface)',
-              color: 'var(--color-roles-on-surface)',
-              fontSize: '13px',
-            }}
-          >
-            <option value="ALL">All categories</option>
-            {availableCategories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+          <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+            <select
+              value={categoryFilter}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by category"
+              className="sp-aim-select"
+              style={{
+                height: '38px',
+                padding: '0 34px 0 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-surface)',
+                color: 'var(--color-roles-on-surface)',
+                fontSize: '13px',
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="ALL">All categories</option>
+              {availableCategories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                position: 'absolute',
+                right: '12px',
+                pointerEvents: 'none',
+                color: 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
-              setPage(1);
-            }}
-            aria-label="Filter by status"
-            style={{
-              height: '38px',
-              padding: '0 10px',
-              borderRadius: '8px',
-              border: '1px solid var(--color-roles-outline-color)',
-              backgroundColor: 'var(--color-roles-surface)',
-              color: 'var(--color-roles-on-surface)',
-              fontSize: '13px',
-            }}
-          >
-            <option value="ALL">All statuses</option>
-            <option value="ACTIVE">Active only</option>
-            <option value="INACTIVE">Inactive only</option>
-          </select>
+          <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
+                setPage(1);
+              }}
+              aria-label="Filter by status"
+              className="sp-aim-select"
+              style={{
+                height: '38px',
+                padding: '0 34px 0 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--color-roles-outline-color)',
+                backgroundColor: 'var(--color-roles-surface)',
+                color: 'var(--color-roles-on-surface)',
+                fontSize: '13px',
+                appearance: 'none',
+                WebkitAppearance: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="ALL">All statuses</option>
+              <option value="ACTIVE">Active only</option>
+              <option value="INACTIVE">Inactive only</option>
+            </select>
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                position: 'absolute',
+                right: '12px',
+                pointerEvents: 'none',
+                color: 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
         </div>
 
         <button
           type="button"
+          className="sp-aim-add-btn"
           onClick={openCreateForm}
           style={{
             height: '38px',
@@ -325,7 +424,8 @@ export function ApprovedInfoManager({ initialItems }: Props) {
             whiteSpace: 'nowrap',
           }}
         >
-          + Add Approved Info
+          <span className="sp-aim-d-only">+ Add Approved Info</span>
+          <span className="sp-aim-m-only">+ Add Info</span>
         </button>
       </div>
 
@@ -361,6 +461,7 @@ export function ApprovedInfoManager({ initialItems }: Props) {
             return (
               <article
                 key={row.id}
+                className="sp-aim-card"
                 style={{
                   padding: '14px 18px',
                   borderTop: idx === 0 ? 'none' : '1px solid var(--color-roles-outline-variant)',
@@ -378,7 +479,7 @@ export function ApprovedInfoManager({ initialItems }: Props) {
                     gap: '12px',
                   }}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 320px' }}>
+                  <div className="sp-aim-card-body" style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 320px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span
                         style={{
@@ -419,6 +520,7 @@ export function ApprovedInfoManager({ initialItems }: Props) {
 
                     {!isExpanded && (
                       <p
+                        className="sp-aim-card-preview"
                         style={{
                           margin: 0,
                           fontSize: '12.5px',
@@ -431,7 +533,7 @@ export function ApprovedInfoManager({ initialItems }: Props) {
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                  <div className="sp-aim-card-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                     <button
                       type="button"
                       onClick={() => setExpandedId(isExpanded ? null : row.id)}
@@ -498,6 +600,7 @@ export function ApprovedInfoManager({ initialItems }: Props) {
                     }}
                   >
                     <p
+                      className="sp-aim-card-preview"
                       style={{
                         margin: 0,
                         fontSize: '13px',

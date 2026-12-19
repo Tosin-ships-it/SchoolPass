@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AuthCard } from '../components/AuthCard';
-import { FormField, PrimaryButton, AlertBox, DevCredentialsHint } from '../components/AuthFormElements';
+import { FormField, PrimaryButton, AlertBox } from '../components/AuthFormElements';
 
 function isValidEmail(value: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -354,25 +354,6 @@ export function LoginForm() {
           Sign in
         </PrimaryButton>
       </form>
-
-      <DevCredentialsHint
-        role="parent"
-        onSelect={(selectedEmail, selectedPass) => {
-          setEmail(selectedEmail);
-          setPassword(selectedPass);
-          setEmailError(null);
-          setPortalChoices(null);
-        }}
-      />
-      <DevCredentialsHint
-        role="staff"
-        onSelect={(selectedEmail, selectedPass) => {
-          setEmail(selectedEmail);
-          setPassword(selectedPass);
-          setEmailError(null);
-          setPortalChoices(null);
-        }}
-      />
     </AuthCard>
   );
 }

@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { assertAdminSession, getSession } from '@/lib/auth';
-import { getAcademicCalendar } from '@/lib/attendance/calendar';
+import { getAcademicCalendar, readOperationalSettings } from '@/lib/attendance/calendar';
 import { StaffNav } from '../dashboard/StaffNav';
-import { getOperationalSettings } from './actions';
 import { SettingsManager } from './SettingsManager';
 
 export const metadata: Metadata = {
@@ -90,7 +89,7 @@ export default async function SettingsPage() {
 
   const [calendar, operationalSettings] = await Promise.all([
     getAcademicCalendar(),
-    getOperationalSettings(),
+    readOperationalSettings(),
   ]);
 
   return (

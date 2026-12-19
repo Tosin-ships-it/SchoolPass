@@ -440,5 +440,28 @@ describe('SchoolPass Parent Dashboard: Information Hierarchy & Student Access St
     assert.ok(arrivalAct.checkinTime, 'Should contain formatted actual gate check-in time');
     assert.equal(arrivalAct.studentName, 'Ibrahim Mohammed');
   });
+
+  it('does not auto-match intending students when parent email is unverified', async () => {
+    let intendingQueried = false;
+    const mockPrisma = {
+      ...createMockPrisma(),
+      intendingStudent: {
+        findFirst: async () => {
+          intendingQueried = true;
+          return null;
+        },
+      },
+    };
+
+    const res = await handleGetParentDashboard({
+      session: { ...parentA, isEmailVerified: false },
+      getLinksFn: async () => [],
+      getRequestsFn: async () => [],
+      prismaClient: mockPrisma,
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(intendingQueried, false);
+  });
 });
 

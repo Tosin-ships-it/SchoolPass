@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import React from 'react';
 import { redirect } from 'next/navigation';
 import { getSession, getParentStudentLinks } from '@/lib/auth';
+import { getFrontDeskContacts } from '@/lib/attendance/calendar';
 import { ParentNav } from '../components/ParentNav';
 import { AskOfficeClient } from './AskOfficeClient';
 
@@ -22,15 +23,14 @@ export default async function AskOfficePage({ searchParams }: OfficePageProps) {
     redirect('/auth?view=login&returnUrl=/office');
   }
 
-  const [links, resolvedSearchParams] = await Promise.all([
+  const [links, resolvedSearchParams, frontDeskContacts] = await Promise.all([
     getParentStudentLinks(session.userId),
     searchParams ? searchParams : Promise.resolve({} as { q?: string }),
+    getFrontDeskContacts().catch(() => null),
   ]);
 
-  const configuredNumber =
-    process.env.FRONT_DESK_WHATSAPP ||
-    process.env.NEXT_PUBLIC_FRONT_DESK_WHATSAPP ||
-    null;
+  const configuredNumber = frontDeskContacts?.frontDeskWhatsapp ?? null;
+  const configuredEmail = frontDeskContacts?.frontDeskEmail ?? null;
 
   const initialQuestion =
     typeof resolvedSearchParams?.q === 'string' ? resolvedSearchParams.q.slice(0, 1000) : '';
@@ -90,6 +90,7 @@ export default async function AskOfficePage({ searchParams }: OfficePageProps) {
 
         <AskOfficeClient
           whatsappNumber={configuredNumber || null}
+          frontDeskEmail={configuredEmail}
           initialQuestion={initialQuestion}
         />
       </div>

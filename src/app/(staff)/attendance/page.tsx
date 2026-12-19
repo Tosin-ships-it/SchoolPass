@@ -9,8 +9,8 @@ import { StaffNav } from '../dashboard/StaffNav';
 import { AttendanceManager } from './AttendanceManager';
 
 export const metadata: Metadata = {
-  title: 'Attendance Recording | SchoolPass Staff',
-  description: 'Record and review daily staff attendance for active students.',
+  title: 'Daily Attendance | SchoolPass Staff',
+  description: 'Review gate arrivals and sign in students whose parents could not sign in.',
 };
 
 export default async function StaffAttendancePage() {
@@ -28,7 +28,7 @@ export default async function StaffAttendancePage() {
     ? 'Administrator'
     : isFrontDesk
     ? 'Front Desk'
-    : 'Teaching Staff';
+    : 'Staff';
 
   const todayIso = getLagosTodayIso();
   const [calendar, initialSheet] = await Promise.all([
@@ -42,6 +42,7 @@ export default async function StaffAttendancePage() {
 
   return (
     <div
+      className="sp-att-page"
       style={{
         minHeight: '100dvh',
         backgroundColor: 'var(--color-roles-background)',
@@ -53,7 +54,46 @@ export default async function StaffAttendancePage() {
         boxSizing: 'border-box',
       }}
     >
+      <style>{`
+        .sp-att-m-only {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-att-page {
+            padding: 16px 14px 36px !important;
+          }
+          .sp-att-page-inner {
+            gap: 16px !important;
+          }
+          .sp-att-d-only {
+            display: none !important;
+          }
+          .sp-att-m-only {
+            display: inline !important;
+          }
+          .sp-att-title {
+            font-size: 21px !important;
+            margin-bottom: 4px !important;
+          }
+          .sp-att-subtitle {
+            font-size: 13px !important;
+            line-height: 1.4 !important;
+          }
+          .sp-att-header-actions {
+            gap: 8px !important;
+          }
+          .sp-att-term-pill {
+            padding: 6px 10px !important;
+            font-size: 11.5px !important;
+          }
+          .sp-att-qr-link {
+            padding: 7px 12px !important;
+            font-size: 12px !important;
+          }
+        }
+      `}</style>
       <div
+        className="sp-att-page-inner"
         style={{
           width: '100%',
           maxWidth: '1040px',
@@ -83,6 +123,7 @@ export default async function StaffAttendancePage() {
         >
           <div>
             <h1
+              className="sp-att-title"
               style={{
                 fontFamily: 'var(--typography-headline-small-fontfamily)',
                 fontSize: 'var(--typography-headline-small-fontsize)',
@@ -91,9 +132,10 @@ export default async function StaffAttendancePage() {
                 margin: '0 0 6px 0',
               }}
             >
-              Attendance Recording
+              Daily Attendance
             </h1>
             <p
+              className="sp-att-subtitle"
               style={{
                 fontFamily: 'var(--typography-body-medium-fontfamily)',
                 fontSize: 'var(--typography-body-medium-fontsize)',
@@ -101,11 +143,17 @@ export default async function StaffAttendancePage() {
                 margin: 0,
               }}
             >
-              Record daily classroom attendance (Present or Absent) and review parent gate arrival confirmations.
+              <span className="sp-att-d-only">
+                Gate arrivals are the source of truth. Sign in students whose parents could not sign in; students without a sign-in are marked Absent for the day.
+              </span>
+              <span className="sp-att-m-only">
+                Sign in students missing parent gate check-in.
+              </span>
             </p>
           </div>
 
           <div
+            className="sp-att-header-actions"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -114,6 +162,7 @@ export default async function StaffAttendancePage() {
             }}
           >
             <div
+              className="sp-att-term-pill"
               style={{
                 padding: '7px 12px',
                 borderRadius: '6px',
@@ -129,6 +178,7 @@ export default async function StaffAttendancePage() {
 
             <Link
               href="/arrival-code?from=attendance"
+              className="sp-att-qr-link"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -159,12 +209,13 @@ export default async function StaffAttendancePage() {
                 <rect x="14" y="14" width="7" height="7" />
                 <rect x="3" y="14" width="7" height="7" />
               </svg>
-              <span>Gate Arrival Codes &amp; QR</span>
+              <span className="sp-att-d-only">Gate Arrival Codes &amp; QR</span>
+              <span className="sp-att-m-only">Gate Codes &amp; QR</span>
             </Link>
           </div>
         </div>
 
-        {/* Dedicated Attendance Roll-Call Manager */}
+        {/* Gate Arrivals & Staff Sign-In Manager */}
         <AttendanceManager initialSheet={initialSheet} todayIso={todayIso} />
       </div>
     </div>

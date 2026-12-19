@@ -106,3 +106,138 @@ describe('SchoolPass Financial Protections: Blocked Operations When Current Term
     assert.match(res.error, /School Settings/i);
   });
 });
+
+describe('SchoolPass Operational Settings Validation & Wiring', () => {
+  it('rejects empty operatingDays, invalid holiday ranges, and negative globalAiDailyCap', async () => {
+    authMock.__setAuth({
+      authorized: true,
+      session: { role: 'admin', userId: 'cadmin_001', user: { id: 'cadmin_001', name: 'Admin', email: 'admin@school.ng' } },
+    });
+
+    const noDaysRes = await actions.saveOperationalSettingsAction({
+      supportEmail: 'schoolpass511@gmail.com',
+      supportWhatsapp: '',
+      frontDeskEmail: '',
+      frontDeskWhatsapp: '+2348012345678',
+      arrivalWindowStart: '06:30',
+      arrivalWindowEnd: '10:00',
+      operatingDays: [],
+      schoolHolidays: [],
+      dailyAiQuestionLimit: 20,
+      globalAiDailyCap: 200,
+    });
+    assert.equal(noDaysRes.success, false);
+    assert.match(noDaysRes.errors[0], /operating school day/i);
+
+    const badHolidayRes = await actions.saveOperationalSettingsAction({
+      supportEmail: 'schoolpass511@gmail.com',
+      supportWhatsapp: '',
+      frontDeskEmail: '',
+      frontDeskWhatsapp: '+2348012345678',
+      arrivalWindowStart: '06:30',
+      arrivalWindowEnd: '10:00',
+      operatingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+      schoolHolidays: [
+        { id: 'h1', label: 'Mid-Term', startDate: '2026-11-20', endDate: '2026-11-18' },
+      ],
+      dailyAiQuestionLimit: 20,
+      globalAiDailyCap: 200,
+    });
+    assert.equal(badHolidayRes.success, false);
+    assert.match(badHolidayRes.errors[0], /start date must be on or before/i);
+
+    const badCapRes = await actions.saveOperationalSettingsAction({
+      supportEmail: 'schoolpass511@gmail.com',
+      supportWhatsapp: '',
+      frontDeskEmail: '',
+      frontDeskWhatsapp: '+2348012345678',
+      arrivalWindowStart: '06:30',
+      arrivalWindowEnd: '10:00',
+      operatingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+      schoolHolidays: [],
+      dailyAiQuestionLimit: 20,
+      globalAiDailyCap: -1,
+    });
+    assert.equal(badCapRes.success, false);
+    assert.match(badCapRes.errors[0], /Global daily AI question cap/i);
+  });
+
+  it('blocks unauthenticated and non-admin callers from getOperationalSettingsAction and getOperationalSettings', async () => {
+    authMock.__setAuth({ authorized: false, error: 'Authentication required.' });
+    const unauthRes = await actions.getOperationalSettingsAction();
+    assert.equal(unauthRes.success, false);
+    assert.match(unauthRes.errors[0], /Authentication required/);
+    await assert.rejects(() => actions.getOperationalSettings(), /Authentication required/);
+
+    authMock.__setAuth({
+      authorized: false,
+      session: { role: 'staff', userId: 'cstaff_1' },
+      error: 'Unauthorized. Admin privileges required.',
+    });
+    const staffRes = await actions.getOperationalSettingsAction();
+    assert.equal(staffRes.success, false);
+    assert.match(staffRes.errors[0], /Admin privileges required/);
+    await assert.rejects(() => actions.getOperationalSettings(), /Admin privileges required/);
+
+    authMock.__setAuth({
+      authorized: true,
+      session: { role: 'admin', userId: 'cadmin_001', user: { id: 'cadmin_001', name: 'Admin', email: 'admin@school.ng' } },
+    });
+    const adminRes = await actions.getOperationalSettingsAction();
+    assert.equal(adminRes.success, true);
+    assert.ok(adminRes.data);
+    assert.equal(adminRes.data.supportEmail, 'schoolpass511@gmail.com');
+  });
+
+  it('validates support and front desk email and phone fields independently', async () => {
+    authMock.__setAuth({
+      authorized: true,
+      session: { role: 'admin', userId: 'cadmin_001', user: { id: 'cadmin_001', name: 'Admin', email: 'admin@school.ng' } },
+    });
+
+    const badSupportEmail = await actions.saveOperationalSettingsAction({
+      supportEmail: 'not-an-email',
+      supportWhatsapp: '',
+      frontDeskEmail: '',
+      frontDeskWhatsapp: '+2348012345678',
+      arrivalWindowStart: '06:30',
+      arrivalWindowEnd: '10:00',
+      operatingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+      schoolHolidays: [],
+      dailyAiQuestionLimit: 20,
+      globalAiDailyCap: 200,
+    });
+    assert.equal(badSupportEmail.success, false);
+    assert.match(badSupportEmail.errors[0], /General School Support email/i);
+
+    const badSupportPhone = await actions.saveOperationalSettingsAction({
+      supportEmail: 'schoolpass511@gmail.com',
+      supportWhatsapp: 'abc',
+      frontDeskEmail: '',
+      frontDeskWhatsapp: '+2348012345678',
+      arrivalWindowStart: '06:30',
+      arrivalWindowEnd: '10:00',
+      operatingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+      schoolHolidays: [],
+      dailyAiQuestionLimit: 20,
+      globalAiDailyCap: 200,
+    });
+    assert.equal(badSupportPhone.success, false);
+    assert.match(badSupportPhone.errors[0], /General School Support WhatsApp/i);
+
+    const badFrontDeskEmail = await actions.saveOperationalSettingsAction({
+      supportEmail: 'schoolpass511@gmail.com',
+      supportWhatsapp: '',
+      frontDeskEmail: 'invalid-fd-email',
+      frontDeskWhatsapp: '+2348012345678',
+      arrivalWindowStart: '06:30',
+      arrivalWindowEnd: '10:00',
+      operatingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+      schoolHolidays: [],
+      dailyAiQuestionLimit: 20,
+      globalAiDailyCap: 200,
+    });
+    assert.equal(badFrontDeskEmail.success, false);
+    assert.match(badFrontDeskEmail.errors[0], /Front Desk email/i);
+  });
+});

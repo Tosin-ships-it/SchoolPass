@@ -44,6 +44,36 @@ export function RecentActivitySection({
         gap: '14px',
       }}
     >
+      <style>{`
+        @media (max-width: 640px) {
+          .sp-staff-activity-row {
+            padding: 10px !important;
+            gap: 8px !important;
+            align-items: center !important;
+          }
+          .sp-staff-activity-icon {
+            width: 28px !important;
+            height: 28px !important;
+          }
+          .sp-staff-activity-detail {
+            white-space: normal !important;
+            word-break: break-word !important;
+            overflow: visible !important;
+            text-overflow: unset !important;
+            font-size: 11.5px !important;
+            line-height: 1.4 !important;
+          }
+          .sp-staff-activity-status {
+            width: auto !important;
+            min-width: 54px !important;
+            font-size: 10px !important;
+            padding: 2px 6px !important;
+          }
+          .sp-staff-activity-detail-extra {
+            display: none !important;
+          }
+        }
+      `}</style>
       <div
         style={{
           display: 'flex',
@@ -113,27 +143,27 @@ export function RecentActivitySection({
               const badgeColors =
                 item.outcome === 'success'
                   ? {
-                      color: '#047857',
-                      bg: 'rgba(5, 150, 105, 0.1)',
-                      border: 'rgba(5, 150, 105, 0.2)',
-                    }
+                    color: '#047857',
+                    bg: 'rgba(5, 150, 105, 0.1)',
+                    border: 'rgba(5, 150, 105, 0.2)',
+                  }
                   : item.outcome === 'error'
-                  ? {
+                    ? {
                       color: '#b91c1c',
                       bg: 'rgba(220, 38, 38, 0.1)',
                       border: 'rgba(220, 38, 38, 0.2)',
                     }
-                  : item.outcome === 'warning'
-                  ? {
-                      color: '#b45309',
-                      bg: 'rgba(217, 119, 6, 0.1)',
-                      border: 'rgba(217, 119, 6, 0.2)',
-                    }
-                  : {
-                      color: '#0369a1',
-                      bg: 'rgba(2, 132, 199, 0.1)',
-                      border: 'rgba(2, 132, 199, 0.2)',
-                    };
+                    : item.outcome === 'warning'
+                      ? {
+                        color: '#b45309',
+                        bg: 'rgba(217, 119, 6, 0.1)',
+                        border: 'rgba(217, 119, 6, 0.2)',
+                      }
+                      : {
+                        color: '#0369a1',
+                        bg: 'rgba(2, 132, 199, 0.1)',
+                        border: 'rgba(2, 132, 199, 0.2)',
+                      };
 
               const theme = iconTheme[item.category];
 
@@ -141,6 +171,7 @@ export function RecentActivitySection({
                 <Link
                   key={item.id}
                   href={item.href}
+                  className="sp-staff-activity-row"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -164,6 +195,7 @@ export function RecentActivitySection({
                     }}
                   >
                     <div
+                      className="sp-staff-activity-icon"
                       style={{
                         width: '32px',
                         height: '32px',
@@ -277,6 +309,7 @@ export function RecentActivitySection({
                       }}
                     >
                       <span
+                        className="sp-staff-activity-detail"
                         style={{
                           fontWeight: 700,
                           fontSize: '13.5px',
@@ -287,6 +320,7 @@ export function RecentActivitySection({
                         {item.title}
                       </span>
                       <span
+                        className="sp-staff-activity-detail"
                         style={{
                           fontSize: '12px',
                           color: 'var(--color-roles-on-surface-variant)',
@@ -297,13 +331,18 @@ export function RecentActivitySection({
                         }}
                         title={`${item.formattedTimestamp} · ${item.detail}`}
                       >
-                        {item.formattedTimestamp} &middot; {item.detail}
+                        {item.formattedTimestamp}
+                        <span className="sp-staff-activity-detail-extra">
+                          {' '}
+                          &middot; {item.detail}
+                        </span>
                       </span>
                     </div>
                   </div>
 
                   {/* Right side: Outcome status pill */}
                   <span
+                    className="sp-staff-activity-status"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',

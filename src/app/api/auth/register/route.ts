@@ -3,8 +3,8 @@ import {
   retryRegistrationStudentLink,
   isDevStubsEnabled,
   extractClientIp,
-  checkIpRateLimit,
-  recordIpFailedAttempt,
+  checkPersistentIpRateLimit,
+  recordPersistentIpFailedAttempt,
   createRateLimitResponse,
 } from '@/lib/auth';
 import { validateJsonBody } from '@/lib/auth/validation';
@@ -13,7 +13,7 @@ import { parentRegisterSchema, retryRegistrationLinkSchema } from '@/lib/auth/sc
 export async function POST(request: Request) {
   try {
     const ip = extractClientIp(request);
-    const rateCheck = checkIpRateLimit(ip, 'auth_register');
+    const rateCheck = await checkPersistentIpRateLimit(ip, 'auth_register');
     if (!rateCheck.allowed) {
       return createRateLimitResponse(rateCheck.retryAfterSeconds);
     }
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       });
 
       if (!retryResult.success) {
-        recordIpFailedAttempt(ip, 'auth_register');
+        await recordPersistentIpFailedAttempt(ip, 'auth_register');
         return Response.json(
           { error: retryResult.error || 'Failed to submit student link request.' },
           { status: 400 }
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     });
 
     if (!result.success) {
-      recordIpFailedAttempt(ip, 'auth_register');
+      await recordPersistentIpFailedAttempt(ip, 'auth_register');
       return Response.json({ error: result.error }, { status: 400 });
     }
 
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const ip = extractClientIp(request);
-    const rateCheck = checkIpRateLimit(ip, 'auth_register');
+    const rateCheck = await checkPersistentIpRateLimit(ip, 'auth_register');
     if (!rateCheck.allowed) {
       return createRateLimitResponse(rateCheck.retryAfterSeconds);
     }
@@ -123,7 +123,7 @@ export async function PATCH(request: Request) {
     });
 
     if (!result.success) {
-      recordIpFailedAttempt(ip, 'auth_register');
+      await recordPersistentIpFailedAttempt(ip, 'auth_register');
       return Response.json(
         { error: result.error || 'Failed to submit student link request.' },
         { status: 400 }

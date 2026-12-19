@@ -6,6 +6,7 @@ import {
   assertFrontDeskAccess,
   assertAdminSession,
   registerIntendingStudent,
+  updateIntendingStudent,
   getIntendingStudents,
   setStaffFrontDeskPermission,
   extractClientIp,
@@ -366,6 +367,116 @@ export async function toggleStaffFrontDeskAction(
     return {
       success: false,
       error: ERROR_STRINGS.GENERIC_RETRY,
+    };
+  }
+}
+
+export async function updateIntendingStudentAction(
+  id: string,
+  payload: IntendingStudentIntakeInput
+): Promise<RegisterIntendingStudentActionResult> {
+  try {
+    const headerList = await headers();
+    const ip = extractClientIp(headerList);
+
+    const rateCheck = checkIpRateLimit(ip, 'front_desk_intake');
+    if (!rateCheck.allowed) {
+      return {
+        success: false,
+        error: `Too many attempts. Please wait ${rateCheck.retryAfterSeconds} seconds before trying again.`,
+        errorCode: 'rate_limited',
+        retryAfterSeconds: rateCheck.retryAfterSeconds,
+      };
+    }
+
+    const auth = await assertAdminSession();
+    if (!auth.authorized || !auth.session) {
+      recordIpFailedAttempt(ip, 'front_desk_intake');
+      return {
+        success: false,
+        error: auth.session
+          ? auth.error || 'Only Administrators can edit intake records.'
+          : 'Your session has expired. Please sign in again.',
+        errorCode: auth.session ? 'unauthorized' : 'session_expired',
+      };
+    }
+
+    if (!id || typeof id !== 'string') {
+      return {
+        success: false,
+        error: 'Invalid intake record.',
+        errorCode: 'validation',
+      };
+    }
+
+    const validation = validateActionPayload(payload, intendingStudentIntakeSchema);
+    if (!validation.success) {
+      recordIpFailedAttempt(ip, 'front_desk_intake');
+      return {
+        success: false,
+        error: validation.error,
+        errorCode: 'validation',
+        fieldErrors: validation.fieldErrors,
+      };
+    }
+
+    const [availableClasses, availableSessions] = await Promise.all([
+      getConfiguredClasses(),
+      getConfiguredSessions(),
+    ]);
+
+    if (
+      availableClasses.length > 0 &&
+      !availableClasses.includes(validation.data.intendedClass)
+    ) {
+      return {
+        success: false,
+        error: 'Please select a valid class from the configured options.',
+        errorCode: 'validation',
+        fieldErrors: { intendedClass: 'Please select a valid class.' },
+      };
+    }
+
+    if (
+      availableSessions.length > 0 &&
+      !availableSessions.includes(validation.data.sessionYear)
+    ) {
+      return {
+        success: false,
+        error: 'Please select a valid academic session.',
+        errorCode: 'validation',
+        fieldErrors: { sessionYear: 'Please select a valid academic session.' },
+      };
+    }
+
+    const updated = await updateIntendingStudent(id, validation.data);
+    if (!updated) {
+      return {
+        success: false,
+        error: 'Intake record not found or could not be updated.',
+        errorCode: 'unexpected',
+      };
+    }
+
+    logEvent({
+      level: 'info',
+      event: 'intending_student_updated',
+      actorType: 'admin',
+      actorId: auth.session.userId,
+      entityType: 'IntendingStudent',
+      entityId: updated.id,
+      outcome: 'success',
+    });
+
+    revalidatePath('/students');
+    revalidatePath('/dashboard');
+
+    return { success: true, student: updated };
+  } catch {
+    return {
+      success: false,
+      error: ERROR_STRINGS.GENERIC_RETRY,
+      errorCode: 'unexpected',
     };
   }
 }

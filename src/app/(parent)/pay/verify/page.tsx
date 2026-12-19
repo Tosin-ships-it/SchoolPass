@@ -18,9 +18,14 @@ function VerifyPaymentContent() {
     let isCancelled = false;
 
     async function performVerification() {
-      if (!transactionId && !txRef) {
+      const cleanTransactionId = transactionId?.trim() || '';
+      if (!cleanTransactionId || !/^\d+$/.test(cleanTransactionId)) {
         setLoading(false);
-        setErrorMessage('Missing transaction reference or transaction ID in return URL.');
+        setErrorMessage(
+          urlStatus === 'cancelled'
+            ? 'Payment was cancelled before completion. If you were debited, please contact the school office with your reference.'
+            : 'Missing or invalid transaction ID in return URL.'
+        );
         return;
       }
 
@@ -29,8 +34,8 @@ function VerifyPaymentContent() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            transactionId: transactionId || txRef,
-            tx_ref: txRef,
+            transactionId: cleanTransactionId,
+            ...(txRef ? { tx_ref: txRef } : {}),
           }),
         });
 

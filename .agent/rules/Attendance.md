@@ -10,10 +10,11 @@ globs: src/lib/attendance/**/*.ts
 Hold the term and session configuration, rollover behavior, and the source of truth rule.
 
 ## Rule 1. Source of truth
-Staff-recorded attendance is the attendance record.
-A parent arrival confirmation is logged separately with source `parent_confirmation`.
-A parent confirmation never overwrites a staff-recorded record.
-Reason: two records can disagree. One must win. The school's record wins.
+Gate arrivals (parent gate arrival confirmations and staff sign-ins for parents who could not sign in) are the source of truth for daily attendance.
+A child is marked `PRESENT` once signed in by either a parent at the gate or school staff.
+Children who do not sign in by either their parent or school staff are `ABSENT` for the day.
+No separate manual classroom roll call exists.
+Reason: gate check-in is the single source of truth for whether a child arrived at school.
 
 ## Rule 2. Attendance status is closed
 Attendance status is `PRESENT` or `ABSENT` only.
@@ -47,10 +48,9 @@ Arrival confirmations remain on their original date.
 They are not moved or re-tagged.
 Reason: a confirmation is evidence about a specific day.
 
-## Rule 8. Parent confirmation without a staff record
-When a parent confirms arrival and no staff record exists, the attendance view shows the parent confirmation as a separate row with source `parent_confirmation`.
-No staff record is created.
-Reason: the parent action is not the school's record.
+## Rule 8. Absence without sign-in
+Any eligible school day where a student has no sign-in from either a parent gate arrival confirmation or a staff sign-in is treated as `ABSENT`.
+Reason: presence is established by sign-in; absence is the absence of a sign-in for that school day.
 
 ## Rule 9. One record per student per day
 The `StaffAttendanceRecord` table has a unique constraint on student and date.

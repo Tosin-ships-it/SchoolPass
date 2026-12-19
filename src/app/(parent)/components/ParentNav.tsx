@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AccountDropdown } from './AccountDropdown';
+import { getInitials } from './account';
 
 export interface ParentNavProps {
   parentName: string;
@@ -142,12 +143,22 @@ export function ParentNav({
         .sp-parent-nav-mobile-toggle {
           display: none !important;
         }
+        .sp-parent-account-desktop {
+          display: inline-flex;
+        }
         @media (max-width: 768px) {
           .sp-parent-nav-desktop {
             display: none !important;
           }
           .sp-parent-nav-mobile-toggle {
             display: inline-flex !important;
+          }
+          .sp-parent-account-desktop {
+            display: none !important;
+          }
+          .sp-parent-brand-text {
+            font-size: 18px !important;
+            letter-spacing: -0.05em !important;
           }
         }
         @keyframes spDrawerFadeIn {
@@ -184,6 +195,7 @@ export function ParentNav({
             aria-label="SchoolPass Parent Portal Dashboard"
           >
             <span
+              className="sp-parent-brand-text"
               style={{
                 fontFamily: 'var(--typography-title-large-fontfamily)',
                 fontSize: 'var(--typography-title-large-fontsize)',
@@ -259,14 +271,16 @@ export function ParentNav({
           })}
         </nav>
 
-        {/* RIGHT: Avatar Dropdown & Mobile Hamburger */}
+        {/* RIGHT: Avatar Dropdown (Desktop) & Mobile Hamburger */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <AccountDropdown
-            parentName={parentName}
-            parentEmail={parentEmail}
-            isEmailVerified={isEmailVerified}
-            linkedChildrenCount={linkedChildrenCount}
-          />
+          <div className="sp-parent-account-desktop">
+            <AccountDropdown
+              parentName={parentName}
+              parentEmail={parentEmail}
+              isEmailVerified={isEmailVerified}
+              linkedChildrenCount={linkedChildrenCount}
+            />
+          </div>
 
           {/* Mobile Hamburger Menu Toggle Button */}
           <button
@@ -368,6 +382,7 @@ export function ParentNav({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span
+                  className="sp-parent-brand-text"
                   style={{
                     fontFamily: 'var(--typography-title-large-fontfamily)',
                     fontSize: 'var(--typography-title-large-fontsize)',
@@ -485,40 +500,184 @@ export function ParentNav({
               })}
             </nav>
 
-            {/* Drawer Footer with Authenticated Parent Details */}
+            {/* Drawer Footer with Account Details & Actions (moved from navbar popup on mobile) */}
             <div
               style={{
                 padding: '16px 20px',
                 borderTop: '1px solid var(--color-roles-outline-variant)',
                 backgroundColor: 'var(--color-roles-surface-variant)',
-                fontSize: '12px',
-                color: 'var(--color-roles-on-surface-variant)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
               }}
             >
-              <div
-                style={{
-                  fontWeight: 600,
-                  color: 'var(--color-roles-on-surface)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-                title={parentName}
-              >
-                {parentName || 'Parent / Guardian'}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div
+                  style={{
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--color-roles-primary)',
+                    color: 'var(--color-roles-on-primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                    fontSize: '13px',
+                    flexShrink: 0,
+                  }}
+                  aria-hidden="true"
+                >
+                  {getInitials(parentName, parentEmail)}
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div
+                    style={{
+                      fontSize: '13.5px',
+                      fontWeight: 700,
+                      color: 'var(--color-roles-on-surface)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={parentName}
+                  >
+                    {parentName || 'Parent / Guardian'}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '11.5px',
+                      color: 'var(--color-roles-on-surface-variant)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={parentEmail}
+                  >
+                    {parentEmail}
+                  </div>
+                </div>
               </div>
-              <div
-                style={{
-                  fontSize: '11px',
-                  marginTop: '2px',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-                title={parentEmail}
-              >
-                {parentEmail}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '2px 8px',
+                    borderRadius: '4px',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    color: 'var(--color-roles-primary)',
+                    border: '1px solid var(--color-roles-outline-variant)',
+                  }}
+                >
+                  Parent Account
+                </span>
+                {isEmailVerified ? (
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      backgroundColor: '#e6f4ea',
+                      color: '#137333',
+                    }}
+                  >
+                    ✓ Verified
+                  </span>
+                ) : (
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      backgroundColor: '#fef7e0',
+                      color: '#b06000',
+                    }}
+                  >
+                    Unverified Email
+                  </span>
+                )}
+                {linkedChildrenCount !== undefined && (
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--color-roles-on-surface-variant)',
+                      fontWeight: 500,
+                    }}
+                  >
+                    &middot;{' '}
+                    {linkedChildrenCount === 0
+                      ? 'No linked children'
+                      : linkedChildrenCount === 1
+                        ? '1 linked child'
+                        : `${linkedChildrenCount} linked children`}
+                  </span>
+                )}
               </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <Link
+                  href="/auth/forgot-password"
+                  onClick={() => setIsDrawerOpen(false)}
+                  style={{
+                    padding: '8px 0',
+                    fontSize: '13.5px',
+                    fontWeight: 600,
+                    color: 'var(--color-roles-on-surface)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  Reset Password
+                </Link>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '11px',
+                    color: 'var(--color-roles-on-surface-variant)',
+                  }}
+                >
+                  <Link
+                    href="/privacy"
+                    onClick={() => setIsDrawerOpen(false)}
+                    style={{ color: 'inherit', textDecoration: 'none' }}
+                  >
+                    Privacy Policy
+                  </Link>
+                  <span>&bull;</span>
+                  <Link
+                    href="/terms"
+                    onClick={() => setIsDrawerOpen(false)}
+                    style={{ color: 'inherit', textDecoration: 'none' }}
+                  >
+                    Terms of Service
+                  </Link>
+                </div>
+              </div>
+
+              <form action="/api/auth/logout" method="POST" style={{ margin: 0, padding: 0 }}>
+                <button
+                  type="submit"
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid rgba(220, 38, 38, 0.25)',
+                    backgroundColor: 'var(--color-roles-surface)',
+                    color: 'var(--color-roles-error)',
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                  }}
+                >
+                  Sign Out
+                </button>
+              </form>
             </div>
           </div>
         </>

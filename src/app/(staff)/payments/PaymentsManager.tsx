@@ -122,6 +122,19 @@ export function PaymentsManager({
   );
   const [paymentStudent, setPaymentStudent] = useState<FeeDirectoryStudent | null>(null);
   const [adjustmentStudent, setAdjustmentStudent] = useState<FeeDirectoryStudent | null>(null);
+  const [frontDeskModalStudent, setFrontDeskModalStudent] =
+    useState<PaymentsDirectoryStudent | null>(null);
+
+  useEffect(() => {
+    if (!frontDeskModalStudent) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setFrontDeskModalStudent(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [frontDeskModalStudent]);
 
   useEffect(() => {
     setStudents(initialStudents);
@@ -131,9 +144,16 @@ export function PaymentsManager({
     });
   }, [initialStudents]);
 
-  const availableClasses = Array.from(
-    new Set(students.map((student) => student.className).filter(Boolean))
+  const configuredClasses = classes.map((cls) => cls.trim()).filter(Boolean);
+  const configuredClassSet = new Set(configuredClasses);
+  const extraStudentClasses = Array.from(
+    new Set(
+      students
+        .map((student) => student.className.trim())
+        .filter((cls) => Boolean(cls) && !configuredClassSet.has(cls))
+    )
   ).sort((a, b) => a.localeCompare(b));
+  const availableClasses = [...Array.from(configuredClassSet), ...extraStudentClasses];
 
   const filteredStudents = students.filter((student) => {
     if (classFilter && student.className !== classFilter) return false;
@@ -158,6 +178,73 @@ export function PaymentsManager({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <style>{`
+        .sp-fd-fee-m-only {
+          display: none;
+        }
+        .sp-fd-fee-mobile-list {
+          display: none;
+        }
+        @media (max-width: 640px) {
+          .sp-fd-fee-d-only {
+            display: none !important;
+          }
+          .sp-fd-fee-m-only {
+            display: inline !important;
+          }
+          .sp-fd-fee-section {
+            padding: 14px !important;
+            gap: 12px !important;
+          }
+          .sp-fd-fee-title {
+            font-size: 16px !important;
+          }
+          .sp-fd-fee-count {
+            font-size: 11.5px !important;
+            padding: 4px 8px !important;
+          }
+          .sp-fd-fee-filters {
+            gap: 8px !important;
+          }
+          .sp-fd-fee-search {
+            flex: 1 1 100% !important;
+            font-size: 13px !important;
+            padding: 9px 12px !important;
+          }
+          .sp-fd-fee-select {
+            flex: 1 1 100% !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            font-size: 13px !important;
+            padding: 9px 36px 9px 12px !important;
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+            background-repeat: no-repeat !important;
+            background-position: right 12px center !important;
+            background-size: 16px 16px !important;
+          }
+          .sp-fd-fee-desktop-table {
+            display: none !important;
+          }
+          .sp-fd-fee-mobile-list {
+            display: flex !important;
+            flex-direction: column;
+          }
+          .sp-admin-fee-tabs {
+            flex-wrap: nowrap !important;
+            gap: 6px !important;
+            width: 100% !important;
+          }
+          .sp-admin-fee-tab {
+            flex: 1 1 auto !important;
+            padding: 7px 8px !important;
+            font-size: 11.5px !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+          }
+        }
+      `}</style>
       {message && (
         <div
           role="status"
@@ -218,11 +305,17 @@ export function PaymentsManager({
       )}
 
       {isAdmin && (
-        <div role="tablist" aria-label="Fee management sections" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div
+          role="tablist"
+          aria-label="Fee management sections"
+          className="sp-admin-fee-tabs"
+          style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+        >
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'directory'}
+            className="sp-admin-fee-tab"
             onClick={() => setTab('directory')}
             style={{
               padding: '9px 16px',
@@ -238,12 +331,14 @@ export function PaymentsManager({
               cursor: 'pointer',
             }}
           >
-            Student Directory
+            <span className="sp-fd-fee-d-only">Student Directory</span>
+            <span className="sp-fd-fee-m-only">Directory</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'templates'}
+            className="sp-admin-fee-tab"
             onClick={() => setTab('templates')}
             style={{
               padding: '9px 16px',
@@ -259,12 +354,14 @@ export function PaymentsManager({
               cursor: 'pointer',
             }}
           >
-            Fee Templates &amp; Charges
+            <span className="sp-fd-fee-d-only">Fee Templates &amp; Charges</span>
+            <span className="sp-fd-fee-m-only">Templates</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'refunds'}
+            className="sp-admin-fee-tab"
             onClick={() => setTab('refunds')}
             style={{
               padding: '9px 16px',
@@ -280,7 +377,8 @@ export function PaymentsManager({
               cursor: 'pointer',
             }}
           >
-            Online Payments &amp; Refunds
+            <span className="sp-fd-fee-d-only">Online Payments &amp; Refunds</span>
+            <span className="sp-fd-fee-m-only">Online &amp; Refunds</span>
           </button>
         </div>
       )}
@@ -299,6 +397,7 @@ export function PaymentsManager({
       ) : !isAdmin ? (
         <section
           aria-labelledby="fee-directory-title"
+          className="sp-fd-fee-section"
           style={{
             backgroundColor: 'var(--color-roles-surface)',
             border: '1px solid var(--color-roles-outline-color)',
@@ -322,6 +421,7 @@ export function PaymentsManager({
             <div>
               <h2
                 id="fee-directory-title"
+                className="sp-fd-fee-title"
                 style={{
                   margin: '0 0 4px 0',
                   fontSize: '18px',
@@ -339,10 +439,16 @@ export function PaymentsManager({
                   lineHeight: 1.5,
                 }}
               >
-                Active students only. Search by name, student number, or class.
+                <span className="sp-fd-fee-d-only">
+                  Active students only. Click any student to view full fee details.
+                </span>
+                <span className="sp-fd-fee-m-only">
+                  Active students only. Tap any student for details.
+                </span>
               </p>
             </div>
             <div
+              className="sp-fd-fee-count"
               style={{
                 fontSize: '12px',
                 fontWeight: 600,
@@ -358,6 +464,7 @@ export function PaymentsManager({
           </div>
 
           <div
+            className="sp-fd-fee-filters"
             style={{
               display: 'flex',
               gap: '10px',
@@ -371,6 +478,7 @@ export function PaymentsManager({
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search student name, number, or class"
               aria-label="Search students"
+              className="sp-fd-fee-search"
               style={{
                 flex: '1 1 260px',
                 minWidth: 0,
@@ -388,15 +496,24 @@ export function PaymentsManager({
                 value={classFilter}
                 onChange={(event) => setClassFilter(event.target.value)}
                 aria-label="Filter by class"
+                className="sp-fd-fee-select"
                 style={{
                   flex: '0 0 auto',
-                  padding: '10px 12px',
+                  padding: '10px 36px 10px 12px',
                   borderRadius: '8px',
                   border: '1px solid var(--color-roles-outline-color)',
                   backgroundColor: 'var(--color-roles-surface)',
                   color: 'var(--color-roles-on-surface)',
                   fontSize: '13.5px',
                   minWidth: '150px',
+                  appearance: 'none',
+                  WebkitAppearance: 'none',
+                  backgroundImage:
+                    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E\")",
+                  backgroundRepeat: 'no-repeat',
+                  backgroundPosition: 'right 12px center',
+                  backgroundSize: '16px 16px',
+                  cursor: 'pointer',
                 }}
               >
                 <option value="">All classes</option>
@@ -425,7 +542,8 @@ export function PaymentsManager({
                 : 'No student matches this search.'}
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
+            <>
+            <div className="sp-fd-fee-desktop-table" style={{ overflowX: 'auto' }}>
               <table
                 style={{
                   width: '100%',
@@ -448,6 +566,9 @@ export function PaymentsManager({
                     <th style={{ padding: '10px 12px', fontWeight: 700 }}>Student Number</th>
                     <th style={{ padding: '10px 12px', fontWeight: 700 }}>Class</th>
                     <th style={{ padding: '10px 12px', fontWeight: 700, textAlign: 'right' }}>
+                      Paid Fees
+                    </th>
+                    <th style={{ padding: '10px 12px', fontWeight: 700, textAlign: 'right' }}>
                       Outstanding Balance
                     </th>
                   </tr>
@@ -457,6 +578,10 @@ export function PaymentsManager({
                     const outstandingBalance = isDetailedStudent(student)
                       ? student.summary?.amountDue ?? null
                       : student.outstandingBalance;
+                    const totalPaid = isDetailedStudent(student)
+                      ? student.summary?.totalPaid ?? null
+                      : student.totalPaid ?? null;
+                    const paidNum = totalPaid !== null ? Number(totalPaid) : null;
                     const balanceNum =
                       outstandingBalance !== null ? Number(outstandingBalance) : null;
                     const isCleared = balanceNum !== null && balanceNum <= 0;
@@ -464,8 +589,18 @@ export function PaymentsManager({
                     return (
                       <tr
                         key={student.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setFrontDeskModalStudent(student)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            setFrontDeskModalStudent(student);
+                          }
+                        }}
                         style={{
                           borderBottom: '1px solid var(--color-roles-outline-variant)',
+                          cursor: 'pointer',
                         }}
                       >
                         <td
@@ -495,6 +630,38 @@ export function PaymentsManager({
                           }}
                         >
                           {student.className}
+                        </td>
+                        <td
+                          style={{
+                            padding: '12px',
+                            textAlign: 'right',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {totalPaid !== null ? (
+                            <span
+                              style={{
+                                fontWeight: 600,
+                                fontVariantNumeric: 'tabular-nums',
+                                color:
+                                  paidNum !== null && paidNum > 0
+                                    ? '#15803d'
+                                    : 'var(--color-roles-on-surface-variant)',
+                              }}
+                            >
+                              {formatMoney(totalPaid)}
+                            </span>
+                          ) : (
+                            <span
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: 'var(--color-roles-on-surface-variant)',
+                              }}
+                            >
+                              &mdash;
+                            </span>
+                          )}
                         </td>
                         <td
                           style={{
@@ -538,6 +705,113 @@ export function PaymentsManager({
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Card List (replaces horizontal-scroll table on <= 640px) */}
+            <div className="sp-fd-fee-mobile-list">
+              {filteredStudents.map((student, idx) => {
+                const outstandingBalance = isDetailedStudent(student)
+                  ? student.summary?.amountDue ?? null
+                  : student.outstandingBalance;
+                const totalPaid = isDetailedStudent(student)
+                  ? student.summary?.totalPaid ?? null
+                  : student.totalPaid ?? null;
+                const balanceNum =
+                  outstandingBalance !== null ? Number(outstandingBalance) : null;
+                const isCleared = balanceNum !== null && balanceNum <= 0;
+
+                return (
+                  <div
+                    key={student.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setFrontDeskModalStudent(student)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setFrontDeskModalStudent(student);
+                      }
+                    }}
+                    style={{
+                      padding: '12px 2px',
+                      borderBottom:
+                        idx < filteredStudents.length - 1
+                          ? '1px solid var(--color-roles-outline-variant)'
+                          : 'none',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '12px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: '14px',
+                          color: 'var(--color-roles-on-surface)',
+                          lineHeight: 1.3,
+                        }}
+                      >
+                        {student.name}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--color-roles-on-surface-variant)',
+                          marginTop: '2px',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {student.studentNumber} &bull; {student.className}
+                      </div>
+                    </div>
+
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      {outstandingBalance !== null ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                          <span
+                            style={{
+                              fontWeight: 700,
+                              fontSize: '14px',
+                              fontVariantNumeric: 'tabular-nums',
+                              color: isCleared
+                                ? '#15803d'
+                                : 'var(--color-roles-primary)',
+                            }}
+                          >
+                            {formatMoney(outstandingBalance)}
+                          </span>
+                          {totalPaid !== null && (
+                            <span
+                              style={{
+                                fontSize: '11.5px',
+                                fontWeight: 600,
+                                fontVariantNumeric: 'tabular-nums',
+                                color: '#15803d',
+                              }}
+                            >
+                              Paid: {formatMoney(totalPaid)}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: 'var(--color-roles-error)',
+                          }}
+                        >
+                          Unavailable
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            </>
           )}
         </section>
       ) : (
@@ -993,6 +1267,309 @@ export function PaymentsManager({
             handleRecorded('Fee adjustment recorded. The student balance has been refreshed.')
           }
         />
+      )}
+
+      {!isAdmin && frontDeskModalStudent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fd-fee-modal-title"
+          onClick={() => setFrontDeskModalStudent(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 60,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '640px',
+              maxHeight: '86dvh',
+              overflowY: 'auto',
+              backgroundColor: 'var(--color-roles-surface)',
+              borderRadius: '14px',
+              border: '1px solid var(--color-roles-outline-color)',
+              boxShadow: '0 20px 44px rgba(15, 23, 42, 0.22)',
+              padding: '22px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '18px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                gap: '12px',
+              }}
+            >
+              <div>
+                <h3
+                  id="fd-fee-modal-title"
+                  style={{
+                    margin: 0,
+                    fontSize: '18px',
+                    fontWeight: 700,
+                    color: 'var(--color-roles-on-surface)',
+                  }}
+                >
+                  {frontDeskModalStudent.name}
+                </h3>
+                <p
+                  style={{
+                    margin: '3px 0 0 0',
+                    fontSize: '12.5px',
+                    color: 'var(--color-roles-on-surface-variant)',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {frontDeskModalStudent.studentNumber} &bull; {frontDeskModalStudent.className}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFrontDeskModalStudent(null)}
+                aria-label="Close fee details"
+                style={{
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  color: 'var(--color-roles-on-surface)',
+                  borderRadius: '8px',
+                  padding: '6px 12px',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+
+            {frontDeskModalStudent.summary ? (
+              <>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                    gap: '10px',
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: '12px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--color-roles-outline-color)',
+                      backgroundColor: 'var(--color-roles-surface-container)',
+                    }}
+                  >
+                    <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)', fontWeight: 600 }}>
+                      Total Charged
+                    </div>
+                    <div style={{ fontSize: '16px', fontWeight: 700, marginTop: '4px', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatMoney(frontDeskModalStudent.summary.totalCharges)}
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      padding: '12px',
+                      borderRadius: '10px',
+                      border: '1px solid rgba(21, 128, 61, 0.2)',
+                      backgroundColor: 'rgba(21, 128, 61, 0.06)',
+                    }}
+                  >
+                    <div style={{ fontSize: '11.5px', color: '#166534', fontWeight: 600 }}>
+                      Total Paid
+                    </div>
+                    <div style={{ fontSize: '16px', fontWeight: 700, marginTop: '4px', color: '#15803d', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatMoney(frontDeskModalStudent.summary.totalPaid)}
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      padding: '12px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--color-roles-outline-color)',
+                      backgroundColor: 'var(--color-roles-surface-container)',
+                    }}
+                  >
+                    <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)', fontWeight: 600 }}>
+                      Outstanding Balance
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '16px',
+                        fontWeight: 700,
+                        marginTop: '4px',
+                        color:
+                          Number(frontDeskModalStudent.summary.amountDue) <= 0
+                            ? '#15803d'
+                            : 'var(--color-roles-primary)',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {formatMoney(frontDeskModalStudent.summary.amountDue)}
+                    </div>
+                  </div>
+                </div>
+
+                {frontDeskModalStudent.summary.termBreakdown.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <h4 style={{ margin: 0, fontSize: '13.5px', fontWeight: 700, color: 'var(--color-roles-on-surface)' }}>
+                      Term Breakdown
+                    </h4>
+                    <div style={{ overflowX: 'auto', border: '1px solid var(--color-roles-outline-color)', borderRadius: '10px' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+                        <thead>
+                          <tr style={{ textAlign: 'left', backgroundColor: 'var(--color-roles-surface-container)' }}>
+                            <th style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Term</th>
+                            <th style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-roles-outline-color)', textAlign: 'right' }}>Charged</th>
+                            <th style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-roles-outline-color)', textAlign: 'right' }}>Paid</th>
+                            <th style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-roles-outline-color)', textAlign: 'right' }}>Outstanding</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {frontDeskModalStudent.summary.termBreakdown.map((term) => (
+                            <tr key={term.termId}>
+                              <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-roles-outline-variant)', fontWeight: 600 }}>
+                                {term.termName}{' '}
+                                {term.isCurrentTerm && (
+                                  <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--color-roles-primary)', marginLeft: '4px' }}>
+                                    (Current)
+                                  </span>
+                                )}
+                              </td>
+                              <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-roles-outline-variant)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                                {formatMoney(term.charges)}
+                              </td>
+                              <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-roles-outline-variant)', textAlign: 'right', color: '#15803d', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                                {formatMoney(term.paid)}
+                              </td>
+                              <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-roles-outline-variant)', textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                                {formatMoney(term.outstanding)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <h4 style={{ margin: 0, fontSize: '13.5px', fontWeight: 700, color: 'var(--color-roles-on-surface)' }}>
+                    Fee &amp; Payment Details
+                  </h4>
+                  {(frontDeskModalStudent.history?.length ?? 0) === 0 ? (
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-roles-on-surface-variant)' }}>
+                      No fee charges or payments recorded yet for this student.
+                    </p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {frontDeskModalStudent.history?.map((item) => {
+                        const isPayment = item.type === 'OFFLINE_PAYMENT';
+                        return (
+                          <div
+                            key={item.id}
+                            style={{
+                              padding: '10px 12px',
+                              borderRadius: '10px',
+                              border: '1px solid var(--color-roles-outline-variant)',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'flex-start',
+                              gap: '12px',
+                            }}
+                          >
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <span
+                                  style={{
+                                    fontSize: '10.5px',
+                                    fontWeight: 700,
+                                    padding: '2px 7px',
+                                    borderRadius: '999px',
+                                    backgroundColor: isPayment
+                                      ? 'rgba(21, 128, 61, 0.1)'
+                                      : 'rgba(8, 126, 139, 0.1)',
+                                    color: isPayment ? '#15803d' : 'var(--color-roles-primary)',
+                                  }}
+                                >
+                                  {item.type.replace('_', ' ')}
+                                </span>
+                                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-roles-on-surface)' }}>
+                                  {item.note || 'Fee entry'}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)', marginTop: '4px' }}>
+                                Term: {item.termId} &bull; {new Date(item.createdAt).toLocaleDateString()} &bull; Recorded by {item.recordedBy}
+                                {item.method ? ` (${item.method})` : ''}
+                                {item.reference ? ` · Ref: ${item.reference}` : ''}
+                              </div>
+                            </div>
+                            <span
+                              style={{
+                                fontSize: '13.5px',
+                                fontWeight: 700,
+                                whiteSpace: 'nowrap',
+                                fontVariantNumeric: 'tabular-nums',
+                                color: isPayment ? '#15803d' : 'var(--color-roles-on-surface)',
+                              }}
+                            >
+                              {formatMoney(item.amount)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-roles-error)' }}>
+                {frontDeskModalStudent.balanceError || 'Detailed fee breakdown is unavailable for this student.'}
+              </p>
+            )}
+
+            <div
+              style={{
+                borderTop: '1px solid var(--color-roles-outline-variant)',
+                paddingTop: '12px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '10px',
+              }}
+            >
+              <span style={{ fontSize: '11.5px', color: 'var(--color-roles-on-surface-variant)' }}>
+                Read-only Front Desk view.
+              </span>
+              <button
+                type="button"
+                onClick={() => setFrontDeskModalStudent(null)}
+                style={{
+                  border: 'none',
+                  backgroundColor: 'var(--color-roles-primary)',
+                  color: 'var(--color-roles-on-primary)',
+                  borderRadius: '8px',
+                  padding: '8px 16px',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

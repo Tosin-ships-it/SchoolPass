@@ -7,6 +7,7 @@ const MAX_WHATSAPP_QUESTION_LENGTH = 1000;
 
 interface AskOfficeClientProps {
   whatsappNumber: string | null;
+  frontDeskEmail?: string | null;
   initialQuestion?: string;
   onClose?: () => void;
 }
@@ -30,13 +31,17 @@ export function buildWhatsAppDeepLink(
 
 export function AskOfficeClient({
   whatsappNumber,
+  frontDeskEmail = null,
   initialQuestion = '',
   onClose,
 }: AskOfficeClientProps) {
   const [question, setQuestion] = useState(initialQuestion);
   const [copiedNumber, setCopiedNumber] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const [openedWhatsApp, setOpenedWhatsApp] = useState(false);
   const [wasTruncated, setWasTruncated] = useState(false);
+
+  const cleanEmail = frontDeskEmail?.trim() || '';
 
   const hasValidNumber = Boolean(
     whatsappNumber && whatsappNumber.replace(/[^\d]/g, '').length >= 7
@@ -65,86 +70,157 @@ export function AskOfficeClient({
     }
   };
 
-  if (!hasValidNumber) {
-    return (
-      <section
-        aria-label="Front Desk Officer contact unavailable"
-        style={{
-          backgroundColor: 'var(--color-roles-surface)',
-          border: '1px solid var(--color-roles-outline-color)',
-          boxShadow: 'var(--effect-soft-shadow)',
-          borderRadius: '12px',
-          padding: '28px 24px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
-        }}
-      >
-        <h2
+  const handleCopyEmail = async () => {
+    if (!cleanEmail) return;
+    try {
+      await navigator.clipboard.writeText(cleanEmail);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  const emailCard = cleanEmail ? (
+    <section
+      aria-label="Front Desk Officer email address"
+      style={{
+        backgroundColor: 'var(--color-roles-surface)',
+        border: '1px solid var(--color-roles-outline-color)',
+        borderRadius: '10px',
+        padding: '16px 20px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '12px',
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <span
           style={{
-            margin: 0,
-            fontSize: '16px',
-            fontWeight: 700,
-            color: 'var(--color-roles-on-surface)',
-          }}
-        >
-          Office contact is not yet configured
-        </h2>
-        <p
-          style={{
-            margin: 0,
-            fontSize: '13.5px',
-            lineHeight: 1.6,
+            fontSize: '12px',
+            fontWeight: 600,
             color: 'var(--color-roles-on-surface-variant)',
           }}
         >
-          The school&apos;s Front Desk Officer WhatsApp number has not been set up yet. Please
-          contact the school administration directly, or ask the school Owner/Admin to configure
-          the Front Desk Officer WhatsApp number in school settings.
-        </p>
-        <div>
-          {onClose ? (
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                border: '1px solid var(--color-roles-outline-color)',
-                backgroundColor: 'var(--color-roles-background)',
-                color: 'var(--color-roles-primary)',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              &larr; Back to Dashboard
-            </button>
-          ) : (
-            <Link
-              href="/ask"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                border: '1px solid var(--color-roles-outline-color)',
-                backgroundColor: 'var(--color-roles-background)',
-                color: 'var(--color-roles-primary)',
-                fontSize: '13px',
-                fontWeight: 600,
-                textDecoration: 'none',
-              }}
-            >
-              &larr; Back to Dashboard
-            </Link>
-          )}
-        </div>
-      </section>
+          Front Desk Officer Email
+        </span>
+        <a
+          href={`mailto:${cleanEmail}`}
+          style={{
+            fontSize: '14px',
+            fontWeight: 700,
+            color: 'var(--color-roles-primary)',
+            textDecoration: 'none',
+          }}
+        >
+          {cleanEmail}
+        </a>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleCopyEmail}
+        style={{
+          padding: '7px 14px',
+          borderRadius: '8px',
+          border: '1px solid var(--color-roles-outline-color)',
+          backgroundColor: 'var(--color-roles-background)',
+          color: copiedEmail ? '#047857' : 'var(--color-roles-on-surface)',
+          fontSize: '12.5px',
+          fontWeight: 600,
+          cursor: 'pointer',
+        }}
+      >
+        {copiedEmail ? '✓ Email copied' : 'Copy email'}
+      </button>
+    </section>
+  ) : null;
+
+  if (!hasValidNumber) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <section
+          aria-label="Front Desk Officer contact unavailable"
+          style={{
+            backgroundColor: 'var(--color-roles-surface)',
+            border: '1px solid var(--color-roles-outline-color)',
+            boxShadow: 'var(--effect-soft-shadow)',
+            borderRadius: '12px',
+            padding: '28px 24px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+          }}
+        >
+          <h2
+            style={{
+              margin: 0,
+              fontSize: '16px',
+              fontWeight: 700,
+              color: 'var(--color-roles-on-surface)',
+            }}
+          >
+            Office contact is not yet configured
+          </h2>
+          <p
+            style={{
+              margin: 0,
+              fontSize: '13.5px',
+              lineHeight: 1.6,
+              color: 'var(--color-roles-on-surface-variant)',
+            }}
+          >
+            The school&apos;s Front Desk Officer WhatsApp number has not been set up yet. Please
+            contact the school administration directly, or ask the school Owner/Admin to configure
+            the Front Desk Officer WhatsApp number in school settings.
+          </p>
+          <div>
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-background)',
+                  color: 'var(--color-roles-primary)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                &larr; Back to Dashboard
+              </button>
+            ) : (
+              <Link
+                href="/ask"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-background)',
+                  color: 'var(--color-roles-primary)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                }}
+              >
+                &larr; Back to Dashboard
+              </Link>
+            )}
+          </div>
+        </section>
+        {emailCard}
+      </div>
     );
   }
 
@@ -394,6 +470,8 @@ export function AskOfficeClient({
           {copiedNumber ? '✓ Number copied' : 'Copy number'}
         </button>
       </section>
+
+      {emailCard}
     </div>
   );
 }
