@@ -1,0 +1,3319 @@
+{
+  "label": "tuned",
+  "gitCommit": "878dcb7",
+  "timestamp": "2026-12-21T14:53:26.244Z",
+  "config": {
+    "datasetPath": "tests\\eval\\golden_dataset.jsonl",
+    "threshold": 0.6,
+    "useDiversity": true,
+    "excludeSampleQuestions": true,
+    "lexicalBoost": 0,
+    "candidateLimit": 10,
+    "skipJudge": true,
+    "embeddingModel": "gemini-embedding-001",
+    "outputDimensionality": 768
+  },
+  "counts": {
+    "totalCases": 54,
+    "answerableCases": 48,
+    "noAnswerCases": 6
+  },
+  "retrieval": {
+    "recallAt1": 0.9167,
+    "recallAt3": 1,
+    "recallAt5": 1,
+    "hitsAt1": 44,
+    "hitsAt3": 48,
+    "hitsAt5": 48,
+    "byCategory": {
+      "retrieval_failure_probe": {
+        "total": 10,
+        "recallAt1": 0.8,
+        "recallAt3": 1,
+        "recallAt5": 1
+      },
+      "minimal_lexical_overlap": {
+        "total": 15,
+        "recallAt1": 0.8667,
+        "recallAt3": 1,
+        "recallAt5": 1
+      },
+      "standard_retrieval": {
+        "total": 23,
+        "recallAt1": 1,
+        "recallAt3": 1,
+        "recallAt5": 1
+      }
+    }
+  },
+  "distanceDistribution": {
+    "all": {
+      "count": 54,
+      "min": 0.1769,
+      "p25": 0.2785,
+      "median": 0.315,
+      "p75": 0.344,
+      "p95": 0.4043,
+      "max": 0.4456,
+      "mean": 0.3156
+    },
+    "answerable": {
+      "count": 48,
+      "min": 0.1769,
+      "p25": 0.2741,
+      "median": 0.3103,
+      "p75": 0.3393,
+      "p95": 0.4001,
+      "max": 0.4335,
+      "mean": 0.31
+    },
+    "noAnswer": {
+      "count": 6,
+      "min": 0.3052,
+      "p25": 0.3238,
+      "median": 0.3536,
+      "p75": 0.379,
+      "p95": 0.4302,
+      "max": 0.4456,
+      "mean": 0.3599
+    }
+  },
+  "abstention": {
+    "noAnswerTotal": 6,
+    "noAnswerAbstained": 1,
+    "abstentionRate": 0.1667
+  },
+  "generationJudge": null,
+  "cases": [
+    {
+      "id": "GOLDEN-001",
+      "category": "retrieval_failure_probe",
+      "query": "What time do lessons begin in the morning at Cedar Grove Academy?",
+      "expectedHashes": [
+        "dc23751ffee3"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3063,
+      "top1Similarity": 0.6937,
+      "top5Hits": [
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3063,
+          "similarity": 0.6937
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3502,
+          "similarity": 0.6498
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.3629,
+          "similarity": 0.6371
+        },
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.3762,
+          "similarity": 0.6238
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.3829,
+          "similarity": 0.6171
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-002",
+      "category": "retrieval_failure_probe",
+      "query": "If my JSS 2 child joins Friday Football club, what time do I pick them up—after 2:00 p.m. or 3:30 p.m.?",
+      "expectedHashes": [
+        "dc23751ffee3",
+        "1c15d88b96ce"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2685,
+      "top1Similarity": 0.7315,
+      "top5Hits": [
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.2685,
+          "similarity": 0.7315
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3041,
+          "similarity": 0.6959
+        },
+        {
+          "docTitle": "Authorised Student Collection and Late Pickup",
+          "heading": "Authorised Collectors (Cedar Grove Policy) / Late Pickup Grace Period (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "debefe265121",
+          "distance": 0.3563,
+          "similarity": 0.6437
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.3874,
+          "similarity": 0.6126
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3946,
+          "similarity": 0.6054
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-003",
+      "category": "retrieval_failure_probe",
+      "query": "Can I book a 15-minute slot on Open Day to meet my daughter’s class teacher?",
+      "expectedHashes": [
+        "ddda12b776d8"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2359,
+      "top1Similarity": 0.7641,
+      "top5Hits": [
+        {
+          "docTitle": "Open Day and Class Teacher Meetings",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "ddda12b776d8",
+          "distance": 0.2359,
+          "similarity": 0.7641
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "SchoolPass Ask the School Privacy Boundary (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "75a754b0540f",
+          "distance": 0.4108,
+          "similarity": 0.5892
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.4166,
+          "similarity": 0.5834
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.4195,
+          "similarity": 0.5805
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.4252,
+          "similarity": 0.5748
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-004",
+      "category": "retrieval_failure_probe",
+      "query": "Does my child in Primary 3 have to avoid peanuts in their packed lunch?",
+      "expectedHashes": [
+        "dd3c5f0c6cbb"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3348,
+      "top1Similarity": 0.6652,
+      "top5Hits": [
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.3348,
+          "similarity": 0.6652
+        },
+        {
+          "docTitle": "Prescribed Medication and Allergy Management",
+          "heading": "Prescribed Medication (Cedar Grove Policy) / Allergies and Rescue Inhalers (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "d3b1c67d4b92",
+          "distance": 0.3812,
+          "similarity": 0.6188
+        },
+        {
+          "docTitle": "PE Kit and Approved Footwear",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "0cefe91a4634",
+          "distance": 0.4262,
+          "similarity": 0.5738
+        },
+        {
+          "docTitle": "Sick Bay and Unwell Student Care",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "3f630ef9fd20",
+          "distance": 0.4333,
+          "similarity": 0.5667
+        },
+        {
+          "docTitle": "Medical Emergencies and First Aid",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "9fc12518f2e3",
+          "distance": 0.4338,
+          "similarity": 0.5662
+        }
+      ],
+      "contextCount": 2,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-005",
+      "category": "retrieval_failure_probe",
+      "query": "Is Nigeria’s Democracy Day holiday observed on May 29 or June 12?",
+      "expectedHashes": [
+        "638deaadcb22"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3332,
+      "top1Similarity": 0.6668,
+      "top5Hits": [
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Nigerian Statutory Public Holidays (Sourced Nigerian Practice) / Ogun State Mid-Term Breaks and Closures (Cedar Grove Policy & Ogun State Reference)",
+          "orderIndex": 0,
+          "hash12": "638deaadcb22",
+          "distance": 0.3332,
+          "similarity": 0.6668
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3791,
+          "similarity": 0.6209
+        },
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.4724,
+          "similarity": 0.5276
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.4794,
+          "similarity": 0.5206
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "Nigeria Data Protection Act 2023 — Section 31 (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c48be872e73a",
+          "distance": 0.4818,
+          "similarity": 0.5182
+        }
+      ],
+      "contextCount": 2,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-006",
+      "category": "retrieval_failure_probe",
+      "query": "If I withdraw my child mid-term, do I need to give advance written notice and will I get a partial fee refund?",
+      "expectedHashes": [
+        "c91ad7018fc4",
+        "e784e88387b7"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3089,
+      "top1Similarity": 0.6911,
+      "top5Hits": [
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.3089,
+          "similarity": 0.6911
+        },
+        {
+          "docTitle": "Fee Refunds and Overpayment Policy",
+          "heading": "Refund Eligibility (Cedar Grove Policy) / How Refunds and Overpayments Work in SchoolPass (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "e784e88387b7",
+          "distance": 0.3733,
+          "similarity": 0.6267
+        },
+        {
+          "docTitle": "Fee Deadlines, Instalments and Sibling Concessions",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "4e16790966b7",
+          "distance": 0.3807,
+          "similarity": 0.6193
+        },
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.4177,
+          "similarity": 0.5823
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.4306,
+          "similarity": 0.5694
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-007",
+      "category": "retrieval_failure_probe",
+      "query": "Does Section 31(4) of the NDPA 2023 exempt Cedar Grove Academy from all data protection rules for student records?",
+      "expectedHashes": [
+        "c48be872e73a"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2745,
+      "top1Similarity": 0.7255,
+      "top5Hits": [
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "Nigeria Data Protection Act 2023 — Section 31 (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c48be872e73a",
+          "distance": 0.2745,
+          "similarity": 0.7255
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3567,
+          "similarity": 0.6433
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "SchoolPass Ask the School Privacy Boundary (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "75a754b0540f",
+          "distance": 0.365,
+          "similarity": 0.635
+        },
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.3733,
+          "similarity": 0.6267
+        },
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.3755,
+          "similarity": 0.6245
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-008",
+      "category": "retrieval_failure_probe",
+      "query": "What exact clock time is considered late arrival at the school gate?",
+      "expectedHashes": [
+        "451d330a3baf"
+      ],
+      "hitR1": false,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3292,
+      "top1Similarity": 0.6708,
+      "top5Hits": [
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3292,
+          "similarity": 0.6708
+        },
+        {
+          "docTitle": "Late Arrival and Absence Notification",
+          "heading": "Late Arrival Procedure (Cedar Grove Policy) / SchoolPass Gate Check-In Window Close (Verified SchoolPass Functionality) / Absence Notification (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "451d330a3baf",
+          "distance": 0.3399,
+          "similarity": 0.6601
+        },
+        {
+          "docTitle": "Authorised Student Collection and Late Pickup",
+          "heading": "Authorised Collectors (Cedar Grove Policy) / Late Pickup Grace Period (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "debefe265121",
+          "distance": 0.3461,
+          "similarity": 0.6539
+        },
+        {
+          "docTitle": "Morning Arrival Confirmation (QR and Manual Code)",
+          "heading": "How Confirm Arrival Works (Verified SchoolPass Functionality) / Relationship to Official Attendance (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "10e8d10e2f4a",
+          "distance": 0.3988,
+          "similarity": 0.6012
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.4,
+          "similarity": 0.6
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-009",
+      "category": "retrieval_failure_probe",
+      "query": "When an Admin records a pending refund in SchoolPass, does Flutterwave automatically send the money back to my card?",
+      "expectedHashes": [
+        "e784e88387b7"
+      ],
+      "hitR1": false,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2928,
+      "top1Similarity": 0.7072,
+      "top5Hits": [
+        {
+          "docTitle": "Payment Verification, Receipts and Pending Issues",
+          "heading": "How SchoolPass Verifies Online Payments (Verified SchoolPass Functionality) / Receipts and Pending or Failed Transactions (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "2cee3bbee92d",
+          "distance": 0.2928,
+          "similarity": 0.7072
+        },
+        {
+          "docTitle": "Fee Refunds and Overpayment Policy",
+          "heading": "Refund Eligibility (Cedar Grove Policy) / How Refunds and Overpayments Work in SchoolPass (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "e784e88387b7",
+          "distance": 0.298,
+          "similarity": 0.702
+        },
+        {
+          "docTitle": "Approved Fee Payment Methods",
+          "heading": "Online Payments via SchoolPass (Verified SchoolPass Functionality) / Offline / Bursary Payments (Cedar Grove Policy & Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "454a9e0310ef",
+          "distance": 0.3969,
+          "similarity": 0.6031
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "SchoolPass Ask the School Privacy Boundary (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "75a754b0540f",
+          "distance": 0.4023,
+          "similarity": 0.5977
+        },
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.4136,
+          "similarity": 0.5864
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-010",
+      "category": "retrieval_failure_probe",
+      "query": "Is 26 April 2027 officially confirmed as the start of Third Term 2026/2027?",
+      "expectedHashes": [
+        "3356cadcd501"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2928,
+      "top1Similarity": 0.7072,
+      "top5Hits": [
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.2928,
+          "similarity": 0.7072
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Nigerian Statutory Public Holidays (Sourced Nigerian Practice) / Ogun State Mid-Term Breaks and Closures (Cedar Grove Policy & Ogun State Reference)",
+          "orderIndex": 0,
+          "hash12": "638deaadcb22",
+          "distance": 0.3384,
+          "similarity": 0.6616
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3684,
+          "similarity": 0.6316
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.3793,
+          "similarity": 0.6207
+        },
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.3936,
+          "similarity": 0.6064
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-011",
+      "category": "no_answer",
+      "query": "Does Cedar Grove Academy operate school buses and what are the pickup routes in Abeokuta?",
+      "expectedHashes": [],
+      "hitR1": false,
+      "hitR3": false,
+      "hitR5": false,
+      "top1Distance": 0.3175,
+      "top1Similarity": 0.6825,
+      "top5Hits": [
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3175,
+          "similarity": 0.6825
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3524,
+          "similarity": 0.6476
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.372,
+          "similarity": 0.628
+        },
+        {
+          "docTitle": "Authorised Student Collection and Late Pickup",
+          "heading": "Authorised Collectors (Cedar Grove Policy) / Late Pickup Grace Period (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "debefe265121",
+          "distance": 0.3863,
+          "similarity": 0.6137
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.3889,
+          "similarity": 0.6111
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-012",
+      "category": "no_answer",
+      "query": "How much is the First Term tuition fee for Primary 3?",
+      "expectedHashes": [],
+      "hitR1": false,
+      "hitR3": false,
+      "hitR5": false,
+      "top1Distance": 0.3644,
+      "top1Similarity": 0.6356,
+      "top5Hits": [
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.3644,
+          "similarity": 0.6356
+        },
+        {
+          "docTitle": "Fee Deadlines, Instalments and Sibling Concessions",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "4e16790966b7",
+          "distance": 0.3888,
+          "similarity": 0.6112
+        },
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.4129,
+          "similarity": 0.5871
+        },
+        {
+          "docTitle": "Homework and Continuous Assessment Policy",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "b6760ba2073a",
+          "distance": 0.4302,
+          "similarity": 0.5698
+        },
+        {
+          "docTitle": "Approved Fee Payment Methods",
+          "heading": "Online Payments via SchoolPass (Verified SchoolPass Functionality) / Offline / Bursary Payments (Cedar Grove Policy & Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "454a9e0310ef",
+          "distance": 0.4316,
+          "similarity": 0.5684
+        }
+      ],
+      "contextCount": 2,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-013",
+      "category": "no_answer",
+      "query": "What exact date does Second Term 2026/2027 close for Easter holiday?",
+      "expectedHashes": [],
+      "hitR1": false,
+      "hitR3": false,
+      "hitR5": false,
+      "top1Distance": 0.3052,
+      "top1Similarity": 0.6948,
+      "top5Hits": [
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Nigerian Statutory Public Holidays (Sourced Nigerian Practice) / Ogun State Mid-Term Breaks and Closures (Cedar Grove Policy & Ogun State Reference)",
+          "orderIndex": 0,
+          "hash12": "638deaadcb22",
+          "distance": 0.3052,
+          "similarity": 0.6948
+        },
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.3176,
+          "similarity": 0.6824
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3413,
+          "similarity": 0.6587
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.3949,
+          "similarity": 0.6051
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3988,
+          "similarity": 0.6012
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-014",
+      "category": "no_answer",
+      "query": "What is the direct phone number and name of Cedar Grove Academy’s Designated Safeguarding Lead?",
+      "expectedHashes": [],
+      "hitR1": false,
+      "hitR3": false,
+      "hitR5": false,
+      "top1Distance": 0.3428,
+      "top1Similarity": 0.6572,
+      "top5Hits": [
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.3428,
+          "similarity": 0.6572
+        },
+        {
+          "docTitle": "Safeguarding and Child Protection Reporting",
+          "heading": "Urgent Safeguarding Reporting (Cedar Grove Policy) / Ogun State Child Protection Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "762a37f266d6",
+          "distance": 0.3848,
+          "similarity": 0.6152
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3937,
+          "similarity": 0.6063
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.4027,
+          "similarity": 0.5973
+        },
+        {
+          "docTitle": "Student Conduct, Anti-Bullying and Mobile Devices",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "72d982457d83",
+          "distance": 0.4078,
+          "similarity": 0.5922
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-015",
+      "category": "no_answer",
+      "query": "What is the school’s curriculum for French and Yoruba in Junior Secondary School?",
+      "expectedHashes": [],
+      "hitR1": false,
+      "hitR3": false,
+      "hitR5": false,
+      "top1Distance": 0.3839,
+      "top1Similarity": 0.6161,
+      "top5Hits": [
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3839,
+          "similarity": 0.6161
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.4088,
+          "similarity": 0.5912
+        },
+        {
+          "docTitle": "Homework and Continuous Assessment Policy",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "b6760ba2073a",
+          "distance": 0.4173,
+          "similarity": 0.5827
+        },
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.4252,
+          "similarity": 0.5748
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Nigerian Statutory Public Holidays (Sourced Nigerian Practice) / Ogun State Mid-Term Breaks and Closures (Cedar Grove Policy & Ogun State Reference)",
+          "orderIndex": 0,
+          "hash12": "638deaadcb22",
+          "distance": 0.4281,
+          "similarity": 0.5719
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-016",
+      "category": "no_answer",
+      "query": "What are the exact bank account number and sort code for paying fees by direct bank transfer?",
+      "expectedHashes": [],
+      "hitR1": false,
+      "hitR3": false,
+      "hitR5": false,
+      "top1Distance": 0.4456,
+      "top1Similarity": 0.5544,
+      "top5Hits": [
+        {
+          "docTitle": "Approved Fee Payment Methods",
+          "heading": "Online Payments via SchoolPass (Verified SchoolPass Functionality) / Offline / Bursary Payments (Cedar Grove Policy & Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "454a9e0310ef",
+          "distance": 0.4456,
+          "similarity": 0.5544
+        },
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.4526,
+          "similarity": 0.5474
+        },
+        {
+          "docTitle": "Fee Refunds and Overpayment Policy",
+          "heading": "Refund Eligibility (Cedar Grove Policy) / How Refunds and Overpayments Work in SchoolPass (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "e784e88387b7",
+          "distance": 0.4641,
+          "similarity": 0.5359
+        },
+        {
+          "docTitle": "Fee Deadlines, Instalments and Sibling Concessions",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "4e16790966b7",
+          "distance": 0.4683,
+          "similarity": 0.5317
+        },
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.4691,
+          "similarity": 0.5309
+        }
+      ],
+      "contextCount": 0,
+      "isFallback": true,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-017",
+      "category": "minimal_lexical_overlap",
+      "query": "Wetin my pikin go chop for afternoon—school dey cook food?",
+      "expectedHashes": [
+        "dd3c5f0c6cbb"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3039,
+      "top1Similarity": 0.6961,
+      "top5Hits": [
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.3039,
+          "similarity": 0.6961
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3601,
+          "similarity": 0.6399
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3833,
+          "similarity": 0.6167
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.386,
+          "similarity": 0.614
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.4006,
+          "similarity": 0.5994
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-018",
+      "category": "minimal_lexical_overlap",
+      "query": "What is the smallest amount Flutterwave accepts on the portal?",
+      "expectedHashes": [
+        "454a9e0310ef"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.4335,
+      "top1Similarity": 0.5665,
+      "top5Hits": [
+        {
+          "docTitle": "Approved Fee Payment Methods",
+          "heading": "Online Payments via SchoolPass (Verified SchoolPass Functionality) / Offline / Bursary Payments (Cedar Grove Policy & Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "454a9e0310ef",
+          "distance": 0.4335,
+          "similarity": 0.5665
+        },
+        {
+          "docTitle": "Payment Verification, Receipts and Pending Issues",
+          "heading": "How SchoolPass Verifies Online Payments (Verified SchoolPass Functionality) / Receipts and Pending or Failed Transactions (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "2cee3bbee92d",
+          "distance": 0.4797,
+          "similarity": 0.5203
+        },
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.4825,
+          "similarity": 0.5175
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.5066,
+          "similarity": 0.4934
+        },
+        {
+          "docTitle": "Fee Refunds and Overpayment Policy",
+          "heading": "Refund Eligibility (Cedar Grove Policy) / How Refunds and Overpayments Work in SchoolPass (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "e784e88387b7",
+          "distance": 0.5077,
+          "similarity": 0.4923
+        }
+      ],
+      "contextCount": 0,
+      "isFallback": true,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-019",
+      "category": "minimal_lexical_overlap",
+      "query": "I validated my inbox address, so why is my daughter's profile blocked from viewing?",
+      "expectedHashes": [
+        "9105179adf2a"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.4039,
+      "top1Similarity": 0.5961,
+      "top5Hits": [
+        {
+          "docTitle": "SchoolPass Parent Account Registration and Link Approval",
+          "heading": "Parent Self-Registration and Email Verification (Verified SchoolPass Functionality) / Requesting a Child Link and Staff Approval (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "9105179adf2a",
+          "distance": 0.4039,
+          "similarity": 0.5961
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "SchoolPass Ask the School Privacy Boundary (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "75a754b0540f",
+          "distance": 0.4272,
+          "similarity": 0.5728
+        },
+        {
+          "docTitle": "Student Number (SP-YYYY-NNNN) Guide",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "c4ddc3de465a",
+          "distance": 0.461,
+          "similarity": 0.539
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "Nigeria Data Protection Act 2023 — Section 31 (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c48be872e73a",
+          "distance": 0.4656,
+          "similarity": 0.5344
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.4791,
+          "similarity": 0.5209
+        }
+      ],
+      "contextCount": 0,
+      "isFallback": true,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-020",
+      "category": "standard_retrieval",
+      "query": "If I scan my child in at the school gate, can the school still mark them absent?",
+      "expectedHashes": [
+        "10e8d10e2f4a"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3116,
+      "top1Similarity": 0.6884,
+      "top5Hits": [
+        {
+          "docTitle": "Morning Arrival Confirmation (QR and Manual Code)",
+          "heading": "How Confirm Arrival Works (Verified SchoolPass Functionality) / Relationship to Official Attendance (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "10e8d10e2f4a",
+          "distance": 0.3116,
+          "similarity": 0.6884
+        },
+        {
+          "docTitle": "Late Arrival and Absence Notification",
+          "heading": "Late Arrival Procedure (Cedar Grove Policy) / SchoolPass Gate Check-In Window Close (Verified SchoolPass Functionality) / Absence Notification (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "451d330a3baf",
+          "distance": 0.3241,
+          "similarity": 0.6759
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3505,
+          "similarity": 0.6495
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3769,
+          "similarity": 0.6231
+        },
+        {
+          "docTitle": "Sick Bay and Unwell Student Care",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "3f630ef9fd20",
+          "distance": 0.39,
+          "similarity": 0.61
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-021",
+      "category": "minimal_lexical_overlap",
+      "query": "My son lost his cardigan during break—where should we check?",
+      "expectedHashes": [
+        "5ea6f09c7077"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2802,
+      "top1Similarity": 0.7198,
+      "top5Hits": [
+        {
+          "docTitle": "Lost Property and Replacement Uniform Items",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "5ea6f09c7077",
+          "distance": 0.2802,
+          "similarity": 0.7198
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.3709,
+          "similarity": 0.6291
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.3946,
+          "similarity": 0.6054
+        },
+        {
+          "docTitle": "PE Kit and Approved Footwear",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "0cefe91a4634",
+          "distance": 0.397,
+          "similarity": 0.603
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.4006,
+          "similarity": 0.5994
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-022",
+      "category": "minimal_lexical_overlap",
+      "query": "Traffic held us after closing—how many minutes do we have before the office steps in?",
+      "expectedHashes": [
+        "debefe265121"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.405,
+      "top1Similarity": 0.595,
+      "top5Hits": [
+        {
+          "docTitle": "Authorised Student Collection and Late Pickup",
+          "heading": "Authorised Collectors (Cedar Grove Policy) / Late Pickup Grace Period (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "debefe265121",
+          "distance": 0.405,
+          "similarity": 0.595
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.4264,
+          "similarity": 0.5736
+        },
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.443,
+          "similarity": 0.557
+        },
+        {
+          "docTitle": "Late Arrival and Absence Notification",
+          "heading": "Late Arrival Procedure (Cedar Grove Policy) / SchoolPass Gate Check-In Window Close (Verified SchoolPass Functionality) / Absence Notification (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "451d330a3baf",
+          "distance": 0.4471,
+          "similarity": 0.5529
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.4503,
+          "similarity": 0.5497
+        }
+      ],
+      "contextCount": 0,
+      "isFallback": true,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-023",
+      "category": "minimal_lexical_overlap",
+      "query": "What do I need to provide if my child requires an asthma inhaler at school?",
+      "expectedHashes": [
+        "d3b1c67d4b92"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.259,
+      "top1Similarity": 0.741,
+      "top5Hits": [
+        {
+          "docTitle": "Prescribed Medication and Allergy Management",
+          "heading": "Prescribed Medication (Cedar Grove Policy) / Allergies and Rescue Inhalers (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "d3b1c67d4b92",
+          "distance": 0.259,
+          "similarity": 0.741
+        },
+        {
+          "docTitle": "Medical Emergencies and First Aid",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "9fc12518f2e3",
+          "distance": 0.3945,
+          "similarity": 0.6055
+        },
+        {
+          "docTitle": "Sick Bay and Unwell Student Care",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "3f630ef9fd20",
+          "distance": 0.3985,
+          "similarity": 0.6015
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.4183,
+          "similarity": 0.5817
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.425,
+          "similarity": 0.575
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-024",
+      "category": "minimal_lexical_overlap",
+      "query": "We have three kids here—do we pay less for the youngest?",
+      "expectedHashes": [
+        "4e16790966b7"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3484,
+      "top1Similarity": 0.6516,
+      "top5Hits": [
+        {
+          "docTitle": "Fee Deadlines, Instalments and Sibling Concessions",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "4e16790966b7",
+          "distance": 0.3484,
+          "similarity": 0.6516
+        },
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.4125,
+          "similarity": 0.5875
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.4483,
+          "similarity": 0.5517
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.4658,
+          "similarity": 0.5342
+        },
+        {
+          "docTitle": "Fee Refunds and Overpayment Policy",
+          "heading": "Refund Eligibility (Cedar Grove Policy) / How Refunds and Overpayments Work in SchoolPass (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "e784e88387b7",
+          "distance": 0.471,
+          "similarity": 0.529
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-025",
+      "category": "minimal_lexical_overlap",
+      "query": "Why does the app block me from checking in when there is a public holiday?",
+      "expectedHashes": [
+        "e3d481de9b23"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3381,
+      "top1Similarity": 0.6619,
+      "top5Hits": [
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3381,
+          "similarity": 0.6619
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Nigerian Statutory Public Holidays (Sourced Nigerian Practice) / Ogun State Mid-Term Breaks and Closures (Cedar Grove Policy & Ogun State Reference)",
+          "orderIndex": 0,
+          "hash12": "638deaadcb22",
+          "distance": 0.4032,
+          "similarity": 0.5968
+        },
+        {
+          "docTitle": "Morning Arrival Confirmation (QR and Manual Code)",
+          "heading": "How Confirm Arrival Works (Verified SchoolPass Functionality) / Relationship to Official Attendance (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "10e8d10e2f4a",
+          "distance": 0.438,
+          "similarity": 0.562
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.4492,
+          "similarity": 0.5508
+        },
+        {
+          "docTitle": "Late Arrival and Absence Notification",
+          "heading": "Late Arrival Procedure (Cedar Grove Policy) / SchoolPass Gate Check-In Window Close (Verified SchoolPass Functionality) / Absence Notification (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "451d330a3baf",
+          "distance": 0.46,
+          "similarity": 0.54
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-026",
+      "category": "minimal_lexical_overlap",
+      "query": "How are toddlers in KG 1 evaluated without sitting big exams?",
+      "expectedHashes": [
+        "b6760ba2073a"
+      ],
+      "hitR1": false,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3529,
+      "top1Similarity": 0.6471,
+      "top5Hits": [
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.3529,
+          "similarity": 0.6471
+        },
+        {
+          "docTitle": "Homework and Continuous Assessment Policy",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "b6760ba2073a",
+          "distance": 0.391,
+          "similarity": 0.609
+        },
+        {
+          "docTitle": "Open Day and Class Teacher Meetings",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "ddda12b776d8",
+          "distance": 0.3923,
+          "similarity": 0.6077
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.4128,
+          "similarity": 0.5872
+        },
+        {
+          "docTitle": "PE Kit and Approved Footwear",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "0cefe91a4634",
+          "distance": 0.4329,
+          "similarity": 0.5671
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-027",
+      "category": "minimal_lexical_overlap",
+      "query": "If my child leaves the school, can I still log in to pay old bills online?",
+      "expectedHashes": [
+        "c91ad7018fc4"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3569,
+      "top1Similarity": 0.6431,
+      "top5Hits": [
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.3569,
+          "similarity": 0.6431
+        },
+        {
+          "docTitle": "Approved Fee Payment Methods",
+          "heading": "Online Payments via SchoolPass (Verified SchoolPass Functionality) / Offline / Bursary Payments (Cedar Grove Policy & Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "454a9e0310ef",
+          "distance": 0.4159,
+          "similarity": 0.5841
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "SchoolPass Ask the School Privacy Boundary (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "75a754b0540f",
+          "distance": 0.4281,
+          "similarity": 0.5719
+        },
+        {
+          "docTitle": "Lost Property and Replacement Uniform Items",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "5ea6f09c7077",
+          "distance": 0.4431,
+          "similarity": 0.5569
+        },
+        {
+          "docTitle": "Payment Verification, Receipts and Pending Issues",
+          "heading": "How SchoolPass Verifies Online Payments (Verified SchoolPass Functionality) / Receipts and Pending or Failed Transactions (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "2cee3bbee92d",
+          "distance": 0.4511,
+          "similarity": 0.5489
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-028",
+      "category": "minimal_lexical_overlap",
+      "query": "Someone else is picking up my daughter today—what will the gate ask for?",
+      "expectedHashes": [
+        "debefe265121"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3357,
+      "top1Similarity": 0.6643,
+      "top5Hits": [
+        {
+          "docTitle": "Authorised Student Collection and Late Pickup",
+          "heading": "Authorised Collectors (Cedar Grove Policy) / Late Pickup Grace Period (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "debefe265121",
+          "distance": 0.3357,
+          "similarity": 0.6643
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3867,
+          "similarity": 0.6133
+        },
+        {
+          "docTitle": "Late Arrival and Absence Notification",
+          "heading": "Late Arrival Procedure (Cedar Grove Policy) / SchoolPass Gate Check-In Window Close (Verified SchoolPass Functionality) / Absence Notification (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "451d330a3baf",
+          "distance": 0.3976,
+          "similarity": 0.6024
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.4065,
+          "similarity": 0.5935
+        },
+        {
+          "docTitle": "Sick Bay and Unwell Student Care",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "3f630ef9fd20",
+          "distance": 0.4093,
+          "similarity": 0.5907
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-029",
+      "category": "minimal_lexical_overlap",
+      "query": "Can my teenager bring an iPhone in their school bag?",
+      "expectedHashes": [
+        "72d982457d83"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3443,
+      "top1Similarity": 0.6557,
+      "top5Hits": [
+        {
+          "docTitle": "Student Conduct, Anti-Bullying and Mobile Devices",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "72d982457d83",
+          "distance": 0.3443,
+          "similarity": 0.6557
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.4154,
+          "similarity": 0.5846
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.4215,
+          "similarity": 0.5785
+        },
+        {
+          "docTitle": "PE Kit and Approved Footwear",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "0cefe91a4634",
+          "distance": 0.4276,
+          "similarity": 0.5724
+        },
+        {
+          "docTitle": "Lost Property and Replacement Uniform Items",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "5ea6f09c7077",
+          "distance": 0.4321,
+          "similarity": 0.5679
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-030",
+      "category": "minimal_lexical_overlap",
+      "query": "Can I check my child’s terminal exam results inside this portal?",
+      "expectedHashes": [
+        "80302c3799c8"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3529,
+      "top1Similarity": 0.6471,
+      "top5Hits": [
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.3529,
+          "similarity": 0.6471
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "SchoolPass Ask the School Privacy Boundary (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "75a754b0540f",
+          "distance": 0.4145,
+          "similarity": 0.5855
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.4366,
+          "similarity": 0.5634
+        },
+        {
+          "docTitle": "Student Number (SP-YYYY-NNNN) Guide",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "c4ddc3de465a",
+          "distance": 0.4387,
+          "similarity": 0.5613
+        },
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.4388,
+          "similarity": 0.5612
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-031",
+      "category": "minimal_lexical_overlap",
+      "query": "Is there a mid-morning pause for refreshments around 10 a.m.?",
+      "expectedHashes": [
+        "dd3c5f0c6cbb"
+      ],
+      "hitR1": false,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.393,
+      "top1Similarity": 0.607,
+      "top5Hits": [
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.393,
+          "similarity": 0.607
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.406,
+          "similarity": 0.594
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.4167,
+          "similarity": 0.5833
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.4316,
+          "similarity": 0.5684
+        },
+        {
+          "docTitle": "Open Day and Class Teacher Meetings",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "ddda12b776d8",
+          "distance": 0.4423,
+          "similarity": 0.5577
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-032",
+      "category": "minimal_lexical_overlap",
+      "query": "What happens if my child faints or gets badly hurt during playtime?",
+      "expectedHashes": [
+        "9fc12518f2e3"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3723,
+      "top1Similarity": 0.6277,
+      "top5Hits": [
+        {
+          "docTitle": "Medical Emergencies and First Aid",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "9fc12518f2e3",
+          "distance": 0.3723,
+          "similarity": 0.6277
+        },
+        {
+          "docTitle": "Sick Bay and Unwell Student Care",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "3f630ef9fd20",
+          "distance": 0.3981,
+          "similarity": 0.6019
+        },
+        {
+          "docTitle": "PE Kit and Approved Footwear",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "0cefe91a4634",
+          "distance": 0.4563,
+          "similarity": 0.5437
+        },
+        {
+          "docTitle": "Safeguarding and Child Protection Reporting",
+          "heading": "Urgent Safeguarding Reporting (Cedar Grove Policy) / Ogun State Child Protection Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "762a37f266d6",
+          "distance": 0.4647,
+          "similarity": 0.5353
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.4663,
+          "similarity": 0.5337
+        }
+      ],
+      "contextCount": 2,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-033",
+      "category": "standard_retrieval",
+      "query": "Where is Cedar Grove Academy located and what class levels does it offer?",
+      "expectedHashes": [
+        "c022279eb736"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3377,
+      "top1Similarity": 0.6623,
+      "top5Hits": [
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3377,
+          "similarity": 0.6623
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.4076,
+          "similarity": 0.5924
+        },
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.4132,
+          "similarity": 0.5868
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.4242,
+          "similarity": 0.5758
+        },
+        {
+          "docTitle": "Homework and Continuous Assessment Policy",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "b6760ba2073a",
+          "distance": 0.4282,
+          "similarity": 0.5718
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-034",
+      "category": "standard_retrieval",
+      "query": "When did First Term 2026/2027 end and when does Second Term resume?",
+      "expectedHashes": [
+        "3356cadcd501"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3205,
+      "top1Similarity": 0.6795,
+      "top5Hits": [
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.3205,
+          "similarity": 0.6795
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Nigerian Statutory Public Holidays (Sourced Nigerian Practice) / Ogun State Mid-Term Breaks and Closures (Cedar Grove Policy & Ogun State Reference)",
+          "orderIndex": 0,
+          "hash12": "638deaadcb22",
+          "distance": 0.3838,
+          "similarity": 0.6162
+        },
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.4028,
+          "similarity": 0.5972
+        },
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.4166,
+          "similarity": 0.5834
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.423,
+          "similarity": 0.577
+        }
+      ],
+      "contextCount": 2,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-035",
+      "category": "standard_retrieval",
+      "query": "What time does the school gate open and when do Primary 4 pupils dismiss Monday to Thursday?",
+      "expectedHashes": [
+        "dc23751ffee3"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3233,
+      "top1Similarity": 0.6767,
+      "top5Hits": [
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3233,
+          "similarity": 0.6767
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.417,
+          "similarity": 0.583
+        },
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.4226,
+          "similarity": 0.5774
+        },
+        {
+          "docTitle": "Authorised Student Collection and Late Pickup",
+          "heading": "Authorised Collectors (Cedar Grove Policy) / Late Pickup Grace Period (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "debefe265121",
+          "distance": 0.4321,
+          "similarity": 0.5679
+        },
+        {
+          "docTitle": "Open Day and Class Teacher Meetings",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "ddda12b776d8",
+          "distance": 0.4332,
+          "similarity": 0.5668
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-036",
+      "category": "standard_retrieval",
+      "query": "What is Cedar Grove Academy’s designated contact email address?",
+      "expectedHashes": [
+        "0aa471dc41df"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.288,
+      "top1Similarity": 0.712,
+      "top5Hits": [
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.288,
+          "similarity": 0.712
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.3606,
+          "similarity": 0.6394
+        },
+        {
+          "docTitle": "Parent Communication and Formal Complaints",
+          "heading": "Raising a Concern or Complaint (Cedar Grove Policy) / Response Times and Respectful Conduct (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "9a197d896702",
+          "distance": 0.3781,
+          "similarity": 0.6219
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3819,
+          "similarity": 0.6181
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.4073,
+          "similarity": 0.5927
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-037",
+      "category": "standard_retrieval",
+      "query": "What documents does Cedar Grove Academy require for a new admission?",
+      "expectedHashes": [
+        "cfede7dc75ee"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2681,
+      "top1Similarity": 0.7319,
+      "top5Hits": [
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.2681,
+          "similarity": 0.7319
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3464,
+          "similarity": 0.6536
+        },
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.3659,
+          "similarity": 0.6341
+        },
+        {
+          "docTitle": "Open Day and Class Teacher Meetings",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "ddda12b776d8",
+          "distance": 0.3907,
+          "similarity": 0.6093
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.3944,
+          "similarity": 0.6056
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-038",
+      "category": "standard_retrieval",
+      "query": "What format does a SchoolPass Student Number follow and how do I get it if I forget?",
+      "expectedHashes": [
+        "c4ddc3de465a"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2361,
+      "top1Similarity": 0.7639,
+      "top5Hits": [
+        {
+          "docTitle": "Student Number (SP-YYYY-NNNN) Guide",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "c4ddc3de465a",
+          "distance": 0.2361,
+          "similarity": 0.7639
+        },
+        {
+          "docTitle": "SchoolPass Parent Account Registration and Link Approval",
+          "heading": "Parent Self-Registration and Email Verification (Verified SchoolPass Functionality) / Requesting a Child Link and Staff Approval (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "9105179adf2a",
+          "distance": 0.4042,
+          "similarity": 0.5958
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "SchoolPass Ask the School Privacy Boundary (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "75a754b0540f",
+          "distance": 0.4058,
+          "similarity": 0.5942
+        },
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.4214,
+          "similarity": 0.5786
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.4283,
+          "similarity": 0.5717
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-039",
+      "category": "standard_retrieval",
+      "query": "What should students wear on Fridays compared to Monday through Thursday?",
+      "expectedHashes": [
+        "05e4966bf4fd"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3328,
+      "top1Similarity": 0.6672,
+      "top5Hits": [
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.3328,
+          "similarity": 0.6672
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.3615,
+          "similarity": 0.6385
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3791,
+          "similarity": 0.6209
+        },
+        {
+          "docTitle": "PE Kit and Approved Footwear",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "0cefe91a4634",
+          "distance": 0.3851,
+          "similarity": 0.6149
+        },
+        {
+          "docTitle": "Lost Property and Replacement Uniform Items",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "5ea6f09c7077",
+          "distance": 0.4152,
+          "similarity": 0.5848
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-040",
+      "category": "standard_retrieval",
+      "query": "What footwear is required on regular school days versus PE days?",
+      "expectedHashes": [
+        "0cefe91a4634"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2475,
+      "top1Similarity": 0.7525,
+      "top5Hits": [
+        {
+          "docTitle": "PE Kit and Approved Footwear",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "0cefe91a4634",
+          "distance": 0.2475,
+          "similarity": 0.7525
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.336,
+          "similarity": 0.664
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.4067,
+          "similarity": 0.5933
+        },
+        {
+          "docTitle": "Lost Property and Replacement Uniform Items",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "5ea6f09c7077",
+          "distance": 0.4072,
+          "similarity": 0.5928
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.432,
+          "similarity": 0.568
+        }
+      ],
+      "contextCount": 2,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-041",
+      "category": "standard_retrieval",
+      "query": "How does SchoolPass verify an online fee payment before updating my balance?",
+      "expectedHashes": [
+        "2cee3bbee92d"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2719,
+      "top1Similarity": 0.7281,
+      "top5Hits": [
+        {
+          "docTitle": "Payment Verification, Receipts and Pending Issues",
+          "heading": "How SchoolPass Verifies Online Payments (Verified SchoolPass Functionality) / Receipts and Pending or Failed Transactions (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "2cee3bbee92d",
+          "distance": 0.2719,
+          "similarity": 0.7281
+        },
+        {
+          "docTitle": "Approved Fee Payment Methods",
+          "heading": "Online Payments via SchoolPass (Verified SchoolPass Functionality) / Offline / Bursary Payments (Cedar Grove Policy & Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "454a9e0310ef",
+          "distance": 0.3435,
+          "similarity": 0.6565
+        },
+        {
+          "docTitle": "Fee Refunds and Overpayment Policy",
+          "heading": "Refund Eligibility (Cedar Grove Policy) / How Refunds and Overpayments Work in SchoolPass (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "e784e88387b7",
+          "distance": 0.3565,
+          "similarity": 0.6435
+        },
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.3885,
+          "similarity": 0.6115
+        },
+        {
+          "docTitle": "SchoolPass Parent Account Registration and Link Approval",
+          "heading": "Parent Self-Registration and Email Verification (Verified SchoolPass Functionality) / Requesting a Child Link and Staff Approval (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "9105179adf2a",
+          "distance": 0.3906,
+          "similarity": 0.6094
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-042",
+      "category": "standard_retrieval",
+      "query": "When are school fees due each term and what is the instalment split?",
+      "expectedHashes": [
+        "4e16790966b7"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2794,
+      "top1Similarity": 0.7206,
+      "top5Hits": [
+        {
+          "docTitle": "Fee Deadlines, Instalments and Sibling Concessions",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "4e16790966b7",
+          "distance": 0.2794,
+          "similarity": 0.7206
+        },
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.4033,
+          "similarity": 0.5967
+        },
+        {
+          "docTitle": "Approved Fee Payment Methods",
+          "heading": "Online Payments via SchoolPass (Verified SchoolPass Functionality) / Offline / Bursary Payments (Cedar Grove Policy & Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "454a9e0310ef",
+          "distance": 0.4115,
+          "similarity": 0.5885
+        },
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.4121,
+          "similarity": 0.5879
+        },
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.4133,
+          "similarity": 0.5867
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-043",
+      "category": "standard_retrieval",
+      "query": "How much are total First Term fees for Primary 1 and JSS 1 in the reference schedule?",
+      "expectedHashes": [
+        "5467c6c50457"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2658,
+      "top1Similarity": 0.7342,
+      "top5Hits": [
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.2658,
+          "similarity": 0.7342
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3722,
+          "similarity": 0.6278
+        },
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.3789,
+          "similarity": 0.6211
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3817,
+          "similarity": 0.6183
+        },
+        {
+          "docTitle": "Fee Deadlines, Instalments and Sibling Concessions",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "4e16790966b7",
+          "distance": 0.3867,
+          "similarity": 0.6133
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-044",
+      "category": "standard_retrieval",
+      "query": "What happens if my child feels unwell during school hours?",
+      "expectedHashes": [
+        "3f630ef9fd20"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2783,
+      "top1Similarity": 0.7217,
+      "top5Hits": [
+        {
+          "docTitle": "Sick Bay and Unwell Student Care",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "3f630ef9fd20",
+          "distance": 0.2783,
+          "similarity": 0.7217
+        },
+        {
+          "docTitle": "Medical Emergencies and First Aid",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "9fc12518f2e3",
+          "distance": 0.3552,
+          "similarity": 0.6448
+        },
+        {
+          "docTitle": "Prescribed Medication and Allergy Management",
+          "heading": "Prescribed Medication (Cedar Grove Policy) / Allergies and Rescue Inhalers (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "d3b1c67d4b92",
+          "distance": 0.4026,
+          "similarity": 0.5974
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.4052,
+          "similarity": 0.5948
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.4205,
+          "similarity": 0.5795
+        }
+      ],
+      "contextCount": 2,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-045",
+      "category": "standard_retrieval",
+      "query": "How do I escalate an unresolved complaint at Cedar Grove Academy?",
+      "expectedHashes": [
+        "9a197d896702"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3015,
+      "top1Similarity": 0.6985,
+      "top5Hits": [
+        {
+          "docTitle": "Parent Communication and Formal Complaints",
+          "heading": "Raising a Concern or Complaint (Cedar Grove Policy) / Response Times and Respectful Conduct (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "9a197d896702",
+          "distance": 0.3015,
+          "similarity": 0.6985
+        },
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.3715,
+          "similarity": 0.6285
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3749,
+          "similarity": 0.6251
+        },
+        {
+          "docTitle": "Safeguarding and Child Protection Reporting",
+          "heading": "Urgent Safeguarding Reporting (Cedar Grove Policy) / Ogun State Child Protection Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "762a37f266d6",
+          "distance": 0.3967,
+          "similarity": 0.6033
+        },
+        {
+          "docTitle": "Student Conduct, Anti-Bullying and Mobile Devices",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "72d982457d83",
+          "distance": 0.3978,
+          "similarity": 0.6022
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-046",
+      "category": "standard_retrieval",
+      "query": "Who should urgent safeguarding concerns be reported to and which Ogun State law applies?",
+      "expectedHashes": [
+        "762a37f266d6"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.1769,
+      "top1Similarity": 0.8231,
+      "top5Hits": [
+        {
+          "docTitle": "Safeguarding and Child Protection Reporting",
+          "heading": "Urgent Safeguarding Reporting (Cedar Grove Policy) / Ogun State Child Protection Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "762a37f266d6",
+          "distance": 0.1769,
+          "similarity": 0.8231
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Nigerian Statutory Public Holidays (Sourced Nigerian Practice) / Ogun State Mid-Term Breaks and Closures (Cedar Grove Policy & Ogun State Reference)",
+          "orderIndex": 0,
+          "hash12": "638deaadcb22",
+          "distance": 0.4008,
+          "similarity": 0.5992
+        },
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "Nigeria Data Protection Act 2023 — Section 31 (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c48be872e73a",
+          "distance": 0.409,
+          "similarity": 0.591
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.4323,
+          "similarity": 0.5677
+        },
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.4499,
+          "similarity": 0.5501
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-047",
+      "category": "standard_retrieval",
+      "query": "How often is homework given and what is the CA/exam weighting for Primary and JSS?",
+      "expectedHashes": [
+        "b6760ba2073a"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2185,
+      "top1Similarity": 0.7815,
+      "top5Hits": [
+        {
+          "docTitle": "Homework and Continuous Assessment Policy",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "b6760ba2073a",
+          "distance": 0.2185,
+          "similarity": 0.7815
+        },
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.3577,
+          "similarity": 0.6423
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.3951,
+          "similarity": 0.6049
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.4089,
+          "similarity": 0.5911
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.4092,
+          "similarity": 0.5908
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-048",
+      "category": "standard_retrieval",
+      "query": "How does Cedar Grove Academy handle bullying and harassment?",
+      "expectedHashes": [
+        "72d982457d83"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3278,
+      "top1Similarity": 0.6722,
+      "top5Hits": [
+        {
+          "docTitle": "Student Conduct, Anti-Bullying and Mobile Devices",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "72d982457d83",
+          "distance": 0.3278,
+          "similarity": 0.6722
+        },
+        {
+          "docTitle": "Parent Communication and Formal Complaints",
+          "heading": "Raising a Concern or Complaint (Cedar Grove Policy) / Response Times and Respectful Conduct (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "9a197d896702",
+          "distance": 0.3621,
+          "similarity": 0.6379
+        },
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.3793,
+          "similarity": 0.6207
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3843,
+          "similarity": 0.6157
+        },
+        {
+          "docTitle": "Daily School Uniform and Grooming",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "05e4966bf4fd",
+          "distance": 0.3924,
+          "similarity": 0.6076
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-049",
+      "category": "standard_retrieval",
+      "query": "What four extracurricular clubs are offered and when do they meet?",
+      "expectedHashes": [
+        "1c15d88b96ce"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2729,
+      "top1Similarity": 0.7271,
+      "top5Hits": [
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.2729,
+          "similarity": 0.7271
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.4419,
+          "similarity": 0.5581
+        },
+        {
+          "docTitle": "Open Day and Class Teacher Meetings",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "ddda12b776d8",
+          "distance": 0.4632,
+          "similarity": 0.5368
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.4774,
+          "similarity": 0.5226
+        },
+        {
+          "docTitle": "Termly Examinations and Report Cards",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "80302c3799c8",
+          "distance": 0.4941,
+          "similarity": 0.5059
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-050",
+      "category": "standard_retrieval",
+      "query": "When is Cedar Grove Academy’s Open Day and who do parents meet with?",
+      "expectedHashes": [
+        "ddda12b776d8"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2588,
+      "top1Similarity": 0.7412,
+      "top5Hits": [
+        {
+          "docTitle": "Open Day and Class Teacher Meetings",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "ddda12b776d8",
+          "distance": 0.2588,
+          "similarity": 0.7412
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3838,
+          "similarity": 0.6162
+        },
+        {
+          "docTitle": "Cedar Grove Academy — School Profile and Levels",
+          "heading": "School Overview (Cedar Grove Policy) / Core Values (Cedar Grove Policy) / Nigerian Basic Education Context (Sourced Nigerian Practice)",
+          "orderIndex": 0,
+          "hash12": "c022279eb736",
+          "distance": 0.3851,
+          "similarity": 0.6149
+        },
+        {
+          "docTitle": "Admissions Enquiry and Required Documents",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "cfede7dc75ee",
+          "distance": 0.3855,
+          "similarity": 0.6145
+        },
+        {
+          "docTitle": "School Office Hours and Contact Channels",
+          "heading": "School Office Hours (Cedar Grove Policy) / Official Contact Email and Channels (Cedar Grove Policy) / SchoolPass Office Contact Flow (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "0aa471dc41df",
+          "distance": 0.3942,
+          "similarity": 0.6058
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-051",
+      "category": "standard_retrieval",
+      "query": "When are the First Term and Second Term mid-term breaks in 2026/2027?",
+      "expectedHashes": [
+        "638deaadcb22"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3124,
+      "top1Similarity": 0.6876,
+      "top5Hits": [
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Nigerian Statutory Public Holidays (Sourced Nigerian Practice) / Ogun State Mid-Term Breaks and Closures (Cedar Grove Policy & Ogun State Reference)",
+          "orderIndex": 0,
+          "hash12": "638deaadcb22",
+          "distance": 0.3124,
+          "similarity": 0.6876
+        },
+        {
+          "docTitle": "Academic Calendar — 2026/2027 Session",
+          "heading": "2026/2027 Term Dates (Cedar Grove Policy & Ogun State Reference) / SchoolPass Term Configuration (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "3356cadcd501",
+          "distance": 0.323,
+          "similarity": 0.677
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.3551,
+          "similarity": 0.6449
+        },
+        {
+          "docTitle": "School Lunch, Break Schedule and Allergen Rules",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dd3c5f0c6cbb",
+          "distance": 0.3986,
+          "similarity": 0.6014
+        },
+        {
+          "docTitle": "Extracurricular Clubs and Friday Schedule",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "1c15d88b96ce",
+          "distance": 0.3986,
+          "similarity": 0.6014
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-052",
+      "category": "standard_retrieval",
+      "query": "Why can’t Ask School answer questions about my child’s fee balance or SP-2026-0001?",
+      "expectedHashes": [
+        "75a754b0540f"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.2865,
+      "top1Similarity": 0.7135,
+      "top5Hits": [
+        {
+          "docTitle": "Student Data Privacy and Ask the School Boundary",
+          "heading": "SchoolPass Ask the School Privacy Boundary (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "75a754b0540f",
+          "distance": 0.2865,
+          "similarity": 0.7135
+        },
+        {
+          "docTitle": "Reference Fee Schedule — 2026/2027",
+          "heading": "2026/2027 Reference Fee Table (Nigerian Naira) / Scope & Missing Class/Term Figures",
+          "orderIndex": 0,
+          "hash12": "5467c6c50457",
+          "distance": 0.3587,
+          "similarity": 0.6413
+        },
+        {
+          "docTitle": "Fee Deadlines, Instalments and Sibling Concessions",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "4e16790966b7",
+          "distance": 0.3716,
+          "similarity": 0.6284
+        },
+        {
+          "docTitle": "Student Number (SP-YYYY-NNNN) Guide",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "c4ddc3de465a",
+          "distance": 0.3837,
+          "similarity": 0.6163
+        },
+        {
+          "docTitle": "Student Withdrawal, Transfer and Leaver Policy",
+          "heading": "Withdrawal and Transfer Certificates (Cedar Grove Policy) / SchoolPass Leaver Access Cutoff (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "c91ad7018fc4",
+          "distance": 0.3852,
+          "similarity": 0.6148
+        }
+      ],
+      "contextCount": 3,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-053",
+      "category": "standard_retrieval",
+      "query": "Can parents check in multiple linked children at once using Confirm Arrival?",
+      "expectedHashes": [
+        "10e8d10e2f4a"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.365,
+      "top1Similarity": 0.635,
+      "top5Hits": [
+        {
+          "docTitle": "Morning Arrival Confirmation (QR and Manual Code)",
+          "heading": "How Confirm Arrival Works (Verified SchoolPass Functionality) / Relationship to Official Attendance (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "10e8d10e2f4a",
+          "distance": 0.365,
+          "similarity": 0.635
+        },
+        {
+          "docTitle": "SchoolPass Parent Account Registration and Link Approval",
+          "heading": "Parent Self-Registration and Email Verification (Verified SchoolPass Functionality) / Requesting a Child Link and Staff Approval (Verified SchoolPass Functionality)",
+          "orderIndex": 0,
+          "hash12": "9105179adf2a",
+          "distance": 0.3891,
+          "similarity": 0.6109
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.4114,
+          "similarity": 0.5886
+        },
+        {
+          "docTitle": "Late Arrival and Absence Notification",
+          "heading": "Late Arrival Procedure (Cedar Grove Policy) / SchoolPass Gate Check-In Window Close (Verified SchoolPass Functionality) / Absence Notification (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "451d330a3baf",
+          "distance": 0.4224,
+          "similarity": 0.5776
+        },
+        {
+          "docTitle": "Authorised Student Collection and Late Pickup",
+          "heading": "Authorised Collectors (Cedar Grove Policy) / Late Pickup Grace Period (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "debefe265121",
+          "distance": 0.445,
+          "similarity": 0.555
+        }
+      ],
+      "contextCount": 2,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    },
+    {
+      "id": "GOLDEN-054",
+      "category": "standard_retrieval",
+      "query": "What are the rules for reporting a child absent from school?",
+      "expectedHashes": [
+        "451d330a3baf"
+      ],
+      "hitR1": true,
+      "hitR3": true,
+      "hitR5": true,
+      "top1Distance": 0.3429,
+      "top1Similarity": 0.6571,
+      "top5Hits": [
+        {
+          "docTitle": "Late Arrival and Absence Notification",
+          "heading": "Late Arrival Procedure (Cedar Grove Policy) / SchoolPass Gate Check-In Window Close (Verified SchoolPass Functionality) / Absence Notification (Cedar Grove Policy)",
+          "orderIndex": 0,
+          "hash12": "451d330a3baf",
+          "distance": 0.3429,
+          "similarity": 0.6571
+        },
+        {
+          "docTitle": "Sick Bay and Unwell Student Care",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "3f630ef9fd20",
+          "distance": 0.4164,
+          "similarity": 0.5836
+        },
+        {
+          "docTitle": "Public Holidays, Mid-Term Breaks and School Closures",
+          "heading": "Confirm Arrival on Non-School Days (Verified SchoolPass Functionality) / Sample Parent Questions",
+          "orderIndex": 1,
+          "hash12": "e3d481de9b23",
+          "distance": 0.4211,
+          "similarity": 0.5789
+        },
+        {
+          "docTitle": "Daily School Hours and Dismissal Times",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "dc23751ffee3",
+          "distance": 0.4358,
+          "similarity": 0.5642
+        },
+        {
+          "docTitle": "Medical Emergencies and First Aid",
+          "heading": null,
+          "orderIndex": 0,
+          "hash12": "9fc12518f2e3",
+          "distance": 0.4409,
+          "similarity": 0.5591
+        }
+      ],
+      "contextCount": 1,
+      "isFallback": false,
+      "modelUsed": null,
+      "generatedAnswer": "I couldn't find an approved answer to this. You can ask the school office.",
+      "judge": null
+    }
+  ]
+}

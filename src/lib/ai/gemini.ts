@@ -11,6 +11,7 @@ export const AI_CONFIG = {
   PASSAGE_SIZE_TOKENS: 512, // Rule 9: 512 tokens
   PASSAGE_OVERLAP_TOKENS: 50, // Rule 9: 50-token overlap
   DEFAULT_RELEVANCE_THRESHOLD: Number(process.env.AI_RELEVANCE_THRESHOLD || 0.60), // Rule 4: Cosine similarity threshold
+  EXCLUDE_SAMPLE_QUESTIONS: true, // Stage 4 Exp 1: Exclude Sample Parent Questions (#p1) from vector retrieval so policy chunks (#p0) are not displaced
 } as const;
 
 let defaultClient: GoogleGenAI | null = null;

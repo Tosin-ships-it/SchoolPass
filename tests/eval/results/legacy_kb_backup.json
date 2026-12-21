@@ -1,0 +1,320 @@
+{
+  "backedUpAt": "2026-12-21T12:42:28.339Z",
+  "neonHost": "ep-morning-sea-b463ljf1-pooler.c-6.us-east-2.aws.neon.tech",
+  "cardCount": 14,
+  "passageCount": 17,
+  "cards": [
+    {
+      "id": "cmwkor53h0000lg34qkrscirq",
+      "category": "General school information",
+      "title": "Cedar Grove Academy — School Profile",
+      "content": "# Cedar Grove Academy — School Profile\n\n**Document type:** General school information  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026  \n**Academic session:** 2026/2027\n\n## Overview\nCedar Grove Academy is a fictional co-educational day school in Ikeja, Lagos State, Nigeria. The school provides nursery, primary, and junior secondary education.\n\n## School values\nThe school's sample values are respect, responsibility, curiosity, integrity, kindness, and a commitment to learning.\n\n## School office\nThe school office is the main point of contact for general enquiries, admissions questions, fee-policy clarification, and requests that require staff assistance.\n\n## Important distinction\nThis document describes general school information. It does not establish whether a particular child is enrolled, attending, cleared for collection, or has paid any fee. Those are individual records and must only be accessed through authorised school systems.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:45.480Z",
+      "updatedAt": "2026-11-17T12:45:45.480Z"
+    },
+    {
+      "id": "cmwkor5mq0001lg34kaxex9cy",
+      "category": "Academic calendar",
+      "title": "Academic Calendar — 2026/2027",
+      "content": "# Academic Calendar — 2026/2027\n\n**Document type:** Academic calendar  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## First term\n- Term begins: Monday, 5 October 2026\n- Mid-term break: Monday, 16 November to Friday, 20 November 2026\n- Term ends: Friday, 18 December 2026\n\n## Second term\n- Term begins: Monday, 11 January 2027\n- Mid-term break: Monday, 22 February to Friday, 26 February 2027\n- Term ends: Friday, 2 April 2027\n\n## Third term\n- Term begins: Monday, 26 April 2027\n- Mid-term break: Monday, 7 June to Friday, 11 June 2027\n- Term ends: Friday, 23 July 2027\n\n## Holidays\n- Christmas holiday: 19 December 2026 to 10 January 2027\n- Easter holiday: 3 April to 25 April 2027\n- Long vacation begins after the third-term closing date.\n\n## Calendar notes\nDates in this sample calendar are fictional. Public holidays, examination timetables, activity days, and any approved calendar changes may affect individual school activities. Where a later, approved calendar notice exists, that notice takes precedence over this sample.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:46.178Z",
+      "updatedAt": "2026-11-17T12:45:46.178Z"
+    },
+    {
+      "id": "cmwkor5uu0002lg34cimr0fq1",
+      "category": "School hours and contact",
+      "title": "School Hours and Contact Information",
+      "content": "# School Hours and Contact Information\n\n**Document type:** School hours and contact  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Regular school hours\n- School gate opens: 6:30 a.m.\n- Recommended student arrival window: 7:00 a.m. to 7:45 a.m.\n- Morning assembly: 7:50 a.m.\n- Lessons begin: 8:00 a.m.\n- Regular closing time: 2:30 p.m.\n- Friday closing time: 1:30 p.m.\n\n## Office hours\nThe sample school office is open Monday to Friday, 8:00 a.m. to 4:00 p.m., excluding public holidays and announced school closures.\n\n## Contact channels\nParents may contact the school office by the contact channels published in the school's current official communications.\n\nFor this SchoolPass test environment, the temporary support email is **schoolpass511@gmail.com**. This is a testing contact supplied for the SchoolPass Help modal and is not evidence of a real school's official email address.\n\nA WhatsApp contact may be presented by the SchoolPass test interface. Parents should use only the contact details currently displayed by the school or its approved portal.\n\n## Late arrival\nA student arriving after the morning arrival window should report to the designated front desk for the school's late-arrival procedure. Do not assume that arriving late automatically changes a student's attendance record; attendance is recorded by authorised staff.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:46.470Z",
+      "updatedAt": "2026-11-17T12:45:46.470Z"
+    },
+    {
+      "id": "cmwkor63e0003lg342ojkbvxi",
+      "category": "Admissions and registration",
+      "title": "Admissions and Parent Registration",
+      "content": "# Admissions and Parent Registration\n\n**Document type:** Admissions and registration  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Enquiry and admission\nFamilies interested in admission should contact the school office to ask about available places, age/class placement, required documents, and any assessment arrangements.\n\nAvailability of a place is not guaranteed until the school has completed its admission process and confirmed the outcome.\n\n## Documents commonly requested\nThe school may request:\n- A completed admission form\n- A recent passport photograph of the child\n- Proof of date of birth\n- Previous school records, where applicable\n- Parent or guardian contact details\n- Any additional documents specified by the admissions office\n\nThe admissions office should confirm the current requirements. This sample list is not exhaustive.\n\n## Parent account registration in SchoolPass\n1. A parent creates an account using their name, email address, and password.\n2. The parent verifies their email using the secure verification process.\n3. The parent provides the child's official Student Number as required by the portal.\n4. The school reviews the linking request and confirms the relationship before access to private student records is granted.\n\n## Student Number\nA Student Number is the school's unique identifier for a student. Parents should obtain the correct number from an official school communication or the school office. They should not guess or create a Student Number themselves.\n\n## Account access\nEmail verification confirms control of the email address. It does not, by itself, prove a parent's relationship with a student or grant access to that student's private records.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:46.778Z",
+      "updatedAt": "2026-11-17T12:45:46.778Z"
+    },
+    {
+      "id": "cmwkor6bw0004lg34qlr0w5dm",
+      "category": "Uniform policy",
+      "title": "Uniform and Appearance Guidelines",
+      "content": "# Uniform and Appearance Guidelines\n\n**Document type:** Uniform policy  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Regular school uniform\n- Monday to Thursday: approved school shirt and trousers or skirt, school tie where applicable, and black school shoes.\n- Friday: approved school polo shirt with the designated school trousers or skirt.\n- Students should wear clean, properly fitted uniform.\n\n## Physical education\nStudents should wear the approved PE kit only on their class's scheduled PE days or when instructed by the school.\n\n## Footwear\nBlack, closed-toe school shoes are required for regular school days. Slippers and fashion sandals are not part of the regular uniform.\n\n## Hair and accessories\nHair should be neat and suitable for school activities. Accessories should be modest and should not create a safety concern or distract from learning.\n\n## Replacement items\nParents who need clarification about approved uniform items should contact the school office before purchasing alternatives.\n\n## Lost property\nClearly label personal belongings. Found items should be handed to the front desk. The school cannot guarantee recovery of unlabelled belongings.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:47.085Z",
+      "updatedAt": "2026-11-17T12:45:47.085Z"
+    },
+    {
+      "id": "cmwkor6kf0005lg34mrdgr3s0",
+      "category": "Fees and payment policy",
+      "title": "School Fees and Payment Policy",
+      "content": "# School Fees and Payment Policy\n\n**Document type:** Fees and payment policy  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## General policy\nSchool fees are published by class and term. The current approved fee schedule should be checked before payment because amounts may differ by class and may be updated through an official school notice.\n\n## Sample payment methods\nFor this fictional test school:\n- Online payment through the approved SchoolPass payment flow, where enabled.\n- Bank transfer to the school's officially communicated account.\n- Other payment methods only where confirmed by the school office.\n\nParents should not send money to a personal account or rely on account details received from an unverified source.\n\n## Payment verification\nAn online payment is not considered confirmed merely because a parent has started checkout or received a payment link. The payment provider's transaction must be verified by the server and reconciled with the school's fee ledger.\n\nFor offline payments, parents should retain their transfer receipt and follow the school's confirmation process. A receipt or screenshot alone does not establish that the school's ledger has been updated.\n\n## Discounts, instalments, and deadlines\nDiscounts, instalment arrangements, and payment extensions require approval under the school's current policy. Parents should contact the school office for the applicable terms. Do not invent a discount or assume an extension has been granted.\n\n## Privacy boundary\nThis document contains general fee rules only. It does not contain a particular student's fee balance, payment status, transaction history, outstanding amount, or receipt. Those details must be retrieved only from the authenticated parent portal or authorised staff system.\n\nIf a parent asks, \"How much does my child owe?\" the RAG assistant must not guess or answer from general policy. It should direct the parent to the authenticated fee records in the parent portal.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:47.392Z",
+      "updatedAt": "2026-11-17T12:45:47.392Z"
+    },
+    {
+      "id": "cmwkor6sz0006lg34n6q00qjv",
+      "category": "Attendance and arrival procedure",
+      "title": "Attendance and Morning Arrival",
+      "content": "# Attendance and Morning Arrival\n\n**Document type:** Attendance and arrival procedure  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Arrival\nThe school gate opens at 6:30 a.m. Students are encouraged to arrive between 7:00 a.m. and 7:45 a.m. Morning assembly begins at 7:50 a.m.\n\n## Recording arrival\nThe school may use an approved QR check-in process or a manual fallback at the gate. Only a successful, recorded check-in should be treated as confirmation of arrival.\n\nA parent initiating a check-in, opening a QR screen, or reaching the school gate does not by itself prove that the child's arrival has been recorded.\n\n## Late arrival\nStudents arriving after the normal arrival window should report to the front desk. The front desk follows the school's late-arrival process and ensures the appropriate staff record is updated.\n\n## Absence notification\nParents should notify the school office as early as possible when a child will be absent. The notice should include the child's name, class, date of absence, and reason. Sensitive medical details should be shared only through an appropriate private channel.\n\n## Attendance records\nIndividual attendance and arrival history are private student records. The RAG assistant may explain the general attendance procedure but must not disclose or infer whether a named student was present, absent, late, or checked in.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:47.699Z",
+      "updatedAt": "2026-11-17T12:45:47.699Z"
+    },
+    {
+      "id": "cmwkor71i0007lg34qj3jf59o",
+      "category": "Student collection and safeguarding procedure",
+      "title": "Student Pickup and Authorised Collection",
+      "content": "# Student Pickup and Authorised Collection\n\n**Document type:** Student collection and safeguarding procedure  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Normal collection\nStudents should be collected at the school's designated dismissal point and at the applicable closing time.\n\n## Authorised collectors\nParents or guardians should provide the school with the details of adults authorised to collect their child, following the school's approved process.\n\n## Changes to collection arrangements\nA parent who needs to change an authorised collector should contact the school through an approved, verifiable channel. Staff may request additional verification before releasing a student.\n\n## Unfamiliar collectors\nA student must not be released solely because an adult knows the child's name or class. Staff must follow the school's identity and authorisation checks.\n\n## Late collection\nIf a parent expects to arrive late, they should contact the school office as soon as possible. The school will follow its safeguarding and supervision procedures.\n\n## Privacy and safety\nThe RAG assistant must not confirm who is authorised to collect a particular child, disclose collection arrangements, or reveal whether a child has already been collected. Those details require authorised access to the relevant student record.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:48.006Z",
+      "updatedAt": "2026-11-17T12:45:48.006Z"
+    },
+    {
+      "id": "cmwkor7a20008lg342826f70k",
+      "category": "Health and wellbeing guidance",
+      "title": "Student Health, Safety, and Wellbeing",
+      "content": "# Student Health, Safety, and Wellbeing\n\n**Document type:** Health and wellbeing guidance  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## General approach\nThe school aims to provide a safe, respectful environment and to respond promptly when a student becomes unwell or is injured during school hours.\n\n## If a student becomes unwell\nThe school follows its internal first-aid and parent-notification procedures. Parents may be contacted when a child needs attention or collection.\n\n## Medication\nMedication should not be sent to school without following the school's medication authorisation procedure. Parents should contact the school office for the current form and instructions.\n\n## Allergies and relevant health information\nParents should provide relevant health and emergency information through the school's approved private process. They should update the school when important information changes.\n\n## Emergencies\nIn an immediate emergency, staff follow the school's emergency response procedure and contact the appropriate emergency services and parent or guardian as required.\n\n## Privacy\nA child's diagnosis, medication, allergy information, health notes, and medical history are sensitive private records. They must never be exposed through general RAG answers. The assistant may explain the general procedure but must direct personal health-record questions to an authorised private channel.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:48.314Z",
+      "updatedAt": "2026-11-17T12:45:48.314Z"
+    },
+    {
+      "id": "cmwkor7ik0009lg34yv6nef7w",
+      "category": "Parent communication procedure",
+      "title": "Parent Communication and Complaints",
+      "content": "# Parent Communication and Complaints\n\n**Document type:** Parent communication procedure  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## General enquiries\nParents may contact the school office for questions about school hours, the calendar, uniform, admissions, general fee policies, and school procedures.\n\n## Raising a concern\nA parent who has a concern should:\n1. Contact the relevant class teacher or school office through an approved channel.\n2. Explain the concern clearly and provide relevant dates or context.\n3. Allow the school to review the matter and respond through its established process.\n4. Escalate to the school administrator if the concern remains unresolved.\n\n## Urgent safeguarding concerns\nConcerns involving a student's immediate safety should be reported to the school office or designated safeguarding lead without delay. Do not rely on an AI assistant as an emergency reporting channel.\n\n## Response times\nThis sample policy does not promise a fixed response time. The school should communicate any applicable service hours or response targets through an approved notice.\n\n## Respectful communication\nParents and staff are expected to communicate respectfully. Messages should focus on the issue and avoid sharing another student's private information.\n\n## Contact details\nFor this SchoolPass test environment, the temporary email address is schoolpass511@gmail.com. It is included only to test the Help modal's email display, mailto, and copy functionality.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:48.620Z",
+      "updatedAt": "2026-11-17T12:45:48.620Z"
+    },
+    {
+      "id": "cmwkor7r3000alg34ut3vwudr",
+      "category": "Teaching and assessment information",
+      "title": "Learning, Homework, and Assessment",
+      "content": "# Learning, Homework, and Assessment\n\n**Document type:** Teaching and assessment information  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Teaching and learning\nThe school uses classroom instruction, guided practice, projects, and age-appropriate activities to support student learning.\n\n## Homework\nHomework may be assigned to reinforce classroom learning. Students should complete assigned work within the timeframe communicated by the teacher.\n\n## Assessment\nTeachers use classwork, assignments, quizzes, projects, and examinations as appropriate to the subject and class level.\n\n## Reports\nAcademic reports are prepared according to the school's reporting schedule. Parents should use the authenticated parent portal, where enabled, or contact the school office for assistance with an individual report.\n\n## Academic questions\nGeneral questions about the school's assessment approach can be answered from this document. A question about a particular student's grades, performance, teacher comments, or report is a private-record request and must not be answered by the general RAG assistant.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:48.927Z",
+      "updatedAt": "2026-11-17T12:45:48.927Z"
+    },
+    {
+      "id": "cmwkor7zn000blg3427l2565q",
+      "category": "Student conduct policy",
+      "title": "School Rules and Student Conduct",
+      "content": "# School Rules and Student Conduct\n\n**Document type:** Student conduct policy  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Expected conduct\nStudents are expected to:\n- Treat classmates, staff, and visitors with respect.\n- Follow reasonable instructions from authorised staff.\n- Care for school property and learning materials.\n- Arrive on time and attend lessons.\n- Use respectful language and avoid bullying, intimidation, or harassment.\n\n## Bullying and harassment\nBullying, threats, harassment, and deliberate exclusion should be reported to a teacher or the school office. Reports should be handled sensitively and in line with the school's safeguarding process.\n\n## Property and devices\nStudents should take care of school property. Personal devices should only be brought to school or used where permitted by the school's current instructions.\n\n## Consequences\nStaff address misconduct in an age-appropriate and proportionate manner, following school procedures and involving parents when necessary.\n\n## Questions not answered here\nThis document does not specify every disciplinary outcome or exception. If a parent asks about a specific incident or a particular student's disciplinary record, the assistant must not disclose private information and should direct the parent to the school through an appropriate channel.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:49.235Z",
+      "updatedAt": "2026-11-17T12:45:49.235Z"
+    },
+    {
+      "id": "cmwkor8b4000clg3491x9zox9",
+      "category": "Parent FAQ",
+      "title": "Frequently Asked Questions",
+      "content": "# Frequently Asked Questions\n\n**Document type:** Parent FAQ  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## What time does school start?\nLessons begin at 8:00 a.m. Morning assembly begins at 7:50 a.m. Students are encouraged to arrive between 7:00 a.m. and 7:45 a.m.\n\n## What time does the school gate open?\nThe sample school gate opens at 6:30 a.m.\n\n## What time does school close?\nRegular closing time is 2:30 p.m. Friday closing time is 1:30 p.m.\n\n## When does the 2026/2027 first term end?\nThe sample first term ends on Friday, 18 December 2026.\n\n## How do I register on SchoolPass?\nCreate a parent account, verify your email address, and provide your child's official Student Number as required by the portal. The school must review the relationship before private student records become available.\n\n## What is a Student Number?\nIt is the unique identifier assigned to a student by the school. Contact the school office if you do not know the correct number.\n\n## Does email verification automatically give me access to my child's records?\nNo. Email verification confirms the email address. The school must also review and approve the parent-child link before access to private student records is granted.\n\n## How do I check my child's fee balance?\nSign in to the authenticated parent portal and open the fee records for your linked child. The general RAG assistant cannot retrieve or disclose individual balances.\n\n## Can the AI assistant tell me whether my child arrived at school today?\nNo. Individual attendance and gate-arrival information is private. Sign in to the parent portal to view records available to your account.\n\n## What if I have a payment problem?\nCheck the payment information in the authenticated parent portal and contact the school office if the issue remains unresolved. Do not assume a payment is complete until it has been verified and reflected in the fee record.\n\n## What email can I use to test the Help modal?\nThe temporary test email is schoolpass511@gmail.com. It is provided for this SchoolPass test environment only.\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:49.648Z",
+      "updatedAt": "2026-11-17T12:45:49.648Z"
+    },
+    {
+      "id": "cmwkor8jk000dlg34krlilcut",
+      "category": "Sample fee schedule",
+      "title": "Sample Fee Schedule 2026/2027",
+      "content": "academic_session,term,class,tuition_ngn,development_levy_ngn,technology_levy_ngn,total_ngn,status\n2026/2027,First Term,Nursery 1,85000,10000,5000,100000,Fictional sample\n2026/2027,First Term,Primary 1,95000,10000,5000,110000,Fictional sample\n2026/2027,First Term,Primary 5,105000,10000,5000,120000,Fictional sample\n2026/2027,First Term,Junior Secondary 1,125000,15000,7500,147500,Fictional sample\n2026/2027,Second Term,Nursery 1,85000,0,5000,90000,Fictional sample\n2026/2027,Second Term,Primary 1,95000,0,5000,100000,Fictional sample\n2026/2027,Second Term,Primary 5,105000,0,5000,110000,Fictional sample\n2026/2027,Second Term,Junior Secondary 1,125000,0,7500,132500,Fictional sample\n",
+      "isActive": true,
+      "version": 1,
+      "createdAt": "2026-11-17T12:45:49.952Z",
+      "updatedAt": "2026-11-17T12:45:49.952Z"
+    }
+  ],
+  "passages": [
+    {
+      "id": "0e56c607-391c-4f5a-a4dc-70f70b5731b9",
+      "infoId": "cmwkor53h0000lg34qkrscirq",
+      "heading": null,
+      "content": "# Cedar Grove Academy — School Profile\n\n**Document type:** General school information  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026  \n**Academic session:** 2026/2027\n\n## Overview\nCedar Grove Academy is a fictional co-educational day school in Ikeja, Lagos State, Nigeria. The school provides nursery, primary, and junior secondary education.\n\n## School values\nThe school's sample values are respect, responsibility, curiosity, integrity, kindness, and a commitment to learning.\n\n## School office\nThe school office is the main point of contact for general enquiries, admissions questions, fee-policy clarification, and requests that require staff assistance.\n\n## Important distinction\nThis document describes general school information. It does not establish whether a particular child is enrolled, attending, cleared for collection, or has paid any fee. Those are individual records and must only be accessed through authorised school systems.",
+      "orderIndex": 0,
+      "tokenCount": 230,
+      "contentHash": "c29ff739f4c7139df92a85bf9a0287ea2d4b5a1d149b5ec789844c056b19e9b3",
+      "createdAt": "2026-11-23T12:41:59.106Z"
+    },
+    {
+      "id": "69ef0ce3-be03-4b75-a4c0-270e208b0664",
+      "infoId": "cmwkor5mq0001lg34kaxex9cy",
+      "heading": null,
+      "content": "# Academic Calendar — 2026/2027\n\n**Document type:** Academic calendar  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## First term\n- Term begins: Monday, 5 October 2026\n- Mid-term break: Monday, 16 November to Friday, 20 November 2026\n- Term ends: Friday, 18 December 2026\n\n## Second term\n- Term begins: Monday, 11 January 2027\n- Mid-term break: Monday, 22 February to Friday, 26 February 2027\n- Term ends: Friday, 2 April 2027\n\n## Third term\n- Term begins: Monday, 26 April 2027\n- Mid-term break: Monday, 7 June to Friday, 11 June 2027\n- Term ends: Friday, 23 July 2027\n\n## Holidays\n- Christmas holiday: 19 December 2026 to 10 January 2027\n- Easter holiday: 3 April to 25 April 2027\n- Long vacation begins after the third-term closing date.\n\n## Calendar notes\nDates in this sample calendar are fictional. Public holidays, examination timetables, activity days, and any approved calendar changes may affect individual school activities. Where a later, approved calendar notice exists, that notice takes precedence over this sample.",
+      "orderIndex": 0,
+      "tokenCount": 284,
+      "contentHash": "a8b9de4457a6c0c0fb25bcd50561f97df80f1432caeaf42a82045e5238d5b59f",
+      "createdAt": "2026-11-23T12:42:00.768Z"
+    },
+    {
+      "id": "86f78b4a-1019-402c-b1aa-0e2acdb889f8",
+      "infoId": "cmwkor5uu0002lg34cimr0fq1",
+      "heading": null,
+      "content": "# School Hours and Contact Information\n\n**Document type:** School hours and contact  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Regular school hours\n- School gate opens: 6:30 a.m.\n- Recommended student arrival window: 7:00 a.m. to 7:45 a.m.\n- Morning assembly: 7:50 a.m.\n- Lessons begin: 8:00 a.m.\n- Regular closing time: 2:30 p.m.\n- Friday closing time: 1:30 p.m.\n\n## Office hours\nThe sample school office is open Monday to Friday, 8:00 a.m. to 4:00 p.m., excluding public holidays and announced school closures.\n\n## Contact channels\nParents may contact the school office by the contact channels published in the school's current official communications.\n\nFor this SchoolPass test environment, the temporary support email is **schoolpass511@gmail.com**. This is a testing contact supplied for the SchoolPass Help modal and is not evidence of a real school's official email address.\n\nA WhatsApp contact may be presented by the SchoolPass test interface. Parents should use only the contact details currently displayed by the school or its approved portal.\n\n## Late arrival\nA student arriving after the morning arrival window should report to the designated front desk for the school's late-arrival procedure. Do not assume that arriving late automatically changes a student's attendance record; attendance is recorded by authorised staff.",
+      "orderIndex": 0,
+      "tokenCount": 349,
+      "contentHash": "d189c0ad7720578ea5ac48fe981d3bd23e7dbcf58517c7c378761b9a240823cd",
+      "createdAt": "2026-11-23T12:42:02.079Z"
+    },
+    {
+      "id": "e749c91e-605c-4229-96a8-f6e481b673f9",
+      "infoId": "cmwkor63e0003lg342ojkbvxi",
+      "heading": null,
+      "content": "# Admissions and Parent Registration\n\n**Document type:** Admissions and registration  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Enquiry and admission\nFamilies interested in admission should contact the school office to ask about available places, age/class placement, required documents, and any assessment arrangements.\n\nAvailability of a place is not guaranteed until the school has completed its admission process and confirmed the outcome.\n\n## Documents commonly requested\nThe school may request:\n- A completed admission form\n- A recent passport photograph of the child\n- Proof of date of birth\n- Previous school records, where applicable\n- Parent or guardian contact details\n- Any additional documents specified by the admissions office\n\nThe admissions office should confirm the current requirements. This sample list is not exhaustive.\n\n## Parent account registration in SchoolPass\n1. A parent creates an account using their name, email address, and password.\n2. The parent verifies their email using the secure verification process.\n3. The parent provides the child's official Student Number as required by the portal.\n4. The school reviews the linking request and confirms the relationship before access to private student records is granted.\n\n## Student Number\nA Student Number is the school's unique identifier for a student. Parents should obtain the correct number from an official school communication or the school office. They should not guess or create a Student Number themselves.\n\n## Account access\nEmail verification confirms control of the email address. It does not, by itself, prove a parent's relationship with a student or grant access to that student's private records.",
+      "orderIndex": 0,
+      "tokenCount": 435,
+      "contentHash": "24c39701cef2e52f6c6a3d1d05f55c42b1051028f44441fcc91e23a11668b396",
+      "createdAt": "2026-11-23T12:42:03.387Z"
+    },
+    {
+      "id": "4f51af1f-fa07-4f17-b54a-41c27ad99a96",
+      "infoId": "cmwkor6bw0004lg34qlr0w5dm",
+      "heading": null,
+      "content": "# Uniform and Appearance Guidelines\n\n**Document type:** Uniform policy  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Regular school uniform\n- Monday to Thursday: approved school shirt and trousers or skirt, school tie where applicable, and black school shoes.\n- Friday: approved school polo shirt with the designated school trousers or skirt.\n- Students should wear clean, properly fitted uniform.\n\n## Physical education\nStudents should wear the approved PE kit only on their class's scheduled PE days or when instructed by the school.\n\n## Footwear\nBlack, closed-toe school shoes are required for regular school days. Slippers and fashion sandals are not part of the regular uniform.\n\n## Hair and accessories\nHair should be neat and suitable for school activities. Accessories should be modest and should not create a safety concern or distract from learning.\n\n## Replacement items\nParents who need clarification about approved uniform items should contact the school office before purchasing alternatives.\n\n## Lost property\nClearly label personal belongings. Found items should be handed to the front desk. The school cannot guarantee recovery of unlabelled belongings.",
+      "orderIndex": 0,
+      "tokenCount": 302,
+      "contentHash": "4dd4e54bfbe20128dedbbc9ee352e5e9ac0408e8f2381810811b7a4b183ce66c",
+      "createdAt": "2026-11-23T12:42:04.654Z"
+    },
+    {
+      "id": "c218091c-5485-4dfd-88bb-0aebc49b15aa",
+      "infoId": "cmwkor6kf0005lg34mrdgr3s0",
+      "heading": "General policy / Sample payment methods / Payment verification / Discounts, instalments, and deadlines",
+      "content": "# School Fees and Payment Policy\n\n**Document type:** Fees and payment policy  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## General policy\nSchool fees are published by class and term. The current approved fee schedule should be checked before payment because amounts may differ by class and may be updated through an official school notice.\n\n## Sample payment methods\nFor this fictional test school:\n- Online payment through the approved SchoolPass payment flow, where enabled.\n- Bank transfer to the school's officially communicated account.\n- Other payment methods only where confirmed by the school office.\n\nParents should not send money to a personal account or rely on account details received from an unverified source.\n\n## Payment verification\nAn online payment is not considered confirmed merely because a parent has started checkout or received a payment link. The payment provider's transaction must be verified by the server and reconciled with the school's fee ledger.\n\nFor offline payments, parents should retain their transfer receipt and follow the school's confirmation process. A receipt or screenshot alone does not establish that the school's ledger has been updated.\n\n## Discounts, instalments, and deadlines\nDiscounts, instalment arrangements, and payment extensions require approval under the school's current policy. Parents should contact the school office for the applicable terms. Do not invent a discount or assume an extension has been granted.",
+      "orderIndex": 0,
+      "tokenCount": 378,
+      "contentHash": "4fe99075bc3fba0e44d873069bda565d1ea7ab02f9998cdc47942b1b9025115f",
+      "createdAt": "2026-11-23T12:42:05.920Z"
+    },
+    {
+      "id": "3e1c7d02-2dbf-4071-b84a-60f622cd7482",
+      "infoId": "cmwkor6kf0005lg34mrdgr3s0",
+      "heading": "Privacy boundary",
+      "content": "## Privacy boundary\nThis document contains general fee rules only. It does not contain a particular student's fee balance, payment status, transaction history, outstanding amount, or receipt. Those details must be retrieved only from the authenticated parent portal or authorised staff system.\n\nIf a parent asks, \"How much does my child owe?\" the RAG assistant must not guess or answer from general policy. It should direct the parent to the authenticated fee records in the parent portal.",
+      "orderIndex": 1,
+      "tokenCount": 127,
+      "contentHash": "2bbf954040f4ed530999eee5e114dc7c854e3aa8aa3eef256cb47467f59591e7",
+      "createdAt": "2026-11-23T13:15:01.694Z"
+    },
+    {
+      "id": "0e51f906-14b1-4191-9d65-eaade4332eb0",
+      "infoId": "cmwkor6sz0006lg34n6q00qjv",
+      "heading": null,
+      "content": "# Attendance and Morning Arrival\n\n**Document type:** Attendance and arrival procedure  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Arrival\nThe school gate opens at 6:30 a.m. Students are encouraged to arrive between 7:00 a.m. and 7:45 a.m. Morning assembly begins at 7:50 a.m.\n\n## Recording arrival\nThe school may use an approved QR check-in process or a manual fallback at the gate. Only a successful, recorded check-in should be treated as confirmation of arrival.\n\nA parent initiating a check-in, opening a QR screen, or reaching the school gate does not by itself prove that the child's arrival has been recorded.\n\n## Late arrival\nStudents arriving after the normal arrival window should report to the front desk. The front desk follows the school's late-arrival process and ensures the appropriate staff record is updated.\n\n## Absence notification\nParents should notify the school office as early as possible when a child will be absent. The notice should include the child's name, class, date of absence, and reason. Sensitive medical details should be shared only through an appropriate private channel.\n\n## Attendance records\nIndividual attendance and arrival history are private student records. The RAG assistant may explain the general attendance procedure but must not disclose or infer whether a named student was present, absent, late, or checked in.",
+      "orderIndex": 0,
+      "tokenCount": 362,
+      "contentHash": "260b7ac9d593119dc37ec903b8b64637af1ad2c59af25a00de4298e25ad08f7f",
+      "createdAt": "2026-11-23T12:42:07.148Z"
+    },
+    {
+      "id": "7f22aaa1-a502-4cf2-a2ef-15be3cbfe95f",
+      "infoId": "cmwkor71i0007lg34qj3jf59o",
+      "heading": null,
+      "content": "# Student Pickup and Authorised Collection\n\n**Document type:** Student collection and safeguarding procedure  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Normal collection\nStudents should be collected at the school's designated dismissal point and at the applicable closing time.\n\n## Authorised collectors\nParents or guardians should provide the school with the details of adults authorised to collect their child, following the school's approved process.\n\n## Changes to collection arrangements\nA parent who needs to change an authorised collector should contact the school through an approved, verifiable channel. Staff may request additional verification before releasing a student.\n\n## Unfamiliar collectors\nA student must not be released solely because an adult knows the child's name or class. Staff must follow the school's identity and authorisation checks.\n\n## Late collection\nIf a parent expects to arrive late, they should contact the school office as soon as possible. The school will follow its safeguarding and supervision procedures.\n\n## Privacy and safety\nThe RAG assistant must not confirm who is authorised to collect a particular child, disclose collection arrangements, or reveal whether a child has already been collected. Those details require authorised access to the relevant student record.",
+      "orderIndex": 0,
+      "tokenCount": 331,
+      "contentHash": "ef21ec6956548aed63e8868ca3f8d7d664c08d7ca5d4a086209498b396d8f710",
+      "createdAt": "2026-11-23T12:42:08.633Z"
+    },
+    {
+      "id": "2b5849fa-ec19-4d2a-a401-9b05e9ccc032",
+      "infoId": "cmwkor7a20008lg342826f70k",
+      "heading": null,
+      "content": "# Student Health, Safety, and Wellbeing\n\n**Document type:** Health and wellbeing guidance  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## General approach\nThe school aims to provide a safe, respectful environment and to respond promptly when a student becomes unwell or is injured during school hours.\n\n## If a student becomes unwell\nThe school follows its internal first-aid and parent-notification procedures. Parents may be contacted when a child needs attention or collection.\n\n## Medication\nMedication should not be sent to school without following the school's medication authorisation procedure. Parents should contact the school office for the current form and instructions.\n\n## Allergies and relevant health information\nParents should provide relevant health and emergency information through the school's approved private process. They should update the school when important information changes.\n\n## Emergencies\nIn an immediate emergency, staff follow the school's emergency response procedure and contact the appropriate emergency services and parent or guardian as required.\n\n## Privacy\nA child's diagnosis, medication, allergy information, health notes, and medical history are sensitive private records. They must never be exposed through general RAG answers. The assistant may explain the general procedure but must direct personal health-record questions to an authorised private channel.",
+      "orderIndex": 0,
+      "tokenCount": 343,
+      "contentHash": "78e38375215e26f241f351b538e2f70afb3c3f65ec30f2923921c61d0a3a539d",
+      "createdAt": "2026-11-23T12:42:09.915Z"
+    },
+    {
+      "id": "c0e88c61-51a6-4f85-a251-b32234b07aa7",
+      "infoId": "cmwkor7ik0009lg34yv6nef7w",
+      "heading": null,
+      "content": "# Parent Communication and Complaints\n\n**Document type:** Parent communication procedure  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## General enquiries\nParents may contact the school office for questions about school hours, the calendar, uniform, admissions, general fee policies, and school procedures.\n\n## Raising a concern\nA parent who has a concern should:\n1. Contact the relevant class teacher or school office through an approved channel.\n2. Explain the concern clearly and provide relevant dates or context.\n3. Allow the school to review the matter and respond through its established process.\n4. Escalate to the school administrator if the concern remains unresolved.\n\n## Urgent safeguarding concerns\nConcerns involving a student's immediate safety should be reported to the school office or designated safeguarding lead without delay. Do not rely on an AI assistant as an emergency reporting channel.\n\n## Response times\nThis sample policy does not promise a fixed response time. The school should communicate any applicable service hours or response targets through an approved notice.\n\n## Respectful communication\nParents and staff are expected to communicate respectfully. Messages should focus on the issue and avoid sharing another student's private information.\n\n## Contact details\nFor this SchoolPass test environment, the temporary email address is schoolpass511@gmail.com. It is included only to test the Help modal's email display, mailto, and copy functionality.",
+      "orderIndex": 0,
+      "tokenCount": 372,
+      "contentHash": "99a0d7fa880e9574d58a2a8c9663dd3eab9e34265dad2b06637eb6c9267b2bb6",
+      "createdAt": "2026-11-23T12:42:11.171Z"
+    },
+    {
+      "id": "61e1c8ef-e762-4175-985d-6d48498ae56e",
+      "infoId": "cmwkor7r3000alg34ut3vwudr",
+      "heading": null,
+      "content": "# Learning, Homework, and Assessment\n\n**Document type:** Teaching and assessment information  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Teaching and learning\nThe school uses classroom instruction, guided practice, projects, and age-appropriate activities to support student learning.\n\n## Homework\nHomework may be assigned to reinforce classroom learning. Students should complete assigned work within the timeframe communicated by the teacher.\n\n## Assessment\nTeachers use classwork, assignments, quizzes, projects, and examinations as appropriate to the subject and class level.\n\n## Reports\nAcademic reports are prepared according to the school's reporting schedule. Parents should use the authenticated parent portal, where enabled, or contact the school office for assistance with an individual report.\n\n## Academic questions\nGeneral questions about the school's assessment approach can be answered from this document. A question about a particular student's grades, performance, teacher comments, or report is a private-record request and must not be answered by the general RAG assistant.",
+      "orderIndex": 0,
+      "tokenCount": 265,
+      "contentHash": "bc5b4059eb2955e18dc30e72440513489f27d40187baeb1fdd67a39b72368d3d",
+      "createdAt": "2026-11-23T12:42:12.431Z"
+    },
+    {
+      "id": "b04adca2-3992-4856-8881-a2a1975cd6c0",
+      "infoId": "cmwkor7zn000blg3427l2565q",
+      "heading": null,
+      "content": "# School Rules and Student Conduct\n\n**Document type:** Student conduct policy  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## Expected conduct\nStudents are expected to:\n- Treat classmates, staff, and visitors with respect.\n- Follow reasonable instructions from authorised staff.\n- Care for school property and learning materials.\n- Arrive on time and attend lessons.\n- Use respectful language and avoid bullying, intimidation, or harassment.\n\n## Bullying and harassment\nBullying, threats, harassment, and deliberate exclusion should be reported to a teacher or the school office. Reports should be handled sensitively and in line with the school's safeguarding process.\n\n## Property and devices\nStudents should take care of school property. Personal devices should only be brought to school or used where permitted by the school's current instructions.\n\n## Consequences\nStaff address misconduct in an age-appropriate and proportionate manner, following school procedures and involving parents when necessary.\n\n## Questions not answered here\nThis document does not specify every disciplinary outcome or exception. If a parent asks about a specific incident or a particular student's disciplinary record, the assistant must not disclose private information and should direct the parent to the school through an appropriate channel.",
+      "orderIndex": 0,
+      "tokenCount": 332,
+      "contentHash": "3ed9906763e075816e8bee8b62cc7456d657e823b201169d92a2adb526a2069c",
+      "createdAt": "2026-11-23T12:42:13.707Z"
+    },
+    {
+      "id": "0068e2a1-0283-455c-b2f9-4a2b59567cf4",
+      "infoId": "cmwkor8b4000clg3491x9zox9",
+      "heading": "What time does school start? / What time does the school gate open? / What time does school close? / When does the 2026/2027 first term end? / How do I register on SchoolPass?",
+      "content": "# Frequently Asked Questions\n\n**Document type:** Parent FAQ  \n**Status:** Fictional sample for RAG testing  \n**Last reviewed:** 1 September 2026\n\n## What time does school start?\nLessons begin at 8:00 a.m. Morning assembly begins at 7:50 a.m. Students are encouraged to arrive between 7:00 a.m. and 7:45 a.m.\n\n## What time does the school gate open?\nThe sample school gate opens at 6:30 a.m.\n\n## What time does school close?\nRegular closing time is 2:30 p.m. Friday closing time is 1:30 p.m.\n\n## When does the 2026/2027 first term end?\nThe sample first term ends on Friday, 18 December 2026.\n\n## How do I register on SchoolPass?\nCreate a parent account, verify your email address, and provide your child's official Student Number as required by the portal. The school must review the relationship before private student records become available.",
+      "orderIndex": 0,
+      "tokenCount": 225,
+      "contentHash": "fc08e4d141dcac14f556b3b5077feeb1cdbe65b1f5c8a42fe4d5420236123fcc",
+      "createdAt": "2026-11-23T12:42:15.355Z"
+    },
+    {
+      "id": "55a69fa2-a164-40fb-bb83-e1d6af4f393c",
+      "infoId": "cmwkor8b4000clg3491x9zox9",
+      "heading": "What is a Student Number? / Does email verification automatically give me access to my child's records? / How do I check my child's fee balance? / Can the AI assistant tell me whether my child arrived at school today?",
+      "content": "## What is a Student Number?\nIt is the unique identifier assigned to a student by the school. Contact the school office if you do not know the correct number.\n\n## Does email verification automatically give me access to my child's records?\nNo. Email verification confirms the email address. The school must also review and approve the parent-child link before access to private student records is granted.\n\n## How do I check my child's fee balance?\nSign in to the authenticated parent portal and open the fee records for your linked child. The general RAG assistant cannot retrieve or disclose individual balances.\n\n## Can the AI assistant tell me whether my child arrived at school today?\nNo. Individual attendance and gate-arrival information is private. Sign in to the parent portal to view records available to your account.",
+      "orderIndex": 1,
+      "tokenCount": 223,
+      "contentHash": "b2d456a74912558466c752358ebf41b58fc239ec3cc74669f1c040b65935d6d8",
+      "createdAt": "2026-11-23T12:42:15.614Z"
+    },
+    {
+      "id": "5403c2d7-30db-44ab-a9ca-577b5b3d1bdb",
+      "infoId": "cmwkor8b4000clg3491x9zox9",
+      "heading": "What if I have a payment problem? / What email can I use to test the Help modal?",
+      "content": "## What if I have a payment problem?\nCheck the payment information in the authenticated parent portal and contact the school office if the issue remains unresolved. Do not assume a payment is complete until it has been verified and reflected in the fee record.\n\n## What email can I use to test the Help modal?\nThe temporary test email is schoolpass511@gmail.com. It is provided for this SchoolPass test environment only.",
+      "orderIndex": 2,
+      "tokenCount": 115,
+      "contentHash": "6bc3ecc971bf2f438b22d957bce5f1a54b084ffdf5bb3375f65fa5b9b9305f62",
+      "createdAt": "2026-11-23T13:15:14.163Z"
+    },
+    {
+      "id": "90822048-a5c5-4438-ac31-749aa4f07823",
+      "infoId": "cmwkor8jk000dlg34krlilcut",
+      "heading": "Sample Fee Schedule 2026/2027",
+      "content": "academic_session,term,class,tuition_ngn,development_levy_ngn,technology_levy_ngn,total_ngn,status\n2026/2027,First Term,Nursery 1,85000,10000,5000,100000,Fictional sample\n2026/2027,First Term,Primary 1,95000,10000,5000,110000,Fictional sample\n2026/2027,First Term,Primary 5,105000,10000,5000,120000,Fictional sample\n2026/2027,First Term,Junior Secondary 1,125000,15000,7500,147500,Fictional sample\n2026/2027,Second Term,Nursery 1,85000,0,5000,90000,Fictional sample\n2026/2027,Second Term,Primary 1,95000,0,5000,100000,Fictional sample\n2026/2027,Second Term,Primary 5,105000,0,5000,110000,Fictional sample\n2026/2027,Second Term,Junior Secondary 1,125000,0,7500,132500,Fictional sample",
+      "orderIndex": 0,
+      "tokenCount": 86,
+      "contentHash": "e3a9f4ff8a79c7ecc92bf6131ddbcf909e67fd72efa876ae0a96754e48132cd1",
+      "createdAt": "2026-11-23T12:42:16.909Z"
+    }
+  ]
+}

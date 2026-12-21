@@ -270,11 +270,47 @@ test('Chunker - Actual CSV file produces valid tabular chunk (Regression)', () =
   assert.ok(chunks[0].content.includes('Junior Secondary 1'));
 });
 
-test('Chunker - All 14 data cards produce exactly 17 expected passages (Regression)', () => {
+test('Chunker - 32 approved knowledge cards produce exactly 49 expected passages (Regression)', () => {
   const dataDir = path.resolve('data');
-  const files = fs.readdirSync(dataDir).filter((f) => f.endsWith('.md') || f.endsWith('.csv')).sort();
+  const approvedCards = fs
+    .readdirSync(dataDir)
+    .filter((f) => /^card_\d{2}_.*\.md$/.test(f))
+    .sort();
 
-  assert.equal(files.length, 14, 'Must have exactly 14 knowledge base cards');
+  assert.equal(approvedCards.length, 32, 'Must have exactly 32 approved knowledge base cards');
+
+  let totalPassages = 0;
+  const seenHashes = new Set();
+
+  for (const filename of approvedCards) {
+    const fullPath = path.join(dataDir, filename);
+    const content = fs.readFileSync(fullPath, 'utf8');
+    const match = content.match(/^#\s+(.+)$/m);
+    const title = match ? match[1].trim() : filename;
+
+    const chunks = chunkApprovedInfo(title, content);
+    assert.ok(chunks.length >= 1, `Card ${filename} must produce at least 1 passage`);
+    for (let i = 0; i < chunks.length; i++) {
+      assert.equal(chunks[i].orderIndex, i, `${filename} passage ${i} orderIndex mismatch`);
+      assert.ok(chunks[i].content.trim().length > 0, `${filename} passage ${i} must be non-empty`);
+      assert.match(chunks[i].contentHash, /^[a-f0-9]{64}$/, `${filename} passage ${i} must have SHA-256 hash`);
+      assert.ok(!seenHashes.has(chunks[i].contentHash), `Duplicate passage hash in ${filename}`);
+      seenHashes.add(chunks[i].contentHash);
+    }
+    totalPassages += chunks.length;
+  }
+
+  assert.equal(totalPassages, 49, `Expected exactly 49 passages across 32 approved cards, got ${totalPassages}`);
+});
+
+test('Chunker - Legacy 14 data cards produce exactly 17 expected passages (Regression)', () => {
+  const dataDir = path.resolve('data');
+  const files = fs
+    .readdirSync(dataDir)
+    .filter((f) => /^\d{2}_.*\.(md|csv)$/.test(f))
+    .sort();
+
+  assert.equal(files.length, 14, 'Must have exactly 14 legacy knowledge base cards');
 
   let totalPassages = 0;
   const breakdown = [];

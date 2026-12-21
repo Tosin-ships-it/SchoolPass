@@ -330,6 +330,7 @@ export async function retrieveRelevantPassages(query: string): Promise<string[]>
             JOIN approved_school_info i ON p."infoId" = i.id
             WHERE i."isActive" = true
               AND p.embedding IS NOT NULL
+              AND (NOT ${AI_CONFIG.EXCLUDE_SAMPLE_QUESTIONS} OR COALESCE(p.heading, '') <> 'Sample Parent Questions')
               AND (1 - (p.embedding <=> ${vectorString}::vector)) >= ${threshold}
             ORDER BY p.embedding <=> ${vectorString}::vector ASC
             LIMIT 10;

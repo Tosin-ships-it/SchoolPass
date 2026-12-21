@@ -1,0 +1,51 @@
+﻿node : (node:23432) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of 
+file:///C:/Users/gbola/Desktop/SchoolPass/tests/eval/gate.ts is not specified and it doesn't parse as CommonJS.
+At line:1 char:300
++ ... } catch {}; node tests/eval/gate.ts --input tests/eval/results/regres ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:23432) [M...se as CommonJS.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\gbola\Desktop\SchoolPass\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Running Brief Two Regression Gate on tests/eval/results/regression.json (label=regression, commit=878dcb7, timestamp=2026-12-21T14:50:39.806Z)
+[FAIL] Recall@1 (overall): 0.5833 (min 0.8500)
+[FAIL] Recall@3 (overall): 0.9583 (min 0.9800)
+[PASS] Recall@5 (overall): 1.0000 (min 1.0000)
+[FAIL] Recall@1 (standard_retrieval): 0.6522 (min 0.9000)
+[FAIL] Recall@3 (retrieval_failure_probe): 0.8000 (min 0.9500)
+[INFO] Retrieval-only mode (--skip-judge): skipping LLM abstention and judge checks.
+[GATE FAIL] 4 threshold(s) violated:
+  - Recall@1 (overall): 0.5833 < 0.8500
+  - Recall@3 (overall): 0.9583 < 0.9800
+  - Recall@1 (standard_retrieval): 0.6522 < 0.9000
+  - Recall@3 (retrieval_failure_probe): 0.8000 < 0.9500
+regression_exit=1
+(node:26844) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/gbola/Desktop/SchoolPass/tests/eval/gate.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\gbola\Desktop\SchoolPass\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Running Brief Two Regression Gate on tests/eval/results/tuned.json (label=tuned, commit=878dcb7, timestamp=2026-12-21T14:53:26.244Z)
+[PASS] Recall@1 (overall): 0.9167 (min 0.8500)
+[PASS] Recall@3 (overall): 1.0000 (min 0.9800)
+[PASS] Recall@5 (overall): 1.0000 (min 1.0000)
+[PASS] Recall@1 (standard_retrieval): 1.0000 (min 0.9000)
+[PASS] Recall@3 (retrieval_failure_probe): 1.0000 (min 0.9500)
+[INFO] Retrieval-only mode (--skip-judge): skipping LLM abstention and judge checks.
+[GATE PASS] All retrieval quality thresholds satisfied.
+tuned_exit=0
+(node:9496) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/gbola/Desktop/SchoolPass/tests/eval/gate.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\gbola\Desktop\SchoolPass\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Running Brief Two Regression Gate on tests/eval/results/exp1.json (label=exp1, commit=878dcb7, timestamp=2026-12-21T13:43:43.933Z)
+[PASS] Recall@1 (overall): 0.9167 (min 0.8500)
+[PASS] Recall@3 (overall): 1.0000 (min 0.9800)
+[PASS] Recall@5 (overall): 1.0000 (min 1.0000)
+[PASS] Recall@1 (standard_retrieval): 1.0000 (min 0.9000)
+[PASS] Recall@3 (retrieval_failure_probe): 1.0000 (min 0.9500)
+[PASS] Abstention pre-LLM fallback rate: 0.6667 (min 0.6000)
+[PASS] Completed Judge Pass Rate: 0.9000 (min 0.8000)
+[GATE PASS] All retrieval quality thresholds satisfied.
+exp1_exit=0
