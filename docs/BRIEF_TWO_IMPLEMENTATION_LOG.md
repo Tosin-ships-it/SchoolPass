@@ -41,7 +41,7 @@
 | B11 | `>= 1` deliberately introduced regression | `[x]` Done | `EXCLUDE_SAMPLE_QUESTIONS = false` in `src/lib/ai/gemini.ts` -> `tests/eval/results/regression.json` |
 | B12 | Evidence that the evaluation system detects the regression | `[x]` Done | `R@1` dropped `0.9167 -> 0.5833`, `R@3` dropped `1.0000 -> 0.9583` |
 | B13 | Automated regression gate | `[x]` Done | `tests/eval/gate.ts` (`regression_exit=1`, `tuned_exit=0`, `exp1_exit=0` in `gate-check.log`) |
-| B14 | Evaluation report page displaying results, comparisons & performance | `[ ]` Pending | Stage 6 |
+| B14 | Evaluation report page displaying results, comparisons & performance | `[x]` Done | Public read-only `/eval` (`src/app/eval/page.tsx`, `src/app/eval/loadEvalData.ts`) |
 
 ---
 
@@ -118,3 +118,11 @@
 - **Login Test (`src/lib/auth/unified-login.test.mjs`):** Confirmed the earlier sandbox failure was solely due to sandbox network isolation (`ENOTFOUND` on `ep-morning-sea-b463ljf1-pooler.c-6.us-east-2.aws.neon.tech:5432`). When executed unsandboxed against `development` Neon, all **`35/35`** tests (`10` suites) passed.
 - **Deployment Status:** Current branch is `master` at `878dcb7`; Stage 5 retrieval changes (`src/lib/ai/gemini.ts`, `src/lib/ai/api/chat.ts`, `tests/eval/*`, `data/card_*.md`, `docs/*`) are local uncommitted working-tree changes and have not been committed or pushed. Vercel deployment status, deployed commit SHA, and live Vercel DB target cannot be verified from this workspace (`.vercel/project.json` absent, `vercel` CLI not installed).
 - **Verification Suite:** `npm run typecheck` (`0` errors), `npm run lint` (`0` errors, pre-existing warnings only), and `tests/ai/*.test.mjs` (**`28/28`** passed) all succeeded.
+
+### Stage 6 — Public Read-Only `/eval` Evaluation Report Page (2026-12-21, branch `feat/brief-two-retrieval-benchmark`)
+- **Objective:** Build a public, read-only `/eval` route presenting all Brief Two Retrieval Quality Bench results directly from saved evaluation artifacts without exposing private records, credentials, or mutation controls.
+- **Files Created / Updated:**
+  - `src/app/eval/loadEvalData.ts`: Server-side loader parsing `baseline.json`, `exp1.json`–`exp4.json`, `regression.json`, `tuned.json`, and `gate-check.log` into strictly aggregate metrics.
+  - `src/app/eval/page.tsx`: Statically pre-rendered (`force-static`), accessible, responsive public report page using `PublicHeader`, `PublicFooter`, `PublicSiteStyles`, and `tokens.css` variables.
+  - `.agent/rules/FolderMap.md`: Registered `src/app/eval/`.
+- **Verification:** Verified via `npm run typecheck`, `npm run lint`, `npm run build` (static pre-rendering of `/eval`), and `tests/ai/*.test.mjs`.

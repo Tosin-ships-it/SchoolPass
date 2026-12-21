@@ -99,6 +99,7 @@ src/
 │   │   ├── reset-password/
 │   │   └── verify-email/
 │   ├── about/
+│   ├── eval/
 │   ├── for-schools/
 │   ├── privacy/
 │   ├── terms/
@@ -148,6 +149,7 @@ src/
 | `src/app/api/school-enquiry/` | Public school adoption enquiry submission route. |
 | `src/app/auth/` | Unified sign-in (`/auth?view=login`, served by `login/LoginForm.tsx`; `/auth/staff-login` is only a redirect alias), registration, email verification, and password reset pages. |
 | `src/app/about/` | Public About Us page. |
+| `src/app/eval/` | Public, read-only Brief Two Retrieval Quality Bench evaluation report page. |
 | `src/app/for-schools/` | Public For Schools page for school owners and administrators. |
 | `src/app/privacy/` | Public privacy notice page. |
 | `src/app/terms/` | Public terms of use page. |

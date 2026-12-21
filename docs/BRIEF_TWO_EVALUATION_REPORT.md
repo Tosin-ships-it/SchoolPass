@@ -167,8 +167,10 @@
 ---
 
 ## 6. Consolidated Comparison & Results
-- **Status:** `[PARTIAL — Stage 6 /eval page pending]`
-- Summary table comparing Baseline vs. Experiments 1–4 is in Section 3; Stage 5 deliberate regression (`regression.json`) and restored candidate (`tuned.json`) are in Sections 4–5. Evaluation Report page route (`/eval`) verification will be completed in Stage 6.
+- **Status:** `[DONE]`
+- **Published Report Route:** `/eval` (`src/app/eval/page.tsx` + `src/app/eval/loadEvalData.ts`, statically pre-rendered, public, read-only).
+- **Information Presented:** Methodology and corpus scope (32 cards / 49 passages, 54 golden cases), Baseline and Experiments 1–4 comparison (highlighting Experiment 1 as best-performing at `0.9167` Recall@1 and `1.0000` Recall@3), Recall@1/3/5 by question category, Top-1 cosine distance distributions, `no_answer` abstention (`4/6` pre-LLM vs. `6/6` judge pass), LLM judge breakdown (distinguishing passed, genuine failures, and incomplete API timeout/429 cases), Baseline vs. Tuned vs. Deliberate Regression comparison, Automated Regression Gate thresholds and recorded pass/fail runs (`gate-check.log`), and interpretation/limitations.
+- **Privacy & Security:** Zero database queries, zero parent/student/staff/payment data, zero credentials, and zero mutation or re-run controls.
 
 ---
 

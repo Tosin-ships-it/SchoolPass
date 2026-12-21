@@ -330,7 +330,7 @@ async function main() {
         top1DistancesNoAnswer.push(top1Dist);
       }
 
-      let generatedAnswer = ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK;
+      let generatedAnswer: string = ERROR_STRINGS.ASK_THE_OFFICE_FALLBACK;
       let isFallback = formattedContext.length === 0;
       let modelUsed: string | null = null;
 
