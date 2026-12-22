@@ -169,7 +169,7 @@ export default async function StudentsPage() {
         <StaffNav
           staffName={session.user.name}
           staffEmail={session.user.email}
-          roleBadgeText={session.role === 'admin' ? 'Administrator' : 'Front Desk'}
+          roleBadgeText={session.role === 'admin' ? 'Admin' : 'Front Desk'}
           isAdmin={session.role === 'admin'}
           isFrontDesk={session.role !== 'admin'}
         />

@@ -117,7 +117,7 @@ export default async function SettingsPage() {
         <StaffNav
           staffName={session.user.name}
           staffEmail={session.user.email}
-          roleBadgeText="Administrator"
+          roleBadgeText="Admin"
           isAdmin={true}
           isFrontDesk={false}
         />

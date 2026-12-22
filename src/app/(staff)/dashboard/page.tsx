@@ -382,7 +382,7 @@ export default async function StaffDashboardPage() {
   }
 
   const roleBadgeText = isAdmin
-    ? 'Administrator'
+    ? 'Admin'
     : isFrontDesk
       ? 'Front Desk'
       : 'Staff';

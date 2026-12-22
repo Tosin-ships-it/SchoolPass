@@ -25,7 +25,7 @@ export default async function StaffAttendancePage() {
   const isFrontDesk = !isAdmin && frontDeskAccess.authorized;
 
   const roleBadgeText = isAdmin
-    ? 'Administrator'
+    ? 'Admin'
     : isFrontDesk
     ? 'Front Desk'
     : 'Staff';

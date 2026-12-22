@@ -25,7 +25,7 @@ export default async function GuardianLinksPage() {
   const isAdmin = session.role === 'admin';
   const isFrontDesk = !isAdmin && frontDeskAccess.authorized;
   const roleBadgeText = isAdmin
-    ? 'Administrator'
+    ? 'Admin'
     : isFrontDesk
     ? 'Front Desk'
     : 'Staff';

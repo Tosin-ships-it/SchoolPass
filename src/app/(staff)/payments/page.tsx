@@ -241,7 +241,7 @@ export default async function PaymentsPage() {
         <StaffNav
           staffName={session.user.name}
           staffEmail={session.user.email}
-          roleBadgeText={isAdmin ? 'Administrator' : 'Front Desk'}
+          roleBadgeText={isAdmin ? 'Admin' : 'Front Desk'}
           isAdmin={isAdmin}
           isFrontDesk={!isAdmin}
         />
