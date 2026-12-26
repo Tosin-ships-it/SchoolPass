@@ -124,17 +124,19 @@ export function PaymentsManager({
   const [adjustmentStudent, setAdjustmentStudent] = useState<FeeDirectoryStudent | null>(null);
   const [frontDeskModalStudent, setFrontDeskModalStudent] =
     useState<PaymentsDirectoryStudent | null>(null);
+  const [adminMobileModalOpen, setAdminMobileModalOpen] = useState(false);
 
   useEffect(() => {
-    if (!frontDeskModalStudent) return;
+    if (!frontDeskModalStudent && !adminMobileModalOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setFrontDeskModalStudent(null);
+        setAdminMobileModalOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [frontDeskModalStudent]);
+  }, [frontDeskModalStudent, adminMobileModalOpen]);
 
   useEffect(() => {
     setStudents(initialStudents);
@@ -169,6 +171,188 @@ export function PaymentsManager({
   const selected = students.find((student) => student.id === selectedId) ?? null;
   const selectedDetail = selected && isDetailedStudent(selected) ? selected : null;
 
+  function renderAdminDetailBody(detail: FeeDirectoryStudent) {
+    return (
+      <>
+        {detail.summary ? (
+          <>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: '10px',
+              }}
+            >
+              <SummaryTile
+                label="Outstanding balance"
+                value={formatMoney(detail.summary.amountDue)}
+                emphasis
+              />
+              <SummaryTile
+                label="Current term balance"
+                value={formatMoney(detail.summary.currentTermBalance)}
+              />
+              <SummaryTile
+                label="Earlier term arrears"
+                value={formatMoney(detail.summary.earlierTermsArrears)}
+              />
+              <SummaryTile
+                label="Credit balance"
+                value={formatMoney(detail.summary.creditBalance)}
+              />
+              <SummaryTile
+                label="Total charges"
+                value={formatMoney(detail.summary.totalCharges)}
+              />
+              <SummaryTile
+                label="Total paid"
+                value={formatMoney(detail.summary.totalPaid)}
+              />
+            </div>
+
+            <div>
+              <h3 style={{ margin: '0 0 8px 0', fontSize: '15px' }}>
+                Term Breakdown
+              </h3>
+              {detail.summary.termBreakdown.length === 0 ? (
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '13px',
+                    color: 'var(--color-roles-on-surface-variant)',
+                  }}
+                >
+                  No started term charges are recorded for this student.
+                </p>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table
+                    style={{
+                      width: '100%',
+                      borderCollapse: 'collapse',
+                      fontSize: '12px',
+                      minWidth: '560px',
+                    }}
+                  >
+                    <thead>
+                      <tr style={{ textAlign: 'left', color: 'var(--color-roles-on-surface-variant)' }}>
+                        <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Term</th>
+                        <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Net charges</th>
+                        <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Adjustments</th>
+                        <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Paid</th>
+                        <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Outstanding</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.summary.termBreakdown.map((term) => (
+                        <tr key={term.termId}>
+                          <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
+                            <strong>{term.termName}</strong>
+                            {term.isCurrentTerm ? ' (current)' : ''}
+                          </td>
+                          <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
+                            {formatMoney(term.charges)}
+                          </td>
+                          <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
+                            {formatMoney(term.adjustments)}
+                          </td>
+                          <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
+                            {formatMoney(term.paid)}
+                          </td>
+                          <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)', fontWeight: 700 }}>
+                            {formatMoney(term.outstanding)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <div
+            style={{
+              padding: '16px',
+              borderRadius: '6px',
+              border: '1px solid var(--color-roles-error)',
+              backgroundColor: 'rgba(179, 38, 30, 0.08)',
+              color: 'var(--color-roles-error)',
+              fontSize: '13px',
+            }}
+          >
+            {detail.balanceError ?? 'The balance is unavailable for this student.'}
+          </div>
+        )}
+
+        <div>
+          <h3 style={{ margin: '0 0 8px 0', fontSize: '15px' }}>Payment History</h3>
+          {detail.history.length === 0 ? (
+            <p
+              style={{
+                margin: 0,
+                fontSize: '13px',
+                color: 'var(--color-roles-on-surface-variant)',
+              }}
+            >
+              No fee ledger entries have been recorded for this student.
+            </p>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  fontSize: '12px',
+                  minWidth: '700px',
+                }}
+              >
+                <thead>
+                  <tr style={{ textAlign: 'left', color: 'var(--color-roles-on-surface-variant)' }}>
+                    <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Date</th>
+                    <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Type</th>
+                    <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Details</th>
+                    <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Amount</th>
+                    <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Recorded by</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.history.map((item) => (
+                    <tr key={item.id}>
+                      <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)', whiteSpace: 'nowrap' }}>
+                        {formatDate(item.createdAt)}
+                      </td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
+                        {historyTypeLabel(item)}
+                      </td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
+                        <div style={{ fontWeight: 600 }}>{historyDetail(item)}</div>
+                        {item.note && (
+                          <div style={{ color: 'var(--color-roles-on-surface-variant)', marginTop: '2px' }}>
+                            {item.note}
+                          </div>
+                        )}
+                        <div style={{ color: 'var(--color-roles-on-surface-variant)', marginTop: '2px' }}>
+                          Term: {item.termId}
+                        </div>
+                      </td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)', whiteSpace: 'nowrap', fontWeight: 700 }}>
+                        {formatMoney(item.amount)}
+                      </td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
+                        {item.recordedBy}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </>
+    );
+  }
+
   function handleRecorded(text: string) {
     setPaymentStudent(null);
     setAdjustmentStudent(null);
@@ -185,7 +369,16 @@ export function PaymentsManager({
         .sp-fd-fee-mobile-list {
           display: none;
         }
+        .sp-admin-fee-modal-overlay {
+          display: none;
+        }
         @media (max-width: 640px) {
+          .sp-admin-fee-detail-inline {
+            display: none !important;
+          }
+          .sp-admin-fee-modal-overlay {
+            display: flex !important;
+          }
           .sp-fd-fee-d-only {
             display: none !important;
           }
@@ -378,7 +571,7 @@ export function PaymentsManager({
             }}
           >
             <span className="sp-fd-fee-d-only">Online Payments &amp; Refunds</span>
-            <span className="sp-fd-fee-m-only">Online &amp; Refunds</span>
+            <span className="sp-fd-fee-m-only">Refunds</span>
           </button>
         </div>
       )}
@@ -912,7 +1105,10 @@ export function PaymentsManager({
                     <button
                       key={student.id}
                       type="button"
-                      onClick={() => setSelectedId(student.id)}
+                      onClick={() => {
+                        setSelectedId(student.id);
+                        setAdminMobileModalOpen(true);
+                      }}
                       style={{
                         width: '100%',
                         textAlign: 'left',
@@ -968,6 +1164,7 @@ export function PaymentsManager({
 
           {selected ? (
             <section
+              className="sp-admin-fee-detail-inline"
               aria-labelledby="fee-student-title"
               style={{
                 backgroundColor: 'var(--color-roles-surface)',
@@ -1051,188 +1248,11 @@ export function PaymentsManager({
                 )}
               </div>
 
-              {selectedDetail && (
-                <>
-                  {selectedDetail.summary ? (
-                <>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                      gap: '10px',
-                    }}
-                  >
-                    <SummaryTile
-                      label="Outstanding balance"
-                      value={formatMoney(selectedDetail.summary.amountDue)}
-                      emphasis
-                    />
-                    <SummaryTile
-                      label="Current term balance"
-                      value={formatMoney(selectedDetail.summary.currentTermBalance)}
-                    />
-                    <SummaryTile
-                      label="Earlier term arrears"
-                      value={formatMoney(selectedDetail.summary.earlierTermsArrears)}
-                    />
-                    <SummaryTile
-                      label="Credit balance"
-                      value={formatMoney(selectedDetail.summary.creditBalance)}
-                    />
-                    <SummaryTile
-                      label="Total charges"
-                      value={formatMoney(selectedDetail.summary.totalCharges)}
-                    />
-                    <SummaryTile
-                      label="Total paid"
-                      value={formatMoney(selectedDetail.summary.totalPaid)}
-                    />
-                  </div>
-
-                  <div>
-                    <h3 style={{ margin: '0 0 8px 0', fontSize: '15px' }}>
-                      Term Breakdown
-                    </h3>
-                    {selectedDetail.summary.termBreakdown.length === 0 ? (
-                      <p
-                        style={{
-                          margin: 0,
-                          fontSize: '13px',
-                          color: 'var(--color-roles-on-surface-variant)',
-                        }}
-                      >
-                        No started term charges are recorded for this student.
-                      </p>
-                    ) : (
-                      <div style={{ overflowX: 'auto' }}>
-                        <table
-                          style={{
-                            width: '100%',
-                            borderCollapse: 'collapse',
-                            fontSize: '12px',
-                            minWidth: '560px',
-                          }}
-                        >
-                          <thead>
-                            <tr style={{ textAlign: 'left', color: 'var(--color-roles-on-surface-variant)' }}>
-                              <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Term</th>
-                              <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Net charges</th>
-                              <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Adjustments</th>
-                              <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Paid</th>
-                              <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Outstanding</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {selectedDetail.summary.termBreakdown.map((term) => (
-                              <tr key={term.termId}>
-                                <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
-                                  <strong>{term.termName}</strong>
-                                  {term.isCurrentTerm ? ' (current)' : ''}
-                                </td>
-                                <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
-                                  {formatMoney(term.charges)}
-                                </td>
-                                <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
-                                  {formatMoney(term.adjustments)}
-                                </td>
-                                <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
-                                  {formatMoney(term.paid)}
-                                </td>
-                                <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)', fontWeight: 700 }}>
-                                  {formatMoney(term.outstanding)}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <div
-                  style={{
-                    padding: '16px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--color-roles-error)',
-                    backgroundColor: 'rgba(179, 38, 30, 0.08)',
-                    color: 'var(--color-roles-error)',
-                    fontSize: '13px',
-                  }}
-                >
-                  {selectedDetail.balanceError ?? 'The balance is unavailable for this student.'}
-                </div>
-              )}
-
-              <div>
-                <h3 style={{ margin: '0 0 8px 0', fontSize: '15px' }}>Payment History</h3>
-                {selectedDetail.history.length === 0 ? (
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: '13px',
-                      color: 'var(--color-roles-on-surface-variant)',
-                    }}
-                  >
-                    No fee ledger entries have been recorded for this student.
-                  </p>
-                ) : (
-                  <div style={{ overflowX: 'auto' }}>
-                    <table
-                      style={{
-                        width: '100%',
-                        borderCollapse: 'collapse',
-                        fontSize: '12px',
-                        minWidth: '700px',
-                      }}
-                    >
-                      <thead>
-                        <tr style={{ textAlign: 'left', color: 'var(--color-roles-on-surface-variant)' }}>
-                          <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Date</th>
-                          <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Type</th>
-                          <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Details</th>
-                          <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Amount</th>
-                          <th style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-color)' }}>Recorded by</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selectedDetail.history.map((item) => (
-                          <tr key={item.id}>
-                            <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)', whiteSpace: 'nowrap' }}>
-                              {formatDate(item.createdAt)}
-                            </td>
-                            <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
-                              {historyTypeLabel(item)}
-                            </td>
-                            <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
-                              <div style={{ fontWeight: 600 }}>{historyDetail(item)}</div>
-                              {item.note && (
-                                <div style={{ color: 'var(--color-roles-on-surface-variant)', marginTop: '2px' }}>
-                                  {item.note}
-                                </div>
-                              )}
-                              <div style={{ color: 'var(--color-roles-on-surface-variant)', marginTop: '2px' }}>
-                                Term: {item.termId}
-                              </div>
-                            </td>
-                            <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)', whiteSpace: 'nowrap', fontWeight: 700 }}>
-                              {formatMoney(item.amount)}
-                            </td>
-                            <td style={{ padding: '8px', borderBottom: '1px solid var(--color-roles-outline-variant)' }}>
-                              {item.recordedBy}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-                </>
-              )}
+              {selectedDetail && renderAdminDetailBody(selectedDetail)}
             </section>
           ) : (
             <div
+              className="sp-admin-fee-detail-inline"
               style={{
                 backgroundColor: 'var(--color-roles-surface)',
                 border: '1px dashed var(--color-roles-outline-color)',
@@ -1267,6 +1287,142 @@ export function PaymentsManager({
             handleRecorded('Fee adjustment recorded. The student balance has been refreshed.')
           }
         />
+      )}
+
+      {isAdmin && adminMobileModalOpen && selected && (
+        <div
+          className="sp-admin-fee-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-fee-modal-title"
+          onClick={() => setAdminMobileModalOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 60,
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '640px',
+              maxHeight: '86dvh',
+              overflowY: 'auto',
+              backgroundColor: 'var(--color-roles-surface)',
+              borderRadius: '14px',
+              border: '1px solid var(--color-roles-outline-color)',
+              boxShadow: '0 20px 44px rgba(15, 23, 42, 0.22)',
+              padding: '18px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                gap: '12px',
+              }}
+            >
+              <div>
+                <h3
+                  id="admin-fee-modal-title"
+                  style={{
+                    margin: 0,
+                    fontSize: '18px',
+                    fontWeight: 700,
+                    color: 'var(--color-roles-on-surface)',
+                  }}
+                >
+                  {selected.name}
+                </h3>
+                <p
+                  style={{
+                    margin: '3px 0 0 0',
+                    fontSize: '12.5px',
+                    color: 'var(--color-roles-on-surface-variant)',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {selected.studentNumber} &bull; {selected.className}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAdminMobileModalOpen(false)}
+                aria-label="Close fee details"
+                style={{
+                  border: '1px solid var(--color-roles-outline-color)',
+                  backgroundColor: 'var(--color-roles-surface)',
+                  color: 'var(--color-roles-on-surface)',
+                  borderRadius: '8px',
+                  padding: '6px 12px',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+
+            {selectedDetail && (
+              <>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminMobileModalOpen(false);
+                      setPaymentStudent(selectedDetail);
+                    }}
+                    disabled={!selectedDetail.summary}
+                    style={{
+                      padding: '9px 14px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      backgroundColor: 'var(--color-roles-primary)',
+                      color: 'var(--color-roles-on-primary)',
+                      fontWeight: 700,
+                      cursor: selectedDetail.summary ? 'pointer' : 'not-allowed',
+                      opacity: selectedDetail.summary ? 1 : 0.55,
+                    }}
+                  >
+                    Record Offline Payment
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminMobileModalOpen(false);
+                      setAdjustmentStudent(selectedDetail);
+                    }}
+                    disabled={!selectedDetail.summary}
+                    style={{
+                      padding: '9px 14px',
+                      borderRadius: '6px',
+                      border: '1px solid var(--color-roles-outline-color)',
+                      backgroundColor: 'transparent',
+                      color: 'var(--color-roles-on-surface)',
+                      fontWeight: 700,
+                      cursor: selectedDetail.summary ? 'pointer' : 'not-allowed',
+                      opacity: selectedDetail.summary ? 1 : 0.55,
+                    }}
+                  >
+                    Record Adjustment
+                  </button>
+                </div>
+
+                {renderAdminDetailBody(selectedDetail)}
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {!isAdmin && frontDeskModalStudent && (

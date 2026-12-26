@@ -49,7 +49,7 @@ describe('Ask the School Questions: Approved Copy & Visibility Behavior', () => 
     assert.equal(remainingQuestions.length, 4);
     assert.equal(remainingQuestions[0].id, 'early-pickup');
     assert.equal(remainingQuestions[1].id, 'contact-office');
-    assert.equal(remainingQuestions[2].id, 'pta-meeting');
+    assert.equal(remainingQuestions[2].id, 'open-day');
     assert.equal(remainingQuestions[3].id, 'student-absence');
 
     const expandedQuestions = [...allQuestions.slice(0, 4), ...remainingQuestions];
@@ -95,7 +95,7 @@ describe('Ask the School Questions: Approved Copy & Visibility Behavior', () => 
     const remainingQuestions = allQuestions.slice(4);
 
     // Case A: A question in remaining questions (index >= 4) is currently open
-    let activeQuestionId = 'pta-meeting'; // question 7 (remaining question)
+    let activeQuestionId = 'open-day'; // question 7 (remaining question)
     let isExpanded = true;
 
     // User collapses to fewer questions

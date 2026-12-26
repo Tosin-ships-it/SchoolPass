@@ -36,49 +36,49 @@ export const ASK_THE_SCHOOL_COPY = {
       id: 'closing-time',
       question: 'What time does school close?',
       answer:
-        'Regular school hours end at 2:00 PM Monday through Thursday, and at 1:00 PM on Friday.',
+        'Monday to Thursday, lower classes (Creche through Primary 6) dismiss at 3:00 p.m., and higher classes (JSS 1 to JSS 3) dismiss at 3:30 p.m. On Friday, all students dismiss at 2:00 p.m.',
     },
     {
       id: 'friday-school',
       question: 'Is there school on Friday?',
       answer:
-        'Yes, regular school sessions run on Friday with early dismissal at 1:00 PM.',
+        'Yes, regular school sessions run on Friday, with dismissal at 2:00 p.m. for all classes (Creche through JSS 3).',
     },
     {
       id: 'wednesday-uniform',
       question: 'What uniform should students wear on Wednesday?',
       answer:
-        'All students wear their designated sports wear and white canvas shoes on Wednesday for physical education and sports.',
+        'Students wear their regular school uniform every school day except Wednesday, when they wear their sportswear. On PE and sports days, students wear the approved PE kit with athletic trainers or sneakers suitable for safe movement.',
     },
     {
       id: 'next-term-start',
       question: 'When does the next term begin?',
       answer:
-        'Second Term commences on Monday, 11 January 2027. The administrative office reopens one week earlier for registrations and enquiries.',
+        'Second Term resumes on Monday, 4 January 2027. Third Term is projected to begin on Monday, 26 April 2027 (not yet officially confirmed).',
     },
     {
       id: 'early-pickup',
-      question: 'What is the policy for picking up a child early?',
+      question: 'Who can pick up my child, and what is the late-pickup grace period?',
       answer:
-        'Early pickup requires prior written notice to the front desk. Parents or authorized guardians must sign the gate register before departure.',
+        "Students are released only to parents, legal guardians, or people on the child's authorised collection list (unfamiliar or newly added collectors are confirmed with the parent first). There is a 30-minute late-pickup grace period under Front Desk supervision after dismissal.",
     },
     {
       id: 'contact-office',
       question: 'How do I reach the school office for urgent enquiries?',
       answer:
-        "You can reach the school office directly via WhatsApp through the 'Ask the Office' button or call during school hours (7:30 AM – 3:30 PM).",
+        "The Front Desk office is open Monday to Friday on school days (excluding public holidays and closures). You can reach the Front Desk via WhatsApp using the 'Ask the Office' button or email schoolpass511@gmail.com.",
     },
     {
-      id: 'pta-meeting',
-      question: 'When is the next PTA meeting scheduled?',
+      id: 'open-day',
+      question: 'When is Open Day scheduled, and can parents meet class teachers?',
       answer:
-        'The general Parent-Teacher Association (PTA) meeting is scheduled for the third Saturday of each term at 10:00 AM in the school hall.',
+        'Open Day for the 2026/2027 session is Wednesday, 17 February 2027. Parents attend during the school’s communicated hours without booking individual slots, and the Front Desk receives parents and coordinates meetings with the relevant class teacher.',
     },
     {
       id: 'student-absence',
       question: 'What should I do if my child will be absent?',
       answer:
-        'Please notify the front desk via WhatsApp or phone call before 8:30 AM on the day of absence. A medical note is required for absences exceeding two consecutive days.',
+        "Notify the school office as early as possible when your child will be absent, including the child's name, class, date of absence, and reason. Share any sensitive medical details only through a private channel.",
     },
   ] as const satisfies readonly ApprovedQuestionItem[],
 } as const;

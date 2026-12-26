@@ -198,13 +198,20 @@ export default async function HomePage({
           }
         }
         @media (max-width: 640px) {
+          .sp-hero-section {
+            padding-bottom: 0 !important;
+          }
+          .sp-hero-visual {
+            margin-top: 16px !important;
+            margin-bottom: -20px !important;
+          }
           .sp-access-container {
             padding: 32px 24px;
             border-radius: 16px;
           }
           .sp-hero-heading {
-            font-size: clamp(1.5rem, 6vw, 1.625rem) !important;
-            line-height: 1.2 !important;
+            font-size: clamp(1.85rem, 3.8vw, 2.75rem) !important;
+            line-height: 1.15 !important;
           }
           .sp-section-heading {
             font-size: 1.25rem !important;
@@ -954,6 +961,7 @@ export default async function HomePage({
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', width: '100%' }}>
         {/* HERO SECTION */}
         <section
+          className="sp-hero-section"
           aria-labelledby="hero-heading"
           style={{
             position: 'relative',
